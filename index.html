@@ -624,7 +624,8 @@ tbody tr[data-leave-id]:active { background: var(--card-sunk); }
 .cal-nav-btn:active { background: var(--card-sunk); }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: var(--fs-caption); color: var(--sub); margin-bottom: 12px; }
 .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.cal-legend .lg-plus { font-weight: 600; color: var(--ink-2); }
+.cal-legend .lg-plus { font-style: normal; font-size: var(--fs-caption); font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); border: 1px solid rgb(var(--accent-rgb) / 30%); border-radius: var(--r-sm); padding: 1px 3px; line-height: 1.15; }
 .cal-legend .lg-dot { width: 6px; height: 6px; border-radius: var(--r-circle); display: inline-block; background: var(--ink-2); }
 .cal-legend .lg-badge {
   font-style: normal; font-size: var(--fs-caption); font-weight: 600; line-height: 1.2;
@@ -682,6 +683,21 @@ tbody tr[data-leave-id]:active { background: var(--card-sunk); }
   color: var(--ink);
 }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* ── 키보드가 올라온 상태 (40차) ───────────────────────────────
+   입력칸이 키보드에 가리는 문제를 두 갈래로 막는다.
+   ① 창이 줄어드는 기기(엣지투엣지 + Keyboard.resizeOnFullScreen) — 90vh 가 이미
+      '키보드 위 높이'라 그대로 쓴다. --kb-pad 는 0 이라 아무것도 밀리지 않는다.
+   ② 창이 안 줄고 키보드만 덮는 기기(구 웹뷰·adjustPan) — native.js 가 덮인 높이를
+      --kb-pad 로 내려 주면 시트를 그만큼 올리고, 남은 높이(보이는 영역) 안에서 스크롤한다.
+   두 경우 모두 '보이는 영역보다 시트가 커지지 않게' 상한을 둔다. */
+body.keyboard-open .modal-backdrop,
+body.keyboard-open .dex-sheet-backdrop { padding-bottom: var(--kb-pad, 0px); }
+body.keyboard-open .modal-box { max-height: min(90vh, calc(var(--vv-h, 100vh) - 12px)); }
+body.keyboard-open .dex-sheet { max-height: min(92vh, calc(var(--vv-h, 100vh) - 12px)); }
+/* 입력 중에는 시트 자체가 튀지 않게 — 부드러운 스크롤은 native.js 가 scrollTop 으로 한다 */
+body.keyboard-open .modal-box,
+body.keyboard-open .dex-sheet { scroll-behavior: auto; }
 .modal-handle { width: 36px; height: 4px; background: var(--line); border-radius: var(--r-pill); margin: 0 auto 16px auto; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
 .modal-header h4 { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
@@ -878,6 +894,12 @@ tbody tr[data-leave-id]:active { background: var(--card-sunk); }
 /* ── 기타 ───────────────────────────────────────────────── */
 .day-leave-info { margin-bottom: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent); }
 .day-leave-info .day-leave-meta { font-size: var(--fs-caption); color: var(--accent); margin-top: 4px; }
+/* 누를 수 있는 카드 — 오른쪽 화살표와 눌린 느낌으로 입구임을 알린다 */
+.day-leave-info.is-link { cursor: pointer; }
+.day-leave-info.is-link:active { background: rgb(var(--accent-rgb) / 16%); }
+.day-leave-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-leave-go { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; }
+.day-leave-go .ico { width: 18px; height: 18px; }
 .outing-status { font-size: var(--fs-caption); color: var(--sub); margin-bottom: 10px; }
 .outing-btn.is-on { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 500; }
 
@@ -1644,9 +1666,12 @@ body {
 .cal-marks .outing-badge.outing-visit { background: var(--ink-2); }
 .cal-marks .plan-dot { background: var(--accent); }
 .accrual-badge {
-  position: absolute; z-index: var(--z-inline); top: 3px; right: 3px;
+  /* 38차 — 11px 로 작아 읽히지 않던 표식을 12px 로 올리고, 날짜 숫자와 같은 높이에 앉혔다.
+     칸 폭(360에서 44px)이 좁아 배경 칩은 두 자리 날짜를 덮으므로 글자만 초록으로 둔다.
+     뜻은 달력 범례의 '＋3 휴가 적립'이 설명한다. */
+  position: absolute; z-index: var(--z-inline); top: 6px; right: 3px;
   margin: 0; padding: 0; border: none; background: none;
-  font-size: var(--fs-micro); font-weight: 600; line-height: 1; color: var(--sub);
+  font-size: var(--fs-caption); font-weight: 600; line-height: 1.1; color: var(--accent);
 }
 .cal-day.out-of-service .cal-num { color: var(--muted); }
 .cal-day.is-today .cal-num, .cal-day.is-today { border-color: transparent; }
@@ -1911,6 +1936,206 @@ body {
 .celebration-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-6); }
 .celebration-actions .btn-sub { flex: 0 0 auto; padding-left: var(--sp-4); padding-right: var(--sp-4); white-space: nowrap; }
 .celebration-actions .btn-add { flex: 1; }
+
+/* ══════════════════════════════════════════════════════════════
+   휴가 점심·저녁 약속 (35차 · 개인용 전용)
+
+   두 화면이 한 벌의 부품을 쓴다.
+   · 요약 시트 — 휴가 기간의 날짜마다 점심·저녁 '있음/없음'만. 인스타 스토리로 찍어도
+     읽히도록 여백과 대비만으로 정리하고, 내용 글자는 DOM 에도 넣지 않는다.
+   · 날짜 시트 — 그날 두 칸의 내용을 그 자리에서 넣고 지운다.
+   누를 수 있는 것 = 잉크, 채워진 칸 = 그린, 빈 칸 = 한 겹 눌린 면.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 휴가 시트의 '점심·저녁 약속 보기' ───────────────────────── */
+.leave-sheet-slots {
+  width: 100%; min-height: var(--tap); margin-top: var(--sp-4);
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--card); color: var(--ink);
+  font-size: var(--fs-label); font-weight: var(--fw-semibold); cursor: pointer;
+}
+.leave-sheet-slots:active { background: var(--card-sunk); }
+
+/* ── 날짜 시트 안의 두 카드 ─────────────────────────────────── */
+/* 카드 한 장 = 한 끼. 머리에 해/달 + 점심/저녁 + 지금 상태(약속 있음·비어 있음),
+   아래에 그 약속을 적는 한 줄. 찬 카드는 초록 계열로 바뀌어 한눈에 구분된다. */
+.day-slots { margin-bottom: var(--sp-4); }
+.day-slots-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: var(--sp-2);
+}
+.day-slots-head .day-block-head { margin-bottom: 0; }
+.day-slots-all {
+  --text-color: var(--accent);
+  display: inline-flex; align-items: center; gap: 2px;
+  min-height: var(--tap); padding: 0 var(--sp-2); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3)) 0;
+  border: 0; background: transparent;
+  color: var(--accent); font-size: var(--fs-caption); font-weight: var(--fw-semibold); cursor: pointer;
+}
+.day-slots-all .ico { width: 15px; height: 15px; }
+.day-slots-all:active { color: var(--ink); }
+
+.slot-card {
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card);
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
+}
+.slot-card + .slot-card { margin-top: var(--sp-2); }
+.slot-card.is-filled { background: var(--accent-soft); border-color: var(--accent-line); }
+.slot-card-head { display: flex; align-items: center; gap: 6px; }
+.slot-card-icon { --text-color: var(--muted); display: inline-flex; color: var(--muted); }
+.slot-card.is-filled .slot-card-icon { --text-color: var(--accent); color: var(--accent); }
+.slot-card-icon .ico { width: 17px; height: 17px; }
+.slot-card-label { font-size: var(--fs-label); font-weight: var(--fw-semibold); color: var(--ink-2); }
+.slot-card-state { margin-left: auto; color: var(--muted); font-size: var(--fs-caption); font-weight: var(--fw-medium); }
+.slot-card.is-filled .slot-card-icon,
+.slot-card.is-filled .slot-card-label,
+.slot-card.is-filled .slot-card-state { color: var(--accent); }
+.slot-card-field { display: flex; align-items: center; gap: var(--sp-1); margin-top: 2px; }
+.slot-input {
+  flex: 1; min-width: 0; height: var(--tap); padding: 0;
+  border: 0; background: transparent;
+  color: var(--ink); font-size: var(--fs-body); font-weight: var(--fw-medium);
+}
+.slot-input::placeholder { color: var(--muted); opacity: 1; font-weight: var(--fw-regular); }
+.slot-clear {
+  --text-color: var(--sub);
+  flex: none; width: var(--tap); height: var(--tap);
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--r-circle); background: transparent;
+  color: var(--sub); cursor: pointer;
+}
+.slot-clear:active { background: var(--card-sunk); }
+.slot-clear .ico { width: 16px; height: 16px; }
+
+/* ── 요약 시트 (37차 시안 B · 예매 좌석표 → 39차 스토리용 정리) ────── */
+/* 날짜 한 줄 = 왼쪽에 날짜, 오른쪽에 점심·저녁 두 칸.
+   빈 칸 = 흰 면 + 초록 테두리 + 가운데 초록 링(○)  → 앉을 수 있는 자리
+   약속 있는 칸 = 베이지 사선 빗금 + 사람 아이콘       → 이미 찬 자리
+   복귀일 저녁 = 회색 면 + 가로선                    → 자리 자체가 없는 시간
+   범례·안내 문구는 두지 않는다 — 표만 남긴다(37차 지시). */
+.slots-box { padding-bottom: calc(var(--sp-6) + var(--safe-area-inset-bottom)); }
+
+/* 기간 · 만날 곳 — 한 줄. 만날 곳은 그 자리에서 고치는 입력칸이지만 글자처럼 읽힌다 */
+.slots-when { display: flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--sub); font-size: var(--fs-label); }
+.slots-range { flex: none; white-space: nowrap; }
+.slots-dot { flex: none; color: var(--muted); }
+.slots-place {
+  flex: 1; min-width: 0; height: var(--tap); padding: 0;
+  border: 0; background: transparent;
+  color: var(--ink-2); font-size: var(--fs-label); font-weight: var(--fw-medium);
+}
+.slots-place::placeholder { color: var(--muted); font-weight: var(--fw-regular); }
+/* 입력 중이라는 표시 — 키보드가 올라온 동안 이 칸이 '지금 치는 자리'임이 보이게(40차)
+   평소에는 글자처럼 보이던 것이, 포커스를 받으면 종이 위의 한 줄 입력칸이 된다. */
+.slots-place:focus {
+  outline: none;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 0 0 2px var(--card) inset;
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-2);
+  margin: 0 calc(var(--sp-2) * -1);
+  color: var(--ink);
+}
+/* 연필 — 이 줄이 '읽는 글자'가 아니라 그 자리에서 고치는 칸임을 알린다 */
+.slots-place-mark { flex: none; display: inline-flex; color: var(--muted); }
+.slots-place-mark .ico { width: 14px; height: 14px; }
+
+/* 표 — 머리글과 날짜 줄이 같은 격자를 써서 두 칸이 위아래로 정확히 선다 */
+.slots-grid { margin-top: var(--sp-1); }
+.slots-row { display: grid; grid-template-columns: 1fr 84px 84px; column-gap: var(--sp-2); align-items: center; }
+.slots-head { min-height: 32px; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
+.slots-col {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  color: var(--sub); font-size: var(--fs-caption); font-weight: var(--fw-semibold);
+}
+.slots-col .ico { width: 15px; height: 15px; }
+
+.slots-day {
+  width: 100%; min-height: 56px; padding: 0;
+  border: 0; border-bottom: 1px solid var(--line-soft); background: transparent;
+  text-align: left; cursor: pointer;
+}
+.slots-day:last-child { border-bottom: 0; }
+.slots-day:active { background: var(--card-sunk); }
+.slots-date {
+  display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0;
+  color: var(--ink); font-size: var(--fs-title); font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.slots-date i { font-style: normal; color: var(--sub); font-size: var(--fs-caption); font-weight: var(--fw-medium); }
+.slots-day.is-today .slots-date,
+.slots-day.is-today .slots-date i { color: var(--accent); }
+/* 복귀일 표식 — 왜 그날 저녁이 비어 있지 않은지 이 한 글자가 설명한다 */
+.slots-tag {
+  margin-left: var(--sp-1); padding: 0 var(--sp-2);
+  border-radius: var(--r-sm); background: var(--sunken);
+  color: var(--sub); font-size: var(--fs-caption); font-weight: var(--fw-medium);
+  font-style: normal; line-height: 20px;
+}
+
+.slot-meal {
+  width: 100%; height: 40px; border-radius: var(--r-md);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent;
+}
+/**
+ * 아이콘 색은 타일·카드의 글자색을 따라간다.
+ * 전역 `* { color: var(--text-color) }` 가 svg 에도 직접 색을 칠해, 빗금 위의 사람이
+ * 잉크색으로 진하게 그려지던 문제를 토큰으로 풀었다(37차 실측).
+ */
+.slot-meal .ico, .slot-card-icon .ico, .slot-clear .ico, .day-slots-all .ico { color: inherit; }
+.slot-meal .ico { width: 18px; height: 18px; }
+/* 빈 칸 — 흰 면 위의 초록 테두리가 '앉을 수 있는 자리'의 형태를 만든다 */
+.slot-meal.is-empty { --text-color: var(--accent); background: var(--card); border: 2px solid var(--accent); }
+.slot-ring { width: 14px; height: 14px; border-radius: var(--r-circle); border: 2.5px solid var(--accent); }
+/* 약속 있는 칸 — 바탕과 같은 계열의 베이지 빗금. 사람 아이콘은 한 단계 물러나 있다 */
+.slot-meal.is-filled {
+  --text-color: var(--muted);
+  background: repeating-linear-gradient(-45deg, var(--sunken) 0 5px, var(--line) 5px 10px);
+  border-color: var(--line); color: var(--muted);
+}
+/* 자리 없음 — 복귀일 저녁. 테두리도 링도 없이 가로선 하나만 남긴다 */
+.slot-meal.is-closed { background: var(--sunken); border-color: transparent; }
+.slot-dash { width: 14px; height: 2px; border-radius: var(--r-pill); background: var(--muted); }
+
+/* 스토리 카드 — 표를 9:16 한 장으로 내보낸다 */
+.slots-story {
+  width: 100%; min-height: 48px; margin-top: var(--sp-5);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--card); color: var(--ink-2);
+  font-size: var(--fs-label); font-weight: var(--fw-semibold); cursor: pointer;
+}
+.slots-story .ico { width: 16px; height: 16px; }
+.slots-story:active { background: var(--card-sunk); }
+
+/* 스토리 카드 미리보기 — 9:16 그대로지만 화면 높이에 맞춰 줄인다(스크롤 없이 저장·공유가 보이게) */
+.meet-story .dex-story-preview { height: 66vh; width: calc(66vh * 9 / 16); aspect-ratio: 9 / 16; margin: 0 auto; }
+
+.slots-box .modal-header h4 {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ══ 38차 · 정착 전 전수 검수에서 잡은 것 ══════════════════════ */
+
+/* ① 달력 아래 빈 자리 — 월 보기의 표가 남는 화면 높이를 flex:1 로 먹어,
+   5주짜리 달(예: 12월)에서는 표와 '이 달의 기록' 사이에 94px 짜리 빈 종이가 남았다.
+   표는 제 높이만 쓰고, 기록 카드가 바로 따라붙는다. */
+.calendar-body:not(.is-annual) { flex: none; }
+
+/* ② 360 폭 달력 위 줄 — '오늘' 버튼이 '다음 달' 화살표를 22px 덮었다.
+   좁은 폭에서만 폭을 줄여 한 줄에 들어가게 하고, '오늘'은 44px 터치로 올린다. */
+@media (max-width: 379px) {
+  .cal-nav { gap: 6px; }
+  .cal-nav-month { gap: 0; }
+  .cal-nav-label { min-width: 0; font-size: var(--fs-label); white-space: nowrap; }
+  .cal-nav-right { gap: 4px; }
+  .cal-segment { padding: 2px; }
+  .cal-seg-btn { min-width: 44px; padding: 0 8px; }
+}
+.cal-today-btn { min-height: 44px; padding: 0 10px; }
 
 </style>
   <style>
@@ -2188,7 +2413,11 @@ body {
 .dex-card.is-next .dex-card-art { background: var(--accent-soft); }
 .dex-card.is-locked .dex-card-scrim, .dex-card.is-next .dex-card-scrim { display: none; }
 .dex-card.is-today { border-color: rgb(var(--accent-rgb) / 55%); box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / 24%); }
-.dex-card-num { position: absolute; top: 8px; left: 10px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); font-variant-numeric: tabular-nums; }
+/* 카드 번호는 서식지 그림 위에 얹힌다 — 밝은 백악기 그림에서 대비가 3.66:1 로 떨어졌다(38차 실측).
+   글자 자리는 그대로 두고(6px+4px 패딩=10px), 뒤에 종이를 한 겹 깔아 AA 를 넘긴다. */
+.dex-card-num { position: absolute; top: 7px; left: 6px; padding: 1px 4px; border-radius: var(--r-sm);
+  background: rgb(var(--card-rgb) / 76%); font-size: var(--fs-caption); font-weight: 500;
+  color: var(--sub); font-variant-numeric: tabular-nums; }
 .dex-card-state {
   position: absolute; top: 8px; right: 8px; font-size: var(--fs-caption); font-weight: 500; letter-spacing: 0;
   padding: 3px 8px; border-radius: var(--r-pill); background: rgb(var(--accent-rgb) / 8%); color: var(--accent);
@@ -3367,6 +3596,7 @@ body {
     </div>
   </div>
 
+
   <!-- 일자별 상세 / 외출·면회 -->
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-box">
@@ -3378,11 +3608,14 @@ body {
 
       <div class="setting-group" style="padding:14px; margin-bottom:16px;">
         <div id="dayLeaveInfo" class="day-leave-info" style="display:none;"></div>
-        <div class="day-block-head">외출·면회</div>
-        <div id="outingStatusText" class="outing-status"></div>
-        <div class="outing-chips">
-          <button class="chip-btn outing-btn" id="outingBtnWork" type="button" aria-pressed="false" onclick="window.vacationApp.addOuting('평일외출')">평일외출</button>
-          <button class="chip-btn outing-btn" id="outingBtnVisit" type="button" aria-pressed="false" onclick="window.vacationApp.addOuting('영외면회')">영외면회</button>
+        <!-- 휴가 중인 날에는 외출·영외면회가 필요 없다 — openDayModal 이 통째로 감춘다 -->
+        <div id="dayOutingBlock">
+          <div class="day-block-head">외출·면회</div>
+          <div id="outingStatusText" class="outing-status"></div>
+          <div class="outing-chips">
+            <button class="chip-btn outing-btn" id="outingBtnWork" type="button" aria-pressed="false" onclick="window.vacationApp.addOuting('평일외출')">평일외출</button>
+            <button class="chip-btn outing-btn" id="outingBtnVisit" type="button" aria-pressed="false" onclick="window.vacationApp.addOuting('영외면회')">영외면회</button>
+          </div>
         </div>
       </div>
 
@@ -3396,7 +3629,7 @@ body {
 
       <div id="modalDetailList" class="detail-list"></div>
 
-      <button class="btn-add day-leave-cta" style="width:100%;" onclick="window.vacationApp.registerLeaveFromDate()">이 날짜로 휴가 등록</button>
+      <button id="dayLeaveCta" class="btn-add day-leave-cta" style="width:100%;" onclick="window.vacationApp.registerLeaveFromDate()">이 날짜로 휴가 등록</button>
     </div>
   </div>
 
@@ -4279,6 +4512,11 @@ const ICON_PATHS = {
   'arrow-up-right': '<path d="M7 17L17 7M9 7h8v8"/>',
   'swap': '<path d="M4 8.5h13M13.6 5.1L17 8.5l-3.4 3.4"/><path d="M20 15.5H7M10.4 12.1L7 15.5l3.4 3.4"/>',
   'lock': '<rect x="5" y="10.5" width="14" height="9.5" rx="2.6"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>',
+  // 점심·저녁 (36차) — 해와 달. 같은 그리드의 선 아이콘
+  'sun': '<circle cx="12" cy="12" r="4.1"/><path d="M12 2.7v2.2M12 19.1v2.2M2.7 12h2.2M19.1 12h2.2M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5L17 7M7 17l-1.5 1.5"/>',
+  'moon': '<path d="M20.6 13.2A8.6 8.6 0 1 1 10.8 3.4a6.7 6.7 0 0 0 9.8 9.8z"/>',
+  // 37차 — '약속 있음'(사람과 만나는 칸). 예매 좌석표의 빗금 칸에 앉아 있는 사람으로 읽힌다
+  'users': '<path d="M15.6 20.4v-1.7a3.9 3.9 0 0 0-3.9-3.9H6.2a3.9 3.9 0 0 0-3.9 3.9v1.7"/><circle cx="9" cy="7.4" r="3.6"/><path d="M21.7 20.4v-1.7a3.9 3.9 0 0 0-2.9-3.77"/><path d="M16.2 3.9a3.6 3.6 0 0 1 0 6.96"/>',
   // 하단 탭 4종 (Phase 2) — 같은 그리드의 면 아이콘. 활성 탭은 면(fill), 나머지는 선(outline)
   'home': '<path d="M4 10.4 12 4l8 6.4V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
   'leave': '<rect x="3.8" y="7.4" width="16.4" height="12.2" rx="2.6"/><path d="M8.8 7.4V5.6A1.6 1.6 0 0 1 10.4 4h3.2a1.6 1.6 0 0 1 1.6 1.6v1.8M3.8 12.6h16.4"/>',
@@ -4287,9 +4525,14 @@ const ICON_PATHS = {
 
 /* 활성 탭·채워진 상태 전용 — 탭바는 색만 바꾸지 않고 선 ↔ 면으로 바뀐다 */
 const ICON_SOLID = {
+  // 점심·저녁의 '찬 칸' — 색이 없어도(색각이상·흑백) 선 아이콘과 구분되게 면으로 채운다
+  'sun-fill': '<circle cx="12" cy="12" r="4.4"/><path stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M18.7 5.3l-1.9 1.9M7.2 16.8l-1.9 1.9"/>',
+  'moon-fill': '<path d="M20.6 13.2A8.6 8.6 0 1 1 10.8 3.4a6.7 6.7 0 0 0 9.8 9.8z"/>',
   'home-fill': '<path d="M11.36 3.6a1 1 0 0 1 1.28 0l7.64 6.1a1 1 0 0 1 .38.79V19a2.5 2.5 0 0 1-2.5 2.5h-3.4v-5.6a.9.9 0 0 0-.9-.9h-3.72a.9.9 0 0 0-.9.9v5.6H6.84A2.5 2.5 0 0 1 4.34 19v-8.51a1 1 0 0 1 .38-.79z"/>',
   'leave-fill': '<path d="M8.8 4.6a2.6 2.6 0 0 0-2.6 2.6v.6H4.8A2.8 2.8 0 0 0 2 10.6v6A2.8 2.8 0 0 0 4.8 19.4H6v-6.9h1.4v6.9h9.2v-6.9H18v6.9h1.2A2.8 2.8 0 0 0 22 16.6v-6a2.8 2.8 0 0 0-2.8-2.8h-1.4v-.6A2.6 2.6 0 0 0 15.2 4.6zm0 1.6h3.2a1 1 0 0 1 1 1v.6H8.8v-.6a1 1 0 0 1 1-1z"/>',
   'calendar-fill': '<path d="M8 2.2a1 1 0 0 1 1 1V4h6v-.8a1 1 0 1 1 2 0V4h1.4A2.6 2.6 0 0 1 21 6.6v.9H3v-.9A2.6 2.6 0 0 1 5.6 4H7v-.8a1 1 0 0 1 1-1zM3 9.2h18V18a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 18z"/>',
+  // 39차 — '이미 찬 자리'를 면으로 (스토리 카드의 사람 실루엣과 같은 문법)
+  'users-fill': '<circle cx="9" cy="7.5" r="3.5"/><path d="M2.4 20.4v-1.3a4.3 4.3 0 0 1 4.3-4.3h4.6a4.3 4.3 0 0 1 4.3 4.3v1.3z"/><circle cx="17" cy="8.2" r="2.9"/><path d="M15.9 15h2.3a3.7 3.7 0 0 1 3.7 3.7v1.7h-6z"/>',
   'book-fill': '<path d="M6.4 2.6h12.2a2.2 2.2 0 0 1 2.2 2.2v16.6H8.2a2.6 2.6 0 0 1-2.6-2.6V4.4a1.8 1.8 0 0 1 .8-1.8zm1.4 4a1 1 0 0 0 0 2h7a1 1 0 1 0 0-2zM8.2 17a1 1 0 0 0 0 2h8.2a1 1 0 1 0 0-2z"/>'
 };
 
@@ -8418,6 +8661,9 @@ class DexUI {
       return;
     }
 
+    // 오디오 장치를 박자 시작 전에 열어 둔다 — 첫 소리에서 열면 그 순간이 막혀 예고가 늦다(38차)
+    if (this.app && this.app.audio && typeof this.app.audio.warm === 'function') this.app.audio.warm();
+
     const t = this.encounterTiming(tier);
     const charge = Math.max(0, t.impact - 520);
     this._setEncPhase('sil');
@@ -9010,6 +9256,10 @@ const STORAGE_KEYS = {
   LEAVES_DATA: 'spck_af_leaves_data',
   DAILY_PLANS: 'spck_af_daily_plans',
   OUTINGS: 'spck_af_outings',
+  // 휴가 기간 점심·저녁 약속 슬롯 (35차 · 개인용 전용). { 'YYYY-MM-DD': { lunch, dinner } }
+  MEET_SLOTS: 'spck_af_meet_slots',
+  // 휴가별 '만날 곳' 한 줄 (39차 · 개인용 전용). { '<휴가 id>': '서울 · 수원' }
+  MEET_PLACES: 'spck_af_meet_places',
   // 복구 직후 화면이 새로고침되므로, 결과 보고를 담아뒀다가 다음 실행에서 보여준다
   PENDING_NOTICE: 'spck_af_pending_notice',
   // 발견 연출의 피로도 감쇠·효과음 설정 (개인 데이터가 아닌 화면 취향 — 없으면 기본값)
@@ -9092,6 +9342,12 @@ function consumePendingNotice() {
 }
 
 const IS_STORE_BUILD = (typeof __STORE_BUILD__ !== 'undefined') && !!__STORE_BUILD__;
+
+/**
+ * 개인용 빌드인가 — 35차 '휴가 점심·저녁 약속' 같은 개인 전용 기능의 단일 게이트.
+ * 스토어(dist-store)와 공유 링크(같은 스토어 번들)는 false 라서 화면·저장·백업 어디에도 나타나지 않는다.
+ */
+const IS_PERSONAL = !IS_STORE_BUILD;
 
 /* ==========================================================================
  * 저장소 이중화 — localStorage + @capacitor/preferences
@@ -9354,6 +9610,88 @@ function sanitizeOutings(raw) {
   return out;
 }
 
+/**
+ * 점심·저녁 약속 슬롯 — 날짜별 두 칸. 값은 짧은 글자 하나씩이고, 빈 칸은 아예 저장하지 않는다.
+ * 손상된 백업·직접 편집이 들어와도 앱이 죽지 않도록 형태를 강제한다(다른 저장소 정리와 같은 규칙).
+ */
+function sanitizeMeetSlots(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  Object.keys(raw).forEach((k) => {
+    if (!isIsoDateStr(k)) return;
+    const day = raw[k];
+    if (!day || typeof day !== 'object' || Array.isArray(day)) return;
+    const clean = {};
+    ['lunch', 'dinner'].forEach((id) => {
+      const v = day[id];
+      if (typeof v !== 'string') return;
+      const text = v.trim().slice(0, 60);
+      if (text) clean[id] = text;
+    });
+    if (Object.keys(clean).length) out[k] = clean;
+  });
+  return out;
+}
+
+function loadMeetSlots() {
+  if (!IS_PERSONAL) return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MEET_SLOTS);
+    if (raw) {
+      const cleaned = sanitizeMeetSlots(JSON.parse(raw));
+      if (cleaned) return cleaned;
+    }
+  } catch (err) {
+    console.error('Failed to load meet slots:', err);
+  }
+  return {};
+}
+
+function saveMeetSlots(slots) {
+  if (!IS_PERSONAL) return false;
+  const clean = sanitizeMeetSlots(slots) || {};
+  safeStorageSet(STORAGE_KEYS.MEET_SLOTS, JSON.stringify(clean));
+  return true;
+}
+
+/**
+ * 휴가별 '만날 곳' — 스토리 카드에 한 줄로 들어가는 짧은 문구다(예: '서울 · 수원').
+ * 슬롯과 같은 규칙: 빈 값은 저장하지 않고, 손상된 값은 버린다.
+ */
+function sanitizeMeetPlaces(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  Object.keys(raw).forEach((k) => {
+    if (!/^\d+$/.test(String(k))) return;
+    const v = raw[k];
+    if (typeof v !== 'string') return;
+    const text = v.trim().slice(0, 24);
+    if (text) out[String(k)] = text;
+  });
+  return out;
+}
+
+function loadMeetPlaces() {
+  if (!IS_PERSONAL) return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MEET_PLACES);
+    if (raw) {
+      const cleaned = sanitizeMeetPlaces(JSON.parse(raw));
+      if (cleaned) return cleaned;
+    }
+  } catch (err) {
+    console.error('Failed to load meet places:', err);
+  }
+  return {};
+}
+
+function saveMeetPlaces(places) {
+  if (!IS_PERSONAL) return false;
+  const clean = sanitizeMeetPlaces(places) || {};
+  safeStorageSet(STORAGE_KEYS.MEET_PLACES, JSON.stringify(clean));
+  return true;
+}
+
 function loadProfile() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
@@ -9506,6 +9844,14 @@ function exportBackupJson() {
     dailyPlans: loadDailyPlans(),
     outings: loadOutings()
   };
+  // 약속 슬롯은 개인용 전용이고, 넣은 날이 있을 때만 싣는다.
+  // (슬롯을 안 쓰는 백업은 예전과 글자 하나 다르지 않다 — 구버전 앱과의 백업 호환 유지)
+  if (IS_PERSONAL) {
+    const slots = loadMeetSlots();
+    if (Object.keys(slots).length) data.meetSlots = slots;
+    const places = loadMeetPlaces();
+    if (Object.keys(places).length) data.meetPlaces = places;
+  }
   return JSON.stringify(data, null, 2);
 }
 
@@ -9563,6 +9909,15 @@ function importBackupJson(jsonString) {
       const c = sanitizeOutings(data.outings);
       if (c) { cleaned.outings = c; counts.outings = Object.keys(c).length; }
     }
+    // 약속 슬롯 — 없는 백업(구버전)은 그대로 통과시키고, 있을 때만 개인용 빌드가 받는다
+    if (data.meetSlots !== undefined && IS_PERSONAL) {
+      const c = sanitizeMeetSlots(data.meetSlots);
+      if (c) { cleaned.meetSlots = c; counts.meetSlots = Object.keys(c).length; }
+    }
+    if (data.meetPlaces !== undefined && IS_PERSONAL) {
+      const c = sanitizeMeetPlaces(data.meetPlaces);
+      if (c) { cleaned.meetPlaces = c; counts.meetPlaces = Object.keys(c).length; }
+    }
 
     // ---------- 2단계: 전부 정상일 때만 한꺼번에 저장 ----------
     if (cleaned.profile) saveProfile(cleaned.profile);
@@ -9570,6 +9925,8 @@ function importBackupJson(jsonString) {
     if (cleaned.leaves) saveLeavesData(cleaned.leaves);
     if (cleaned.dailyPlans) saveDailyPlans(cleaned.dailyPlans);
     if (cleaned.outings) saveOutings(cleaned.outings);
+    if (cleaned.meetSlots) saveMeetSlots(cleaned.meetSlots);
+    if (cleaned.meetPlaces) saveMeetPlaces(cleaned.meetPlaces);
 
     return { ok: true, skipped, counts, warnings };
   } catch (err) {
@@ -9637,47 +9994,156 @@ class NativeBridge {
   }
 
   /**
-   * 엣지투엣지(전체화면) 상태에서는 Android 가 웹뷰를 키보드 높이만큼 줄이지 않아
-   * 아래쪽 입력창이 키보드에 가린다. @capacitor/keyboard 의 resizeOnFullScreen 로 해결한다
-   * (capacitor.config.json 의 plugins.Keyboard.resizeOnFullScreen = true).
-   * 웹뷰 자체가 리사이즈되지 못하는 기기를 위해서는 입력창을 화면 가운데로 올리는 폴백을 쓴다.
+   * 키보드가 올라올 때 입력칸이 가려지지 않게 한다 — 40차.
+   *
+   * 왜 다시 손댔나
+   *   39차까지는 focusin 순간에 한 번, 그것도 키보드가 올라오기 **전에** 계산했다.
+   *   그때는 visualViewport 가 아직 줄지 않아 '가려짐 0' 이 나왔고, 키보드가 다 올라온
+   *   뒤에는 아무도 다시 맞추지 않아 시트 아래쪽 입력칸이 키보드에 잘린 채로 남았다.
+   *   scrollIntoView({block:'center'}) 는 문서까지 스크롤해 고정 시트를 화면 밖으로 밀 수 있었다.
+   *
+   * 지금 하는 일
+   *   ① focusin → 키보드가 올라오는 동안(0·120·320·560ms) 다시 맞춘다.
+   *   ② visualViewport 의 resize·scroll → 그때마다 지금 입력 중인 칸을 맞춘다(가장 확실한 신호).
+   *   ③ 맞추는 방법은 '스크롤 가능한 조상의 scrollTop' 만 직접 움직인다 — 문서는 건드리지 않는다.
+   *      (문서가 움직이면 #appShell 고정 높이와 fixed 시트가 어긋난다)
+   *   ④ 키보드가 보이는 영역을 덮었는데 **창이 줄지 않은** 기기(구 웹뷰·adjustPan)를 위해
+   *      덮인 높이를 --kb-pad 로 내려 CSS 가 시트를 그만큼 올리게 한다.
+   *      창이 정상적으로 줄어든 기기(엣지투엣지 + resizeOnFullScreen)에서는 0 이라 두 번 밀리지 않는다.
    */
   initKeyboard() {
-    // 웹(브라우저·PWA)에서는 visualViewport 로 키보드 높이를 읽어 입력창을 가리지 않게 한다.
-    // 전에는 focusin + 300ms setTimeout + scrollIntoView 로 '찍어' 맞췄는데, 엣지투엣지에서
-    // 입력창이 튀고 키보드 높이를 몰라 빗나갔다. 이제 실제 보이는 영역을 기준으로 계산한다.
-    if (typeof window !== 'undefined' && window.visualViewport && !this._vvBound) {
-      this._vvBound = true;
+    if (typeof window === 'undefined' || this._kbBound) return;
+    this._kbBound = true;
+
+    const root = document.documentElement;
+
+    /** 지금 보이는 영역(visualViewport) — 없으면 창 전체 */
+    const visible = () => {
       const vv = window.visualViewport;
-      const fit = (e) => {
-        const el = e && e.target;
-        if (!el || !el.matches || !el.matches('input, textarea')) return;
-        requestAnimationFrame(() => {
+      const top = vv ? vv.offsetTop : 0;
+      return { top, bottom: top + (vv ? vv.height : window.innerHeight) };
+    };
+
+    /** 세로 스크롤이 실제로 되는 상자만 */
+    const scroller = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      const style = window.getComputedStyle(node);
+      return /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1;
+    };
+
+    /**
+     * 입력칸을 가시 영역 안으로 — 안쪽 상자부터 바깥으로.
+     * 상자를 스크롤한 뒤 좌표를 다시 재야 바깥 상자 계산이 맞는다.
+     */
+    const reveal = (el) => {
+      if (!el || !el.matches || !el.matches('input, textarea')) return false;
+      const M = 12;                       // 키보드·시트 테두리와의 숨통
+      let moved = false;
+      let node = el.parentElement;
+      for (let guard = 0; node && node !== root && guard < 14; guard++) {
+        if (scroller(node)) {
+          const box = node.getBoundingClientRect();
+          const vis = visible();
+          const top = Math.max(box.top, vis.top) + M;
+          const bottom = Math.min(box.bottom, vis.bottom) - M;
           const r = el.getBoundingClientRect();
-          const visibleBottom = vv.height + vv.offsetTop;
-          const hidden = r.bottom - (visibleBottom - 12);
-          if (hidden > 0) {
-            try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { /* 무시 */ }
+          if (bottom - top > 24) {
+            if (r.top < top) { node.scrollTop -= (top - r.top); moved = true; }
+            else if (r.bottom > bottom) { node.scrollTop += (r.bottom - bottom); moved = true; }
           }
-        });
-      };
-      document.addEventListener('focusin', fit);
-      vv.addEventListener('resize', () => {
-        document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
+        }
+        node = node.parentElement;
+      }
+      return moved;
+    };
+
+    /** 키보드가 덮은 높이 · --vv-h · body 상태를 한 곳에서 맞춘다 */
+    let rafPending = 0;
+    let kbPadTimer = 0;   // 창이 안 줄어든 기기 판정을 미루는 타이머
+    /** 초당 60번 오는 visualViewport resize 를 한 프레임에 한 번으로 — 조합 중 잦은 스크롤을 막는다 */
+    const scheduleReveal = () => {
+      if (rafPending) return;
+      rafPending = requestAnimationFrame(() => {
+        rafPending = 0;
+        if (this._focusedField) reveal(this._focusedField);
       });
+    };
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      const visBottom = vv.offsetTop + vv.height;
+      // 창이 줄었으면 0, 안 줄었으면 그만큼이 '덮인 높이'다
+      const covered = Math.max(0, Math.round(window.innerHeight - visBottom));
+      root.style.setProperty('--vv-h', `${Math.round(vv.height)}px`);
+      const kbOpen = covered > 60;
+      if (document.body) document.body.classList.toggle('keyboard-open', kbOpen);
+      if (!kbOpen) {
+        if (kbPadTimer) { clearTimeout(kbPadTimer); kbPadTimer = 0; }
+        root.style.removeProperty('--kb-pad');
+      } else if (root.style.getPropertyValue('--kb-pad')) {
+        root.style.setProperty('--kb-pad', `${covered}px`);   // 이미 올린 뒤 — 남은 높이를 따라간다
+      } else if (!kbPadTimer) {
+        // 창이 줄어들 시간을 먼저 준다. 정상 기기(엣지투엣지 + resizeOnFullScreen)는
+        // 220ms 안에 창이 줄어 covered 가 0 이 되므로 이 패딩을 **한 번도 쓰지 않는다**.
+        // (애니메이션 도중의 짧은 프레임에 반응해 시트가 붕 떴다 내려오는 것을 막는다)
+        kbPadTimer = setTimeout(() => {
+          kbPadTimer = 0;
+          const v = window.visualViewport;
+          if (!v) return;
+          const c = Math.max(0, Math.round(window.innerHeight - (v.offsetTop + v.height)));
+          if (c > 60) {
+            root.style.setProperty('--kb-pad', `${c}px`);
+            if (this._focusedField) reveal(this._focusedField);
+          }
+        }, 220);
+      }
+      scheduleReveal();
+    };
+
+    const focusIn = (e) => {
+      const el = e && e.target;
+      if (!el || !el.matches || !el.matches('input, textarea')) return;
+      this._focusedField = el;
+      // 키보드가 올라오는 동안 몇 번 더 — 첫 프레임은 아직 키보드 전 높이다
+      [0, 120, 320, 560].forEach((ms) => {
+        setTimeout(() => { if (document.activeElement === el) reveal(el); }, ms);
+      });
+    };
+    const focusOut = (e) => {
+      if (this._focusedField && e && e.target === this._focusedField) this._focusedField = null;
+    };
+
+    document.addEventListener('focusin', focusIn, true);
+    document.addEventListener('focusout', focusOut, true);
+
+    if (window.visualViewport) {
+      const vv = window.visualViewport;
+      vv.addEventListener('resize', syncViewport, { passive: true });
+      vv.addEventListener('scroll', syncViewport, { passive: true });
+      syncViewport();
+    } else {
+      window.addEventListener('resize', syncViewport, { passive: true });
     }
+
+    // 네이티브 신호는 보조로만 쓴다 — 실제 좌표 계산은 visualViewport 가 맡는다.
     try {
       const Keyboard = this.isCapacitor && window.Capacitor.Plugins?.Keyboard;
       if (Keyboard && typeof Keyboard.addListener === 'function') {
         Keyboard.addListener('keyboardWillShow', (info) => {
-          document.body.classList.add('keyboard-open');
+          if (document.body) document.body.classList.add('keyboard-open');
           if (info && info.keyboardHeight) {
-            document.documentElement.style.setProperty('--keyboard-h', `${info.keyboardHeight}px`);
+            root.style.setProperty('--keyboard-h', `${info.keyboardHeight}px`);
           }
+          syncViewport();
+          const el = this._focusedField;
+          if (el) [80, 220, 420].forEach((ms) => setTimeout(() => {
+            if (document.activeElement === el) reveal(el);
+          }, ms));
         });
         Keyboard.addListener('keyboardWillHide', () => {
-          document.body.classList.remove('keyboard-open');
-          document.documentElement.style.removeProperty('--keyboard-h');
+          if (document.body) document.body.classList.remove('keyboard-open');
+          root.style.removeProperty('--keyboard-h');
+          root.style.removeProperty('--kb-pad');
         });
       }
     } catch (e) {
@@ -10337,6 +10803,20 @@ class DexAudio {
     if (!Ctx) return null;
     try { this.ctx = new Ctx(); } catch (e) { this.ctx = null; }
     return this.ctx;
+  }
+
+  /**
+   * 조우 연출 전에 오디오 장치를 미리 열어 둔다 (38차).
+   *   발견 직전에 AudioContext 를 처음 만들면 그 한 번에 메인스레드가 100~200ms 막혀,
+   *   '예고 → 한 방' 간격이 520ms → 380ms 로 줄어든다(실측). 미리 열면 박자가 설계대로 유지된다.
+   * @returns {boolean} 지금 소리를 낼 수 있는 상태인지
+   */
+  warm() {
+    if (!this.enabled) return false;
+    const ctx = this._context();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { /* 제스처 전이면 다음 기회에 */ } }
+    return true;
   }
 
   _noise(ctx, seconds) {
@@ -12130,6 +12610,10 @@ const CalendarScreen = {
     items.push('<span><i class="lg-band is-sched"></i>예정 휴가</span>');
     items.push('<span><i class="lg-today"></i>오늘</span>');
     items.push('<span><i class="lg-dot"></i><i class="lg-dot is-visit"></i>외출·면회</span>');
+    // 칸 안의 +3/+1 은 성과외박·크루제 자동 적립일이다. 그 달에 표식이 있을 때만 범례에 한 칸 붙인다
+    // (38차 — 표식은 있는데 읽는 법이 화면 어디에도 없었다).
+    const accrual = document.querySelector('#calendarBody .accrual-badge');
+    if (accrual) items.push(`<span><i class="lg-plus">${accrual.textContent}</i>적립</span>`);
     el.innerHTML = items.join('');
   },
 
@@ -13251,9 +13735,20 @@ class VacationApp {
     // 발견 연출용 합성음 — 기본 켜짐, 사용자가 끈 선택은 spck_af_dex_anim 에 남아 있다
     this.audio = new DexAudio();
     try { this.audio.setEnabled(!loadDexAnim().soundOff); } catch (e) { /* 기본 켜짐 */ }
+    // 첫 터치에서 오디오 장치를 미리 열어 둔다(38차) — 발견 연출이 시작될 때 처음 만들면
+    // 그 한 번에 메인스레드가 막혀 '예고 → 한 방' 박자가 밀린다(520ms → 380ms 실측).
+    try {
+      const warmAudio = () => { try { this.audio.warm(); } catch (e) { /* 소리 없이도 화면은 선다 */ } };
+      document.addEventListener('pointerdown', warmAudio, { once: true, passive: true });
+    } catch (e) { /* 무시 */ }
     this.dex = new DexUI(this);
     // 군생활 기념일 축하 팝업 — 진급일·입대 n00일·전역 D-n·전역 당일 하루 한 번
     this.celebration = new CelebrationUI(this);
+    // 휴가 점심·저녁 약속 슬롯 — 개인용에서만 동작한다(SlotUI.enabled)
+    this.slots = (typeof SlotUI !== 'undefined') ? SlotUI : null;
+    if (this.slots) this.slots.init(this);
+    this.meetSlots = {};
+    this.meetPlaces = {};
     this.partnerId = loadPartnerId();   // 홈 파트너 생물 (spck_af_partner)
     this._partnerTimer = null;
     this._partnerBubbleTimer = null;
@@ -13297,6 +13792,15 @@ class VacationApp {
     window.calToday = () => this.calToday();
     window.toggleCalExpand = () => this.toggleCalExpand();
     window.openAccrualSheet = () => this.openAccrualSheet();
+    // 휴가 점심·저녁 약속 (개인용 전용)
+    window.openLeaveSlots = (id) => this.openLeaveSlots(id);
+    window.openLeaveSlotsForDay = () => this.openLeaveSlotsForDay();
+    window.openSlotDay = (d) => this.openSlotDay(d);
+    // 스토리 카드 (9:16) — 개인용 전용
+    window.openMeetStory = () => this.openMeetStory();
+    window.closeMeetStory = () => this.closeMeetStory();
+    window.saveMeetStory = () => this.saveMeetStory();
+    window.shareMeetStory = () => this.shareMeetStory();
 
     // 홈 파트너 생물
     window.tapPartner = () => this.tapPartner();
@@ -13370,6 +13874,9 @@ class VacationApp {
     this.earnedLeaves = loadEarnedLeaves();
     this.dailyPlans = loadDailyPlans();
     this.outings = loadOutings();
+    // 점심·저녁 약속 — 개인용이 아니면 늘 빈 객체(loadMeetSlots 가 막는다)
+    this.meetSlots = (typeof loadMeetSlots === 'function') ? loadMeetSlots() : {};
+    this.meetPlaces = (typeof loadMeetPlaces === 'function') ? loadMeetPlaces() : {};
 
     // 날짜 시트가 고를 수 있는 범위 = 복무 기간
     DateField.setBounds(() => {
@@ -13632,7 +14139,9 @@ class VacationApp {
         .filter(d => d >= todayStr)
         .sort()[0];
       if (nextOuting) {
-        const diff = getDaysDiff(todayStr, nextOuting);
+        // 오늘 일정이 'D-1'로 하루 밀리던 버그(38차) — getDaysDiff 는 기간(양끝 포함)용이라
+        // 오늘→오늘이 1이 된다. 배지는 '오늘까지 며칠 남았나'이므로 날짜 차이를 쓴다.
+        const diff = diffCalendarDays(todayStr, nextOuting);
         const badge = document.getElementById('nextOutingBadge');
         const title = document.getElementById('nextOutingTitle');
         const meta = document.getElementById('nextOutingMeta');
@@ -13646,6 +14155,23 @@ class VacationApp {
         outingRow.style.display = '';
       } else {
         outingRow.style.display = 'none';
+      }
+    }
+
+    // ── 두 줄의 순서는 날짜 순 — 휴가가 3주 뒤인데 외출이 내일이면 외출이 먼저다.
+    // (29차부터 휴가·외출을 따로 그려 늘 '휴가 → 외출' 순서였다. 38차 제미나이 비평 반영)
+    const nextList = document.getElementById('homeNextList');
+    const nextOutingRow = document.getElementById('nextOutingRow');
+    const nextLeaveRow = document.getElementById('nextLeaveRow');
+    if (nextList && nextOutingRow) {
+      const outingVisible = nextOutingRow.style.display !== 'none';
+      const nextLeaveStart = currentLeave ? todayStr : ((this.leaves || [])
+        .filter(l => l.start && l.start > todayStr).sort((a, b) => a.start.localeCompare(b.start))[0] || {}).start;
+      const outingDate = Object.keys(this.outings || {}).filter(d => d >= todayStr).sort()[0];
+      if (outingVisible && nextLeaveRow && nextLeaveStart && outingDate && outingDate < nextLeaveStart) {
+        nextList.insertBefore(nextOutingRow, nextLeaveRow);
+      } else if (nextLeaveRow && nextLeaveRow.nextElementSibling !== nextOutingRow) {
+        nextList.insertBefore(nextLeaveRow, nextOutingRow || null);
       }
     }
 
@@ -13955,13 +14481,13 @@ class VacationApp {
     }
     const next = (this.leaves || []).filter(l => l.start > todayStr).sort((a, b) => a.start.localeCompare(b.start))[0];
     if (next) {
-      const d = getDaysDiff(todayStr, next.start);
+      const d = diffCalendarDays(todayStr, next.start);
       if (d <= 10) out.push(`휴가까지 ${d}일 남았어요`);
     }
     if (this.profile) {
       const timeline = getAppTimeline(this.profile);
       const rank = calculateRankProgress(now, timeline);
-      const rd = getDaysDiff(todayStr, rank.nextRankDateString);
+      const rd = diffCalendarDays(todayStr, rank.nextRankDateString);
       if (rd > 0 && rd <= 30) out.push(`${String(rank.targetRank || '').replace(/\s*진급$/, '')} 진급이 코앞이에요`);
     }
     if (this.dex && this.dex.state && this.dex.state.nextEvent) {
@@ -14371,18 +14897,41 @@ class VacationApp {
     this.setModalActive('modalBackdrop', true);
 
     this.updateDayLeaveInfo(dateStr);
+    // 휴가 날이면 점심·저녁 두 칸을 이 시트 안에 펼친다 (개인용 전용)
+    if (this.slots) this.slots.renderDayBlock(dateStr);
+    // 휴가 중인 날에는 평일외출·영외면회를 쓸 일이 없다 — 칸 자체를 감춘다.
+    // (이미 등록된 외출은 아래 목록에 남아 그자리에서 해제할 수 있다)
+    const outingBlock = document.getElementById('dayOutingBlock');
+    if (outingBlock) outingBlock.style.display = this.leaveOnDate(dateStr) ? 'none' : '';
+    // 휴가 중인 날에는 '이 날짜로 휴가 등록'이 맥락에 맞지 않는다(38차)
+    // — 이미 그 날은 휴가다. 그 자리는 위의 휴가 카드를 누르면 열리는 휴가 시트가 대신한다.
+    const dayCta = document.getElementById('dayLeaveCta');
+    if (dayCta) dayCta.style.display = this.leaveOnDate(dateStr) ? 'none' : '';
     this.updateOutingStatusText(dateStr);
     this.renderModalList();
+  }
+
+  /** 그 날짜가 속한 휴가 (겹치면 먼저 시작한 쪽) — 없으면 null */
+  leaveOnDate(dateStr) {
+    if (!dateStr) return null;
+    const hit = (this.leaves || [])
+      .filter((l) => l && l.start && l.end && dateStr >= l.start && dateStr <= l.end)
+      .sort((a, b) => String(a.start).localeCompare(String(b.start)));
+    return hit.length ? hit[0] : null;
   }
 
   /** 선택한 날짜가 휴가 기간이면 기간·종류를 모달 상단에 표시한다. */
   updateDayLeaveInfo(dateStr) {
     const el = document.getElementById('dayLeaveInfo');
     if (!el) return;
-    const match = (this.leaves || []).find(l => dateStr >= l.start && dateStr <= l.end);
+    const match = this.leaveOnDate(dateStr);
     if (!match) {
       el.style.display = 'none';
       el.innerHTML = '';
+      el.classList.remove('is-link');
+      el.removeAttribute('role');
+      el.removeAttribute('tabindex');
+      delete el.dataset.leaveId;
       return;
     }
     const typesStr = match.types
@@ -14396,8 +14945,29 @@ class VacationApp {
     const d2 = match.end.slice(0, 4) === match.start.slice(0, 4) ? match.end.slice(5).replace(/-/g, '.') : match.end.replace(/-/g, '.');
     // 휴가 이름이 있으면 그 이름으로 — '가을 휴가 2일차 · 총 5일'
     const leaveName = (match.memo && match.memo.trim()) ? match.memo.trim() : '휴가';
-    el.innerHTML = `<div style="font-weight:600;">${escapeHtml(leaveName)} ${dayNo}일차</div>
-      <div class="day-leave-meta">총 ${totalDays}일 · ${d1} – ${d2} · ${typesStr}</div>`;
+    el.innerHTML = `<div class="day-leave-row"><div><div style="font-weight:600;">${escapeHtml(leaveName)} ${dayNo}일차</div>
+      <div class="day-leave-meta">총 ${totalDays}일 · ${d1} – ${d2} · ${typesStr}</div></div>
+      <span class="day-leave-go" aria-hidden="true">${APP_ICONS.right}</span></div>`;
+    // 카드를 누르면 그 휴가 시트(수정·삭제)가 열린다 — 휴가 중인 날에는 등록 버튼을 감췄으므로
+    // 이 카드가 그 휴가로 들어가는 유일한 입구다(38차)
+    el.classList.add('is-link');
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', '이 휴가 자세히 보기');
+    el.dataset.leaveId = String(match.id);
+    el.onclick = () => this.openLeaveSheetFromDay();
+    el.onkeydown = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); this.openLeaveSheetFromDay(); }
+    };
+  }
+
+  /** 날짜 시트의 휴가 카드 → 그 휴가 시트 */
+  openLeaveSheetFromDay() {
+    const el = document.getElementById('dayLeaveInfo');
+    const id = el && el.dataset ? Number(el.dataset.leaveId) : NaN;
+    if (!Number.isFinite(id)) return;
+    this.closeDayModal();
+    this.openLeaveSheet(id);
   }
 
   closeDayModal() {
@@ -14405,6 +14975,8 @@ class VacationApp {
     this.setModalActive('modalBackdrop', false);
     if (detailInput) detailInput.value = '';
     this.activeModalDate = null;
+    // 이 시트를 요약 위에서 열었으면, 닫힌 뒤 요약의 유무 표시를 지금 값으로 맞춘다
+    if (this.slots) this.slots.refreshSummary();
   }
 
   /**
@@ -14487,6 +15059,13 @@ class VacationApp {
         <dl class="leave-sheet-row"><dt>종류</dt><dd>${typesStr}</dd></dl>
         ${lv.memo ? `<dl class="leave-sheet-row"><dt>메모</dt><dd>${escapeHtml(lv.memo)}</dd></dl>` : ''}`;
     }
+    // 개인용에서만 — 이 휴가 기간의 점심·저녁 유무 요약으로 가는 문
+    const slotsBtn = document.getElementById('leaveSheetSlots');
+    if (slotsBtn) {
+      const on = !!(this.slots && this.slots.enabled());
+      slotsBtn.style.display = on ? '' : 'none';
+      slotsBtn.dataset.leaveId = String(id);
+    }
     this.setModalActive('leaveSheetBackdrop', true);
   }
 
@@ -14499,6 +15078,59 @@ class VacationApp {
     const id = this.leaveSheetId;
     this.closeLeaveSheet();
     if (id) this.startEditLeave(id);
+  }
+
+  /* ===== 휴가 기간 점심·저녁 약속 (35차 · 개인용 전용) ===== */
+
+  /** 휴가 한 건의 '점심·저녁 유무' 요약 — 내용은 보이지 않는다 */
+  openLeaveSlots(leaveId) {
+    return this.slots ? this.slots.openForLeave(leaveId) : false;
+  }
+
+  /** 휴가 시트의 '점심·저녁 약속 보기' */
+  openLeaveSlotsFromSheet() {
+    const id = this.leaveSheetId;
+    this.closeLeaveSheet();
+    if (id) this.openLeaveSlots(id);
+  }
+
+  /**
+   * 날짜 시트의 '휴가 전체' — 지금 보고 있는 날이 들어 있는 휴가의 요약.
+   * 35차에는 두 시트가 겹쳐 열려 요약이 날짜 시트 **밑**에 깔렸다(같은 z-index + 늦은 DOM).
+   * 36차에는 날짜 시트를 먼저 접고 요약을 연다 — 한 번에 한 시트만 떠 있으므로 순서 문제가 없다.
+   */
+  openLeaveSlotsForDay() {
+    if (!this.slots || !this.activeModalDate) return false;
+    const date = this.activeModalDate;
+    this.closeDayModal();
+    return this.slots.openForDate(date);
+  }
+
+  closeLeaveSlots() {
+    if (this.slots) this.slots.close();
+  }
+
+  /** 요약의 '스토리 카드' — 이 표를 9:16 한 장으로 그린다(39차 · 개인용 전용) */
+  openMeetStory() {
+    return this.slots ? this.slots.openStory() : false;
+  }
+
+  closeMeetStory() {
+    if (this.slots) this.slots.closeStory();
+  }
+
+  saveMeetStory() {
+    return this.slots ? this.slots.saveStory() : false;
+  }
+
+  shareMeetStory() {
+    return this.slots ? this.slots.shareStory() : false;
+  }
+
+  /** 요약의 날짜 줄 — 그 날짜 시트를 요약 위로 올린다(닫으면 요약으로 돌아온다) */
+  openSlotDay(dateStr) {
+    if (!dateStr) return;
+    this.openDayModal(dateStr);
   }
 
   deleteLeaveFromSheet() {
@@ -14875,6 +15507,8 @@ class VacationApp {
       backupModalBackdrop: () => this.closeBackupModal(),
       leaveFormSheetBackdrop: () => this.closeLeaveFormSheet(),
       accrualSheetBackdrop: () => this.closeAccrualSheet(),
+      // 개인 전용 시트 — 스토어 번들에는 키 자체를 만들지 않는다
+      ...(IS_PERSONAL ? { leaveSlotsBackdrop: () => this.closeLeaveSlots(), meetStoryBackdrop: () => this.closeMeetStory() } : {}),
       appDialogBackdrop: () => this.closeAppDialog(),
       dateSheetBackdrop: () => DateField.hide(),
       listSheetBackdrop: () => SelectField.hide(),
@@ -15110,6 +15744,8 @@ class VacationApp {
 
   /* ===== 타임 크로니클 도감 — Phase 2 부터는 오버레이가 아니라 탭이다 ===== */
   openDex() {
+    // 도감을 여는 순간 오디오 장치를 미리 열어 둔다(38차) — 조우 연출 첫 소리에서 열면 박자가 밀린다
+    try { this.audio.warm(); } catch (e) { /* 무시 */ }
     return this.dex.open();
   }
 
@@ -15374,7 +16010,15 @@ class VacationApp {
     }
     const state = await requestCalendarPermission();
     if (state !== 'granted') {
-      this.native.showToast('캘린더 권한이 없으면 기기 캘린더에 넣을 수 없어요', 'warning');
+      // 권한을 허용하지 않았으면 스위치도 꺼 둔다 — 켜진 채로 아무 일도 일어나지 않으면
+      // 사용자는 연동된 줄 안다(2026-11-29 야간 검수 · '다시 묻지 않음' 뒤에도 같은 규칙).
+      this.profile = { ...this.profile, calendarSync: false };
+      saveProfile(this.profile);
+      const sw = document.getElementById('calendarSyncToggle');
+      if (sw) sw.checked = false;
+      this.native.showToast(state === 'denied'
+        ? '캘린더 권한이 꺼져 있어 자동 연동을 껐어요 · 기기 설정에서 허용할 수 있어요'
+        : '캘린더 권한을 허용하지 않아 자동 연동을 껐어요', 'warning');
       this.updateCalendarSyncStatus();
       return;
     }
@@ -16025,6 +16669,8 @@ class VacationApp {
       if (c.earnedLeaves !== undefined) parts.push(`포상·위로 ${c.earnedLeaves}건`);
       if (c.dailyPlans !== undefined) parts.push(`일정 메모 ${c.dailyPlans}일분`);
       if (c.outings !== undefined) parts.push(`외출/면회 ${c.outings}건`);
+      if (c.meetSlots !== undefined && IS_PERSONAL) parts.push(`점심·저녁 약속 ${c.meetSlots}일분`);
+      if (c.meetPlaces !== undefined && IS_PERSONAL) parts.push(`만날 곳 ${c.meetPlaces}개`);
       const dropped = [];
       if (res.skipped && res.skipped.leaves) dropped.push(`휴가 ${res.skipped.leaves}건`);
       if (res.skipped && res.skipped.earnedLeaves) dropped.push(`포상·위로 ${res.skipped.earnedLeaves}건`);
