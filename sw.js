@@ -2,9 +2,9 @@
    네트워크 우선, 실패하면 캐시로 연다(지하철·부대 안에서도 앱이 뜨도록).
    앱을 새로 배포하면 CACHE 이름의 날짜를 올려 예전 사본을 지운다. */
 <<<<<<< HEAD
-const CACHE = 'vacation-board-20261203f';
+const CACHE = 'vacation-board-20261203g';
 =======
-const CACHE = 'vacation-board-20261203f';
+const CACHE = 'vacation-board-20261203g';
 >>>>>>> 80b0f6c (chore(vacation-board): 46차 — 홈 첫 화면 카드 세 장 경계 맞춤(빈 곳 없이) · 월급 탭 설명 문구 축소 · 포상/위로 사용기한(+6개월·기한 배지) · sw 캐시 20261203f)
 const CORE = [
   './',

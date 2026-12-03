@@ -72,7 +72,7 @@
   --tint-gold:    rgb(var(--gold-rgb) / 28%);
 
   /* ── 타입 8단 ────────────────────────────────────────────── */
-  --fs-display: 3.5rem;    /* 56 — 홈 D-day 하나 */
+  --fs-display: 2.875rem;  /* 46 — 홈 D-day · 월급 히어로의 큰 숫자 (47차: 네 장 홈에 맞춰 56→46) */
   --fs-h1:      1.75rem;   /* 28 — 화면 제목·생물 이름 */
   --fs-h2:      1.375rem;  /* 22 — 카드 큰 숫자·큰 제목 */
   --fs-title:   1.0625rem; /* 17 — 카드 제목·행 제목·헤더 */
@@ -1595,18 +1595,6 @@ body {
 .next-meta { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .next-chev { width: 18px; height: 18px; color: var(--muted); flex: none; }
 
-/* ── 홈 · 도감 한 줄 ──────────────────────────────────────── */
-.dex-home { padding: 14px 20px 8px; }
-.dex-home-top { padding: 0; }
-.dex-home-mascot .dex-art-img, .dex-home-mascot img { width: 22px; height: 22px; object-fit: contain; }
-.dex-home-body { margin-top: 6px; }
-.dex-home-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
-.dex-home-lead { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
-.dex-home-next { display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--fs-caption); color: var(--sub); }
-.dex-home-next b { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
-.dex-home-next-label { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
-#dexHomeCard .dex-home-records { display: flex; gap: 8px; margin-top: 6px; }
-
 /* ── 달력 · 위 줄 ─────────────────────────────────────────── */
 .cal-nav { padding: 4px 16px 8px; margin-bottom: 4px; }
 .cal-nav-right { display: flex; align-items: center; gap: 6px; }
@@ -2263,24 +2251,24 @@ body {
    각 탭의 크기를 조율하라고", "전체적으로 뭔 기능 설명이 있는데, 너무 조잘조잘대는
    느낌이라 짧게 하던가 아니면 그냥 없애자."
 
-   · 홈은 앱이 정한 세 카드(복무 · 파트너 · 다음 일정)다. 45차의 '페이지 경계 + 빈 종이'를
+   · 홈은 앱이 정한 카드다. 45차의 '페이지 경계 + 빈 종이'를
      걷고, 카드가 남는 자리를 나눠 갖게 해 헤더와 탭바 사이를 빈 곳 없이 채운다.
    · 설명은 값 옆의 한 줄로 줄인다 — 카드마다 문단을 두지 않는다.
    ══════════════════════════════════════════════════════════════ */
 
-/* ── 홈 첫 화면: 카드 세 장이 화면 한 장을 채운다 ───────────────
+/* ── 홈 첫 화면: 카드가 화면 한 장을 채운다 ─────────────────────
    #homeContent 높이 = 홈 스크롤 영역의 보이는 높이(100%). 그 안에서 #homeStack 이
-   그 높이를 그대로 차지하고, 카드 세 장이 남는 자리를 나눠 갖는다.
+   그 높이를 그대로 차지하고, 카드들이 남는 자리를 나눠 갖는다.
    화면이 커지거나 줄어도 아래가 비지 않고, 내용이 더 길면 카드가 늘어나지 않고 그대로
    스크롤된다(min-height 이므로 내용이 넘치면 높이가 내용만큼 커진다). */
 #homeContent { height: 100%; }
 #homeStack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--card-gap);
   min-height: 100%;
 }
-#homeStack > .glass-card { flex: 1 1 auto; }
+#homeStack > .glass-card { flex: 1 1 auto; min-height: 0; }
 
 /* 복무 — 남는 자리는 세 사실 줄이 나눠 갖는다(줄이 조금씩 높아진다).
    D-day 블록과 사실 줄 사이에 빈 띠를 만들지 않는다 — 그 띠가 '중간에 빈 화면'으로 보였다. */
@@ -2293,9 +2281,7 @@ body {
 #homeStack > .next-card .next-list { flex: 1; }
 #homeStack > .next-card .next-row { flex: 1; }
 
-/* 도감 한 줄은 첫 화면 아래 — 스크롤해서 만난다(44차와 같은 자리).
-   꼬리 여백은 .home-tail 의 아래 패딩이 맡는다(넘치는 카드의 끝에도 여백이 남는다). */
-.home-tail { padding-top: 24px; padding-bottom: 24px; }
+/* 도감 한 줄은 47차에 걷었다 — 홈은 복무·파트너·월급·다음 일정 네 장뿐이다. */
 
 /* ── 월급 탭: 계산 기준은 고지 한 줄 ────────────────────────── */
 .pay-note { padding: 0 4px; }
@@ -2366,6 +2352,97 @@ body {
 .next-badge.is-expiry { background: var(--card); color: var(--gold); }
 .next-row.is-expiry[data-tone="danger"] .next-badge.is-expiry { background: rgb(var(--danger-rgb) / 12%); color: var(--danger); }
 
+/* ══════════════════════════════════════════════════════════════
+   47차 — 홈 네 장(복무 · 파트너 · 월급 · 다음 일정) · 월급 탭 합산 (2026-12-03)
+
+   사용자 지시
+     "다음 일정과 공군도감은 다른 범주인데 홈화면에 왜 묶어놨냐."
+     "월급도 홈화면에 주요 정보 보이도록 박스로 뽑아줘."
+     "월급탭에서, 월급이랑 매칭지원금 합산도 나타나게 해줘. 그리고 정보 좀 다듬어서 직관성 높여줘"
+
+   · 홈의 '도감 한 줄'은 걷었다 — 도감은 하단 '도감' 탭 하나에서만 본다.
+   · 복무 카드의 '다음 월급' 줄은 새 '월급' 카드로 옮겼다(같은 사실을 두 카드가 말하지 않는다).
+   · 네 장이 한 화면에 들어오도록 카드 여백·글자 크기를 한 단계 조인다.
+     카드 사이 간격은 토큰 그대로 12px, 남는 자리는 카드가 나눠 갖는다(빈 종이 없음).
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 복무 — 두 사실 줄(전역일 · 다음 진급)만 남은 만큼 높이를 줄인다 ── */
+#homeStack > .hero-card { padding: 18px 20px 0; }
+#homeStack > .hero-card .hero-dday-row { margin-top: 0; }
+#homeStack > .hero-card .hero-pct { padding-bottom: 5px; }
+#homeStack > .hero-card .hero-bar { margin-top: 10px; }
+#homeStack > .hero-card .hero-meta { margin-top: 6px; }
+#homeStack > .hero-card .hero-facts { margin-top: 8px; }
+#homeStack > .hero-card .hero-fact { min-height: 38px; }
+
+/* ── 파트너 — 높이를 줄여도 생물이 주인공인 비율은 지킨다 ── */
+#homeStack > .partner-card { min-height: 142px; }
+#homeStack > .partner-info { padding: 14px 0 10px 18px; }
+
+/* ── 다음 일정 ── */
+#homeStack > .next-card { padding: 14px 20px 4px; }
+#homeStack > .next-card .next-row { min-height: 50px; }
+
+/* ── 월급 — 받은 월급(왼쪽) · 다음 월급(오른쪽) 두 칸, 그 아래 진행 바 ──
+   '얼마 받았나'와 '다음에 얼마 들어오나'는 같은 무게의 두 사실이라 한 줄에 나란히 둔다.
+   전역까지 진행률은 아래 한 줄로 — 히어로와 같은 지표(받은 금액 ÷ 총액)다. */
+.home-pay { padding: 14px 20px 10px; display: flex; flex-direction: column; }
+/* 카드 머리의 '전체 ›' 는 손가락 표적을 44px 로 두고, 머리 높이만 줄인다(여백을 음수로 상쇄) */
+#homeStack .card-head { margin-top: -8px; margin-bottom: -6px; }
+.hp-grid { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.hp-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hp-col.is-next { align-items: flex-end; text-align: right; }
+.hp-label { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); white-space: nowrap; }
+.hp-label em { font-style: normal; font-weight: 500; color: var(--sub); }
+.hp-received { display: flex; align-items: baseline; gap: 2px; }
+.hp-received b { font-size: var(--fs-h2); font-weight: var(--fw-semibold); letter-spacing: -0.04em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hp-received i { font-style: normal; font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
+.hp-next { display: flex; align-items: baseline; gap: 6px; }
+.hp-next b { font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--accent); font-variant-numeric: tabular-nums; }
+.hp-next i { font-style: normal; font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hp-bar { height: 5px; }
+/* 남는 세로는 두 칸과 바 사이로 — 바·진행률은 카드 아래에 붙는다 */
+.hp-foot { margin-top: auto; padding-top: 10px; }
+.hp-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.hp-meta b { font-weight: var(--fw-semibold); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hp-pct { font-weight: var(--fw-semibold); color: var(--accent); }
+/* 적금 토글이 켜졌을 때만 — 매칭지원금을 더한 실질 총액을 머리 옆 한 조각으로.
+   줄을 하나 더 두면 360 폭에서 네 장이 한 화면에 들어오지 않는다(2026-12-03). */
+.hp-head-match { color: var(--accent); font-weight: 600; }
+
+/* ── 360 폭 — 글자 크기는 유지하고 여백·줄 높이만 조금 더 조인다 ── */
+@media (max-width: 379px) {
+  #homeStack > .hero-card { padding: 12px 20px 0; }
+  #homeStack > .hero-card .hero-fact { min-height: 32px; }
+  #homeStack > .hero-card .hero-meta { margin-top: 4px; }
+  #homeStack > .hero-card .hero-facts { margin-top: 6px; }
+  #homeStack > .partner-card { min-height: 132px; }
+  #homeStack > .next-card { padding: 12px 20px 2px; }
+  #homeStack > .next-card .next-row { min-height: 46px; }
+  .home-pay { padding: 12px 20px 8px; }
+  .hp-grid { margin-top: 6px; }
+  .hp-foot { padding-top: 8px; }
+}
+
+/* ── 월급 탭: 합산 요약 (적금 토글 ON 일 때만) ─────────────────
+   옅은 그린 카드 안의 흰 패널 하나. '본봉 + 매칭 = 전역까지 받는 돈'을
+   공식과 함께 보여 줘, 두 숫자를 더한 것이 무엇인지 숫자만 보고도 읽히게 한다. */
+/* 민트 카드 안에 또 흰 박스를 두지 않는다 — 테두리가 겹치면 좁은 화면에서 답답하고,
+   같은 숫자가 위아래로 두 번 크게 나와 위계가 흐려진다(제미나이 47차 비평). */
+.pay-combined {
+  margin-bottom: 4px; padding-bottom: 12px;
+  border-bottom: 1px solid rgb(var(--accent-rgb) / 16%);
+}
+.pay-combined-kicker { display: block; font-size: var(--fs-caption); font-weight: 600; color: var(--sub); }
+.pay-combined-total { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; }
+.pay-combined-total b { font-size: var(--fs-h1); font-weight: var(--fw-semibold); letter-spacing: -0.045em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pay-combined-total i { font-style: normal; font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
+.pay-combined-formula { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.pay-combined-formula b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* 시간축(이미 받은·앞으로)은 캡션 한 줄로 — 히어로의 큰 '받은 월급'과 같은 숫자를
+   작게 한 번 더 놓아, 눈은 큰 숫자에 두고 계산만 확인하게 한다. */
+.pay-combined-sub { display: block; margin-top: 6px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); font-variant-numeric: tabular-nums; }
+
 </style>
   <style>
 /* ══════════════════════════════════════════════════════════════
@@ -2386,64 +2463,6 @@ body {
 
 /* 야간 딤(brightness 0.86)은 걷어냈다 — 같은 밤에 홈은 밝고 도감만 탁해 보였고,
    글자·그림까지 같이 어두워졌다. 진짜 야간 팔레트는 Phase 3에서 토큰으로 만든다. */
-
-/* ── 홈 화면 도감 카드 ────────────────────────────────────── */
-.dex-home { padding: 18px; }
-.dex-home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.dex-home-head { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.dex-home-kicker { font-size: var(--fs-body); font-weight: 600; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 7px; }
-.dex-home-mascot {
-  width: 26px; height: 26px; border-radius: var(--r-circle); overflow: hidden; flex: none;
-  background: var(--sunken);
-  border: 1px solid var(--line); display: inline-flex; align-items: flex-end; justify-content: center;
-}
-.dex-home-mascot svg { width: 150%; height: auto; margin-bottom: -3px; }
-.dex-home-mascot img { width: 130%; height: 130%; object-fit: contain; object-position: center bottom; }
-.dex-home-branch { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); }
-.dex-home-link {
-  flex: none; background: transparent; border: none;
-  /* 누를 것 = 잉크. 그린은 진행률·상태에만 쓴다(한 버튼 안에서 색이 갈라지지 않게) */
-  color: var(--ink-2); border-radius: var(--r-sm); padding: 0 4px;
-  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; min-width: 44px;
-}
-.dex-home-link .ico { width: 18px; height: 18px; }
-.dex-home-link:active { background: var(--sunken); }
-.dex-home-body { display: flex; align-items: center; gap: 13px; margin-top: 14px; }
-.dex-home-art {
-  flex: none; width: 88px; height: 88px; border-radius: var(--r-md); overflow: hidden;
-  background: var(--sunken);
-  border: 1px solid var(--line-soft);
-  display: flex; align-items: flex-end; justify-content: center;
-}
-.dex-home-art svg { width: 122%; height: auto; display: block; margin-bottom: -4px; }
-.dex-home-art img { width: 112%; height: 112%; object-fit: contain; object-position: center bottom; }
-.dex-home-info { flex: 1; min-width: 0; }
-.dex-home-label { font-size: var(--fs-caption); font-weight: 500; letter-spacing: 0; color: var(--sub); }
-.dex-home-name { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dex-home-meta { font-size: var(--fs-caption); font-weight: 600; color: var(--ink-2, var(--ink-2)); margin-top: 3px; font-variant-numeric: tabular-nums; }
-.dex-home-bar { position: relative; height: 4px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; margin-top: 9px; }
-.dex-home-bar > i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--accent); }
-.dex-home-foot { display: flex; justify-content: space-between; font-size: var(--fs-caption); font-weight: 600; color: var(--sub); margin-top: 6px; font-variant-numeric: tabular-nums; }
-.dex-home-today {
-  margin-top: 12px; padding: 12px; border-radius: var(--r-md); display: flex; align-items: center; gap: 8px;
-  background: var(--accent-soft, var(--accent-soft)); border: 1px solid rgb(var(--accent-rgb) / 18%);
-  font-size: var(--fs-label); font-weight: 600; line-height: 1.4;
-}
-.dex-home-today b { color: var(--accent); font-weight: 600; }
-.dex-home-notice { margin-top: 12px; font-size: var(--fs-label); font-weight: 500; line-height: 1.55; color: var(--sub); }
-.dex-home-notice b { color: var(--ink); }
-.dex-home-records { display: flex; gap: 8px; margin-top: 14px; }
-.dex-record-btn {
-  flex: 1; min-height: 48px; padding: 10px 12px; border-radius: var(--r-md); cursor: pointer;
-  background: var(--sunken); border: none;
-  color: var(--ink); text-align: left; display: flex; flex-direction: column; gap: 2px;
-}
-.dex-record-btn span { font-size: var(--fs-label); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
-.dex-record-btn small { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); font-variant-numeric: tabular-nums; }
-.dex-record-btn:active { background: var(--sunken); }
-.dex-record-btn.is-locked { opacity: 0.62; }
-.dex-record-btn.is-locked .lock-ico { width: 13px; height: 13px; margin-left: 4px; vertical-align: -2px; color: var(--muted); }
 
 /* ── 전체 화면 도감 (밝은 종이) ───────────────────────────── */
 /* Phase 2 — 오버레이가 아니라 탭 패널이다. 화면(#screen-dex) 안에서 높이를 채우고,
@@ -3351,8 +3370,8 @@ body {
       <div class="screen-scroll" id="homeScroll">
         <div class="container" id="homeContent">
 
-          <!-- 첫 화면 — 카드 세 장(복무·파트너·다음 일정)이 헤더와 탭바 사이를 여백 없이 채운다.
-               46차: 45차의 '페이지 경계 + 빈 종이' 방식을 걷고, 카드 높이가 남는 자리를 나눠 갖는다. -->
+          <!-- 첫 화면 — 카드 네 장(복무·파트너·월급·다음 일정)이 헤더와 탭바 사이를 여백 없이 채운다.
+               47차: 홈의 '도감 한 줄'을 걷고 '월급' 카드를 더했다. 카드 간격 12px, 남는 자리는 카드가 나눠 갖는다. -->
           <div class="home-stack" id="homeStack">
 
           <!-- 복무 — 전역 D-day 하나를 크게, 그 아래 두 줄(전역일·다음 진급)로 사실을 붙인다.
@@ -3384,13 +3403,7 @@ body {
                 <span class="fact-value"><b id="heroRankLabel">상병</b><span class="fact-dday" id="heroRankDday">D-0</span></span>
                 <span class="fact-meta" id="nextRankMeta"></span>
               </div>
-              <!-- 남은 휴가는 '총 얼마를 받는지'를 모르면 읽히지 않는다(2026-11-28 사용자 지적) →
-                   매달 확정으로 오는 다음 급여일로 바꿨다. 휴가 잔여는 휴가 탭이 총량과 함께 보여 준다. -->
-              <div class="hero-fact" id="heroPayRow">
-                <span class="fact-label">다음 월급</span>
-                <span class="fact-value"><b class="fact-dday hero-pay-dday" id="heroPayDday">D-0</b></span>
-                <span class="fact-meta" id="heroPayDate"></span>
-              </div>
+              <!-- 47차 — '다음 월급' 줄은 홈 '월급' 카드로 옮겼다. 복무 카드는 복무만 말한다. -->
             </div>
             <!-- 화면에 내보이지 않는 값(스크린리더·테스트가 참조) — 레이아웃을 차지하지 않는다 -->
             <span id="gridRemDays" class="sr-only" aria-hidden="true">0</span>
@@ -3416,6 +3429,34 @@ body {
               <span class="partner-bubble" id="partnerBubble" aria-live="polite"></span>
               <span class="partner-ground" aria-hidden="true"></span>
               <div class="partner-art" id="partnerArt"></div>
+            </div>
+          </section>
+
+          <!-- 월급 — 얼마 받았고 전역까지 얼마가 더 들어오는지를 홈에서 한눈에.
+               47차: 복무 카드에 있던 '다음 월급' 줄을 이 카드가 이어받았다 — 같은 사실을 두 카드가 말하지 않는다.
+               병 봉급이 없는 군종(사회복무요원)에서는 app.js 가 카드 자체를 숨긴다. -->
+          <section class="glass-card home-pay" id="homePayCard">
+            <div class="card-head">
+              <div class="card-head-left">
+                <h2 class="card-title">월급</h2>
+                <!-- 적금 토글이 켜졌을 때만 — 본봉에 매칭지원금을 더한 전역까지 실질 총액 -->
+                <span class="card-sub hp-head-match" id="homePayMatch" style="display:none;"></span>
+              </div>
+              <button class="card-link" type="button" onclick="window.vacationApp.goTab('pay')">전체<span data-icon="chevron-right" data-icon-class="ico"></span></button>
+            </div>
+            <div class="hp-grid">
+              <div class="hp-col">
+                <span class="hp-label">받은 월급</span>
+                <span class="hp-received"><b id="homePayReceived">0</b><i>원</i></span>
+              </div>
+              <div class="hp-col is-next">
+                <span class="hp-label">다음 월급 <em id="homePayNextDate"></em></span>
+                <span class="hp-next"><b id="homePayDday">D-0</b><i id="homePayNextAmt">0원</i></span>
+              </div>
+            </div>
+            <div class="hp-foot">
+              <div class="progress-bar-bg hp-bar"><div class="progress-bar-fill" id="homePayBar" style="width:0%;"></div></div>
+              <div class="hp-meta"><span><em id="homePayTotalLabel">전역까지</em> <b id="homePayTotal">0원</b></span><span class="hp-pct" id="homePayPct">0%</span></div>
             </div>
           </section>
 
@@ -3452,21 +3493,8 @@ body {
 
           </div><!-- /home-stack -->
 
-          <!-- 타임 크로니클 — 도감은 서브다. 홈에서는 한 줄로만 존재를 알리고, 감상은 탭에서 한다.
-               첫 화면(카드 세 장) 아래 첫 스크롤에서 만난다 — 46차: 끝에 화면 여백을 남긴다. -->
-          <div class="home-tail">
-          <section class="glass-card dex-home" id="dexHomeCard">
-            <div class="dex-home-top">
-              <div class="dex-home-head">
-                <span class="dex-home-kicker"><span class="dex-home-mascot" id="dexHomeMascot" aria-hidden="true"></span><span id="dexHomeTitle">공군 도감</span></span>
-              </div>
-              <!-- 카드 제목이 이미 '도감'이라 우측에는 화살표만 — 같은 말을 두 번 쓰지 않는다(30차) -->
-              <button class="dex-home-link" type="button" aria-label="도감 열기" onclick="window.vacationApp.openDex()"><span data-icon="chevron-right"></span></button>
-            </div>
-            <div id="dexHomeBody" class="dex-home-body" style="display:none;"></div>
-            <div id="dexHomeNotice" class="dex-home-notice" style="display:none;"></div>
-          </section>
-          </div><!-- /home-tail -->
+          <!-- 47차 — 홈의 '도감 한 줄'은 걷었다. 도감은 하단 '도감' 탭 하나에서만 본다.
+               (다음 일정과 도감은 다른 범주인데 홈에서 나란히 붙어 있었다 — 2026-12-03 지시) -->
 
         </div>
       </div>
@@ -3572,7 +3600,7 @@ body {
             <div class="pay-amount"><b id="payReceived">0</b><span>원</span></div>
             <div class="progress-bar-bg pay-bar"><div class="progress-bar-fill" id="payBar" style="width:0%;"></div></div>
             <div class="pay-hero-row">
-              <span>전역까지 <b id="payTotal">0원</b></span>
+              <span>전역까지 본봉 <b id="payTotal">0원</b></span>
               <span id="payPct">0%</span>
             </div>
             <div class="pay-facts">
@@ -3582,23 +3610,17 @@ body {
                 <span class="pay-fact-meta" id="payNextDate"></span>
               </div>
               <div class="pay-fact">
-                <span class="pay-fact-label">이번 달</span>
+                <span class="pay-fact-label">이번 달 월급</span>
                 <span class="pay-fact-value" id="payMonthAmount">-</span>
                 <span class="pay-fact-meta" id="payMonthRank"></span>
               </div>
             </div>
           </section>
 
-          <!-- 계급 구간 — 이병·일병·상병·병장이 각각 몇 개월에 얼마였나 -->
-          <section class="glass-card pay-ranks" id="payRanksCard">
-            <div class="card-head">
-              <div class="card-head-left"><h2 class="card-title">계급별 월급</h2></div>
-            </div>
-            <div class="pay-rank-list" id="payRankList"></div>
-          </section>
-
           <!-- 장병내일준비적금 — 본봉과 섞지 않는다. 켜야 숫자가 나온다.
-               46차 — 설명 문단을 걷고, 토글 옆에 한 줄만 남겼다(2026-12-03 지시). -->
+               46차 — 설명 문단을 걷고, 토글 옆에 한 줄만 남겼다(2026-12-03 지시).
+               47차 — 히어로 바로 아래로 옮겼다. 켜면 '본봉 + 매칭 = 전역까지 받는 돈'을
+                    이 카드 안에서 가장 큰 숫자로 먼저 보여 준다(계급 구간보다 앞). -->
           <section class="glass-card pay-savings" id="paySavingsCard">
             <div class="card-head">
               <div class="card-head-left">
@@ -3608,6 +3630,14 @@ body {
               <input type="checkbox" class="ios-toggle" id="paySavingsToggle" aria-label="매칭지원금 반영" onchange="window.vacationApp.setSavingsEnabled(this.checked)">
             </div>
             <div class="pay-savings-body" id="paySavingsBody"></div>
+          </section>
+
+          <!-- 계급 구간 — 이병·일병·상병·병장이 각각 몇 개월에 얼마였나 -->
+          <section class="glass-card pay-ranks" id="payRanksCard">
+            <div class="card-head">
+              <div class="card-head-left"><h2 class="card-title">계급별 월급</h2></div>
+            </div>
+            <div class="pay-rank-list" id="payRankList"></div>
           </section>
 
           <!-- 월별 입금 — 이미 들어온 달은 체크, 앞으로 들어올 달은 예정 -->
@@ -8361,111 +8391,10 @@ class DexUI {
     return getDexState(sched, nowKst(), { dischargeDate: this.profile().actualDischargeDate || null });
   }
 
-  /* ───────────── 홈 카드 ───────────── */
-
-  renderHome() {
-    const body = document.getElementById('dexHomeBody');
-    const notice = document.getElementById('dexHomeNotice');
-    const card = document.getElementById('dexHomeCard');
-    if (!body || !notice) return;
-
-    const st = this.state;
-    if (!card) return;
-
-    if (!this.schedule || !st) {
-      // 사회복무요원 등 도감 미지원 군종: 빈 화면 대신 이유를 분명히 적는다.
-      body.style.display = 'none';
-      notice.style.display = 'block';
-      notice.innerHTML = '<b>도감은 육군·해군·공군에서 열려요.</b><br>지금 군종에서는 복무 관리 기능을 그대로 쓰시면 돼요. 군종을 바꾸면 도감도 함께 시작돼요.';
-      const noDexTitle = document.getElementById('dexHomeTitle');
-      if (noDexTitle) noDexTitle.textContent = '타임 크로니클';
-      const m = document.getElementById('dexHomeMascot');
-      if (m) { m.innerHTML = ''; m.style.display = 'none'; }
-      const openBtn = card.querySelector('.dex-home-link');
-      if (openBtn) openBtn.style.display = 'none';
-      return;
-    }
-
-    notice.style.display = 'none';
-    body.style.display = 'flex';
-
-    const total = st.totalSpecies;
-    const found = st.unlockedCount;
-    const pct = total ? (found / total) * 100 : 0;
-    const nextSp = st.nextSpecies;
-    const nextEvt = st.nextEvent;
-    const wasDischarged = st.afterDischarge;
-
-    // 아직 만나지 않은 생물은 이름을 감춘다(??? + 실루엣). 마스코트가 안내를 맡는다.
-    const evtIsSpecies = !!nextEvt && nextEvt.type === 'species';
-    const evtSpecies = evtIsSpecies ? this.schedule.species.find((sp) => sp.id === nextEvt.speciesId) : null;
-    const beforeEnlist = !!st.beforeEnlist;
-
-    let label;
-    if (wasDischarged) label = '도감 완성';
-    else if (beforeEnlist) label = '첫 발견';
-    else if (!nextEvt) label = '마지막 발견';
-    else if (evtIsSpecies) label = '다음 발견';
-    else if (nextEvt && nextEvt.type === 'signal') label = '다음 발견';
-    else label = '다음 기록';
-    let name;
-    if (wasDischarged) name = st.lastUnlocked ? st.lastUnlocked.name : DEX_MASCOT.name;
-    else if (evtIsSpecies) name = '???';
-    else if (nextEvt) name = nextEvt.title || '';
-    else name = nextSp ? '???' : DEX_MASCOT.name;
-
-    const artId = (evtIsSpecies && evtSpecies) ? evtSpecies.id : DEX_MASCOT.speciesId;
-    const artMode = (evtIsSpecies && !wasDischarged) ? 'silhouette' : 'full';
-    const dday = beforeEnlist
-      ? Math.abs(st.dayIndex)
-      : st.daysUntilNextEvent;
-    const evtDate = nextEvt ? nextEvt.date : null;
-    // 다음 발견 날짜는 D-day 옆에 붙인다 — 진행 바 아래에 두면 '그날 100% 달성'으로 읽힌다
-    const nextDateText = (nextEvt && !beforeEnlist && !wasDischarged)
-      ? ` · ${evtDate.slice(5, 7)}.${evtDate.slice(8, 10)}` : '';
-    const meta = wasDischarged
-      ? `${dot(this.schedule.dischargeDate)} 전역`
-      : (beforeEnlist
-        ? `입대까지 D-${dday}`
-        : (nextEvt
-          ? `D-${dday}${nextDateText}`
-          : '모두 만났어요'));
-
-    // 홈 카드 하단 — 왼쪽은 '발견 수', 오른쪽은 그 비율(진행 바와 같은 지표)
-    const footLeft = `${found} / ${total}종`;
-    const footRight = beforeEnlist ? '시작 전' : `${Math.round(pct)}%`;
-
-    // 진행 바는 '수집 진행률'(found/total) — 바로 아래 '7 / 22종'과 같은 지표를 가리킨다.
-    // (직전 사건→다음 사건 사이의 진행도를 쓰면 바 70% 옆에 7/22=32%가 놓여 계산이 틀린 것처럼 읽힌다)
-
-    const titleEl = document.getElementById('dexHomeTitle');
-    if (titleEl) titleEl.textContent = `${st.branchLabel || DEX_TRACK_LABEL[this.schedule.track]} 도감`;
-    const mascotEl = document.getElementById('dexHomeMascot');
-    if (mascotEl) {
-      mascotEl.style.display = '';
-      mascotEl.innerHTML = dexArtMarkup(DEX_MASCOT.speciesId, { mode: 'full' });
-    }
-    const openBtn = card.querySelector('.dex-home-link');
-    if (openBtn) openBtn.style.display = '';
-
-    body.innerHTML = `
-      <div class="dex-home-line">
-        <span class="dex-home-lead">${esc(footLeft)}</span>
-        <span class="dex-home-next">
-          <span class="dex-home-next-label">${esc(label)}</span>
-          <b id="dexHomeName">${esc(name)}</b>
-          <span id="dexHomeMeta">${esc(meta)}</span>
-        </span>
-      </div>`;
-
-    // 오늘의 기록(진급·100일·새 생물이 겹치는 날은 '연속 발견')
-    this.renderTodayInto('dexHomeCard', st);
-  }
 
   /**
-   * 홈 카드에서는 스토리 카드 바로가기를 묶어냈다(30차).
-   * 9:16 카드는 가끔 공유하는 기능인데 홈 첫 화면에서 버튼 두 개(112px)를 차지해
-   * '군생활 정보 메인 + 도감 서브' 위계를 흐렸다. 지금은 도감 탭 히어로 아래 한 줄로 있다.
+   * 도감 히어로 아래 한 줄 — 기념일 카드·전역 카드 바로가기.
+   * (30차에 홈 카드에서 걷어 이 자리로 옮겼다. 47차에 홈 카드가 사라져 이제 유일한 입구다.)
    */
   renderDexRecords() {
     const st = this.state;
@@ -8477,23 +8406,6 @@ class DexUI {
       <button type="button" class="${open ? '' : 'is-locked'}" onclick="window.vacationApp.openDischargeCard()"
         ${open ? '' : 'aria-label="전역 카드 · 잠김"'}>전역 카드<small>${open ? esc(dot(this.schedule.dischargeDate)) : `D-${Math.max(0, this.schedule.dischargeDay - st.dayIndex)}`}</small>${open ? '' : `<span class="lock-ico" aria-hidden="true">${Icon.svg('lock')}</span>`}</button>
     </div>`;
-  }
-
-  /** 오늘 사건이 있으면 홈 카드 아래에 한 줄로 보여준다 */
-  renderTodayInto(cardId, st) {
-    const card = document.getElementById(cardId);
-    if (!card || !this.schedule) return;
-    const old = card.querySelector('.dex-home-today');
-    if (old) old.remove();
-    const items = this.todayEvents();
-    if (!items.length) return;
-    const multi = items.length >= 2;
-    const el = document.createElement('div');
-    el.className = 'dex-home-today';
-    el.innerHTML = multi
-      ? `<span><b>연속 발견</b> · 오늘 ${items.length}건</span>`
-      : `<span>오늘 · ${esc(items[0].text)}</span>`;
-    card.appendChild(el);
   }
 
   /** 오늘(복무일 기준) 사건 목록 — 홈·도감 배너 공용 */
@@ -13678,8 +13590,9 @@ const CalendarScreen = {
  *   · 장병내일준비적금 매칭지원금(100%) → militarySavingsPlan()
  *
  * 이 화면이 지키는 선
- *   · 본봉(월급)과 매칭지원금은 **절대 한 덩어리로 더하지 않는다.** 매칭지원금은 전역 때
- *     한 번에 들어오는 다른 돈이라, 카드도 줄도 따로다. 합계는 맨 아래 보조 줄로만 보여 준다.
+ *   · 본봉(월급)과 매칭지원금은 **섞지 않는다.** 매칭지원금은 전역 때 한 번에 들어오는
+ *     다른 돈이라 카드도 줄도 따로다. 합산은 47차에 더한 '전역까지 받는 돈' 한 곳에서만,
+ *     `본봉 + 매칭` 공식을 함께 보여 주며 한다 — 적금 원금은 본봉에서 나간 돈이라 더하지 않는다.
  *   · 사회복무요원은 병 봉급 체계가 아니다 → 숫자 대신 이유를 적는다.
  *   · 매칭지원금 반영 여부는 사용자가 켠다(기본 꺼짐) — 가입했는지 모르는 채로 단정하지 않는다.
  */
@@ -13734,6 +13647,8 @@ const PayScreen = {
     this.renderTimeline(s);
     this.renderSavings();
     this.renderNote();
+    // 홈의 월급 카드도 같은 값으로 — 토글·납입액을 바꾸면 홈 머리의 '매칭 포함'도 바로 바뀌다
+    if (this.app && typeof this.app.renderHomePayCard === 'function') this.app.renderHomePayCard();
   },
 
   renderHero(s) {
@@ -13857,7 +13772,20 @@ const PayScreen = {
 
     const startLabel = this.monthLabel(plan.startMonth);
     const endLabel = this.monthLabel(plan.endMonth);
+    // 합산 — 본봉 총액 + 정부 매칭지원금 = 전역까지 실질 총 수령.
+    // 적금 원금은 본봉에서 나간 돈이므로 여기에 더하지 않는다(중복 계산 방지).
+    const combined = s.total + plan.matching;
     body.innerHTML = `
+      <!-- 합산 요약 — 토글을 켜면 가장 먼저 보이는 숫자. 본봉과 매칭을 한 줄로 가른다.
+           47차 비평 반영: 민트 카드 안에 또 흰 박스를 넣지 않고 타이포와 구분선으로만 나눈다. -->
+      <div class="pay-combined">
+        <span class="pay-combined-kicker">전역까지 받는 돈</span>
+        <span class="pay-combined-total"><b>${formatWon(combined)}</b><i>원</i></span>
+        <span class="pay-combined-formula">본봉 <b>${formatWon(s.total)}</b> + 매칭지원금 <b>${formatWon(plan.matching)}</b></span>
+        <span class="pay-combined-sub">이미 받은 월급 ${formatWon(s.received)}원</span>
+        <span class="pay-combined-sub">앞으로 본봉 ${formatWon(s.upcoming)}원 + 매칭 ${formatWon(plan.matching)}원</span>
+      </div>
+
       <div class="pay-savings-field">
         <span class="pay-savings-label">월 납입액</span>
         <div class="pay-savings-stepper">
@@ -13875,10 +13803,10 @@ const PayScreen = {
       <p class="pay-savings-range">${startLabel} – ${endLabel} · ${plan.count}개월${plan.count ? '' : ' (납입 가능한 달이 없어요)'}</p>
 
       <div class="pay-savings-divider"></div>
-      <div class="pay-sum-row"><span>납입 원금 <i>만기까지</i></span><b>${formatWon(plan.principal)}원</b></div>
+      <div class="pay-sum-row"><span>내 납입 원금 <i>본봉에서</i></span><b>${formatWon(plan.principal)}원</b></div>
       <div class="pay-sum-row is-match"><span>정부 매칭지원금 <i>100%</i></span><b>+${formatWon(plan.matching)}원</b></div>
-      <div class="pay-sum-row is-total"><span>만기 예상 <i>이자 제외</i></span><b>${formatWon(plan.total)}원</b></div>
-      <p class="pay-savings-foot">전역 때 원금과 함께 들어와요 · 이자 제외</p>`;
+      <div class="pay-sum-row is-total"><span>적금 만기 <i>이자 제외</i></span><b>${formatWon(plan.total)}원</b></div>
+      <p class="pay-savings-foot">내 원금은 본봉에서 낸 돈이에요 · 전역 때 원금과 함께 들어와요</p>`;
   },
 
   /** 계산 기준 — 사실 고지 한 줄. 2026년 봉급표(별표 13)로 계산했고, 2027년 개정되면 달라진다. */
@@ -16133,21 +16061,8 @@ class VacationApp {
 
     const currentLeave = (this.leaves || []).find(l => l.start && l.end && l.start <= todayStr && todayStr <= l.end);
 
-    // ── 다음 월급 ──────────────────────────────────────────────
-    // '남은 휴가 57일'은 총 얼마를 받는지 모르면 읽히지 않는다는 지적(2026-11-28) →
-    // 매달 확정으로 오는 날, 곧 급여일로 바꿨다. 병 급여는 매월 10일(공무원보수규정 제20조·별표 30),
-    // 10일이 쉬는 날이면 그 전날 지급된다. 사회복무요원은 군인 급여 체계가 아니라 날짜를 단정할 수 없다 → 줄을 접는다
-    const branch = MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force;
-    const payRow = document.getElementById('heroPayRow');
-    if (payRow) payRow.style.display = branch.id === 'social' ? 'none' : '';
-    const pay = nextPayDayInfo(now);
-    const payDdayEl = document.getElementById('heroPayDday');
-    const payDateEl = document.getElementById('heroPayDate');
-    if (payDdayEl) payDdayEl.innerText = pay.dday === 0 ? '오늘' : `D-${pay.dday}`;
-    if (payDateEl) {
-      const pd = pay.dateObj;
-      payDateEl.innerText = `${pd.getMonth() + 1}.${String(pd.getDate()).padStart(2, '0')} (${'일월화수목금토'[pd.getDay()]})`;
-    }
+    // ── 다음 월급 — 47차에 홈 '월급' 카드(#homePayCard)로 옮겼다.
+    // 복무 카드는 복무(전역·진급)만 말하고, 돈은 월급 카드가 말한다(2026-12-03 지시).
 
     // ── 오늘의 상태 칩 — 30차에 제거했다.
     // '영내 복무'는 병사에게 대부분의 날을 말하는 당연한 라벨이었다(사용자 지시 2026-11-28).
@@ -16366,20 +16281,24 @@ class VacationApp {
     try {
       PayScreen.render();
     } catch (e) { console.warn('월급 탭 렌더 실패:', e); }
+    // 홈 월급 카드 — 월급 탭과 같은 계산을 쓴다(47차)
+    try {
+      this.renderHomePayCard();
+    } catch (e) { console.warn('홈 월급 카드 렌더 실패:', e); }
     this.renderLeaveStats(stats);
     this.renderLeaveTable();
     CalendarScreen.render();
     this.updateFormAllocationHint();
 
-    // 도감 홈 카드 (군종·입대일이 바뀌면 일정이 달라지므로 매 렌더마다 다시 계산)
+    // 도감 상태 (군종·입대일이 바뀌면 일정이 달라지므로 매 렌더마다 다시 계산)
+    // 47차 — 홈의 도감 카드는 걷었다. 화면을 그리고 있는 중이면(도감 탭) 그 화면만 다시 그린다.
     try {
       if (this.dex) {
         this.dex.refresh();
-        this.dex.renderHome();
         if (this.dex.isOpen()) this.dex.render();
       }
     } catch (e) {
-      console.warn('도감 홈 카드 갱신 실패:', e);
+      console.warn('도감 상태 갱신 실패:', e);
     }
   }
 
@@ -16425,6 +16344,58 @@ class VacationApp {
 
     // 히어로의 '남은 휴가' 줄은 2026-11-28 에 '다음 월급'으로 바뀌었다(히어로는 calculateStaticDashboards 가 그린다).
     // 휴가 잔여는 '총 28일 중 15일 사용 → 13일 남음'처럼 총량과 함께 보여 주는 이 탭의 줄이 맡는다.
+  }
+
+  /**
+   * 홈 월급 카드 (47차) — 받은 월급 · 전역까지 진행률 · 다음 월급 한 줄.
+   * 숫자는 월급 탭과 같은 곳(calculator.js)에서 가져온다 — 여기서 다시 계산하지 않는다.
+   *  · 병 봉급이 없는 군종(사회복무요원)은 카드를 숨긴다 — 홈은 앱이 정한 카드만 남는다.
+   *  · 장병내일준비적금 토글이 켜져 있으면 매칭지원금을 본봉과 다른 줄로 덧붙인다.
+   */
+  renderHomePayCard() {
+    const card = document.getElementById('homePayCard');
+    if (!card || !this.profile) return;
+    const s = (typeof PayScreen !== 'undefined') ? PayScreen.summary() : null;
+    if (!s) { card.style.display = 'none'; return; }
+    card.style.display = '';
+
+    const set = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.innerText = text;
+    };
+    set('homePayReceived', formatWon(s.received));
+    set('homePayTotal', `${formatWon(s.total)}원`);
+    set('homePayPct', `${s.pct.toFixed(1)}%`);
+    const bar = document.getElementById('homePayBar');
+    if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.pct))}%`;
+
+    if (s.nextDeposit) {
+      const d = s.nextDeposit.dateObj;
+      const diff = diffCalendarDays(startOfDay(nowKst()), startOfDay(d));
+      set('homePayDday', diff === 0 ? '오늘' : `D-${diff}`);
+      set('homePayNextDate', `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})`);
+      set('homePayNextAmt', `${formatWon(s.nextDeposit.amount)}원`);
+    } else {
+      set('homePayDday', '완료');
+      set('homePayNextDate', '');
+      set('homePayNextAmt', '다 받았어요');
+    }
+
+    const match = document.getElementById('homePayMatch');
+    const totalLabel = document.getElementById('homePayTotalLabel');
+    const plan = (typeof PayScreen !== 'undefined') ? PayScreen.savings() : null;
+    if (match) {
+      if (plan && plan.matching > 0) {
+        // 카드 머리 옆 한 조각 — 높이를 늘리지 않고 '본봉 + 매칭'의 합을 알린다
+        match.style.display = '';
+        match.innerText = `매칭 포함 ${formatWon(s.total + plan.matching)}원`;
+      } else {
+        match.style.display = 'none';
+        match.innerText = '';
+      }
+    }
+    // 같은 카드에 '전역까지' 총액이 둘이 되지 않게 — 켜짐이면 진행 바 기준 금액은 '본봉 총액'이라고 부른다
+    if (totalLabel) totalLabel.innerText = (plan && plan.matching > 0) ? '본봉 총액' : '전역까지';
   }
 
   /** 월급 탭의 '장병내일준비적금 매칭지원금' 토글 — 화면 인라인 핸들러가 부른다 */
@@ -17738,7 +17709,7 @@ class VacationApp {
     this.meetPlaces = {};
     this.partnerId = '';
     this.afterProfileLoaded();          // 빈 값을 다시 읽는다(개인용 시드가 되살아나지 않는지 여기서 드러난다)
-    try { if (this.dex) { this.dex.refresh(); this.dex.renderHome(); } } catch (e) { /* 도감 없이도 진행 */ }
+    try { if (this.dex) this.dex.refresh(); } catch (e) { /* 도감 없이도 진행 */ }
     this.render();
     // 휴가가 없으니 예약 알림도 남기지 않는다(예약 6중 방어 경로 그대로)
     try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'records-cleared' }); } catch (e) { /* 무시 */ }
@@ -18902,7 +18873,6 @@ class VacationApp {
     try {
       if (this.dex) {
         this.dex.refresh();
-        this.dex.renderHome();
         if (this.dex.isOpen()) this.dex.render();
       }
     } catch (e) { console.warn('도감 자정 갱신 실패:', e); }
