@@ -13921,10 +13921,10 @@ const PayScreen = {
       <p class="pay-savings-range">${startLabel} – ${endLabel} · ${plan.count}개월${plan.count ? '' : ' (납입 가능한 달이 없어요)'}</p>
 
       <div class="pay-savings-divider"></div>
-      <div class="pay-sum-row"><span>내가 낸 돈</span><b>${formatWon(plan.principal)}원</b></div>
+      <div class="pay-sum-row"><span>납입 원금 <i>만기까지</i></span><b>${formatWon(plan.principal)}원</b></div>
       <div class="pay-sum-row is-match"><span>정부 매칭지원금 <i>100%</i></span><b>+${formatWon(plan.matching)}원</b></div>
       <div class="pay-sum-row is-total"><span>만기 예상 <i>이자 제외</i></span><b>${formatWon(plan.total)}원</b></div>
-      <p class="pay-savings-foot">매칭지원금은 전역할 때 원금과 함께 한 번에 들어와요. 매달 월급에 더해지는 돈이 아니에요. 지금까지 낸 ${formatWon(plan.paidPrincipal)}원에는 ${formatWon(plan.paidMatching)}원이 붙어 있어요.</p>`;
+      <p class="pay-savings-foot">매칭지원금은 전역할 때 원금과 함께 한 번에 들어와요. 매달 월급에 더해지는 돈이 아니에요. 지금까지 낸 ${formatWon(plan.paidPrincipal)}원에는 매칭지원금 ${formatWon(plan.paidMatching)}원이 함께 쌓였어요.</p>`;
   },
 
   renderNote() {
