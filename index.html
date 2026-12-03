@@ -2269,6 +2269,23 @@ body {
   min-height: 100%;
 }
 #homeStack > .glass-card { flex: 1 1 auto; min-height: 0; }
+/* 카드가 세 장 미만인 군종(사회복무 = 복무·다음 일정)은 늘리지 않는다 —
+   두 장이 740px 를 나누면 카드 안쪽에 90px 짜리 빈 띠가 생겼다(48차). */
+#homeStack.is-sparse > .glass-card { flex: 0 0 auto; }
+#homeStack.is-sparse > .hero-card .hero-facts,
+#homeStack.is-sparse > .hero-card .hero-fact { flex: 0 0 auto; }
+/* 사실 줄이 하나뿐인 히어로(병장·전역 뒤·계급 없는 군종)는 늘리지 않는다 —
+   그 한 줄이 남는 여백을 떠안아 카드 가운데가 벌어졌다(48차 실측).
+   남는 자리는 서식지 그림이 있는 파트너 카드가 갖는다(그림은 커져도 이상하지 않다). */
+#homeStack.is-compact > .hero-card,
+#homeStack.is-compact > .home-pay,
+#homeStack.is-compact > .next-card { flex: 0 0 auto; }
+#homeStack.is-compact > .partner-card { flex: 1 1 auto; }
+#homeStack > .hero-card.is-compact { flex: 0 0 auto; }
+#homeStack > .hero-card.is-compact .hero-facts,
+#homeStack > .hero-card.is-compact .hero-fact { flex: 0 0 auto; }
+#homeStack.is-sparse > .next-card .next-list,
+#homeStack.is-sparse > .next-card .next-row { flex: 0 0 auto; }
 
 /* 복무 — 남는 자리는 세 사실 줄이 나눠 갖는다(줄이 조금씩 높아진다).
    D-day 블록과 사실 줄 사이에 빈 띠를 만들지 않는다 — 그 띠가 '중간에 빈 화면'으로 보였다. */
@@ -3374,7 +3391,7 @@ body {
           <section class="glass-card hero-card" id="heroCard" data-branch="공군">
             <div class="hero-main">
               <div class="hero-top">
-                <span class="hero-kicker">전역까지</span>
+                <span class="hero-kicker" id="heroKicker">전역까지</span>
               </div>
               <div class="hero-dday-row">
                 <span id="heroDischargeDday" class="hero-dday">D-0</span>
@@ -3388,7 +3405,7 @@ body {
 
             <div class="hero-facts">
               <div class="hero-fact">
-                <span class="fact-label">전역일</span>
+                <span class="fact-label" id="heroDischargeLabel">전역일</span>
                 <span class="fact-value" id="heroDischargeDate">-</span>
               </div>
               <!-- 세 줄(전역일·다음 진급·다음 월급)은 같은 무게의 사실이다. 44차 — 진급 줄에만 있던
@@ -3445,7 +3462,7 @@ body {
                 <span class="hp-received"><b id="homePayReceived">0</b><i>원</i></span>
               </div>
               <div class="hp-col is-next">
-                <span class="hp-label">다음 월급 <em id="homePayNextDate"></em></span>
+                <span class="hp-label" id="homePayNextLabel">다음 월급 <em id="homePayNextDate"></em></span>
                 <span class="hp-next"><b id="homePayDday">D-0</b><i id="homePayNextAmt">0원</i></span>
               </div>
             </div>
@@ -3770,7 +3787,7 @@ body {
           </button>
           <input type="text" id="gradDate" class="df-proxy" inputmode="none" tabindex="-1" aria-hidden="true" autocomplete="off">
         </div>
-        <div class="setting-desc">성과외박 6주 사이클을 여기서부터 세요</div>
+        <div class="setting-desc" id="settingsGradDesc">성과외박 6주 사이클을 여기서부터 세요</div>
 
         <div class="field-row" style="margin-top:14px;">
           <span class="field-label" id="settingsActualDischargeLabel">실제 전역일</span>
@@ -3780,7 +3797,7 @@ body {
           </button>
           <input type="text" id="actualDischargeInput" class="df-proxy" inputmode="none" tabindex="-1" aria-hidden="true" autocomplete="off">
         </div>
-        <div class="setting-desc">조기·의병전역일 때만</div>
+        <div class="setting-desc" id="settingsActualDischargeDesc">조기·의병전역일 때만</div>
 
         <div class="setting-row" style="margin-top:14px;">
           <label class="setting-label" for="expectedLeaveInput">받을 휴가 (일)</label>
@@ -3788,11 +3805,13 @@ body {
         </div>
         <div class="setting-desc">모르면 그대로 두세요</div>
 
-        <div class="setting-row" style="margin-top:14px;">
-          <label class="setting-label" for="crewToggle">크루제 교대근무</label>
-          <input type="checkbox" id="crewToggle" class="ios-toggle">
+        <div id="settingsCrewBlock">
+          <div class="setting-row" style="margin-top:14px;">
+            <label class="setting-label" for="crewToggle">크루제 교대근무</label>
+            <input type="checkbox" id="crewToggle" class="ios-toggle">
+          </div>
+          <div class="setting-desc">6주마다 위로휴가 1일이 더 붙어요</div>
         </div>
-        <div class="setting-desc">6주마다 위로휴가 1일이 더 붙어요</div>
         <div id="crewDateDiv" class="field-row" style="margin-top:12px; display:none;">
           <span class="field-label" id="settingsCrewLabel">크루 근무 시작일</span>
           <button type="button" class="field-btn" data-datefield="crewStartInput" aria-haspopup="dialog" aria-labelledby="settingsCrewLabel">
@@ -4337,6 +4356,9 @@ const MILITARY_BRANCHES = {
     serviceMonths: 21,
     defaultLeaveDays: 28,
     hasMilitaryPay: false, // 사회복무요원은 병 봉급 체계가 아니다
+    hasRanks: false,       // 계급(이병·일병·상병·병장)이 없다 — 진급도 없다
+    // 군인은 '전역', 사회복무요원은 '소집해제'. 화면 문구가 이 이름을 따른다
+    endLabel: '소집해제', enlistLabel: '소집일', gradLabel: '교육 수료일',
     hasOutingAccrual: false,
     maxAccrualDays: 0,
     accrualWeeksInterval: 0,
@@ -4347,6 +4369,16 @@ const MILITARY_BRANCHES = {
     trainingWeeks: 3
   }
 };
+
+/** 계급이 있는 군종인가 — 사회복무요원은 계급·진급이 없다 */
+function branchHasRanks(branch) {
+  return !!branch && branch.hasRanks !== false;
+}
+
+/** 복무가 끝나는 날의 이름 — 군인 '전역', 사회복무요원 '소집해제' */
+function serviceEndLabel(branch) {
+  return (branch && branch.endLabel) || '전역';
+}
 
 const LEAVE_TYPES = {
   annual: { id: '연가', name: '정기연가', color: '#60a5fa' },
@@ -5027,6 +5059,9 @@ function militaryPaySchedule(timeline, nowInput) {
         payDate = payDayForMonth(nm.getFullYear(), nm.getMonth());
         merged = true;
       }
+      // 전역월에 지급일(10일)보다 먼저 전역하면 그 달 봉급은 전역일에 정산된다 —
+      // 전역한 뒤에 월급이 들어오는 것으로 보이면 안 된다(48차, 전역 전날 실측)
+      if (payDate > discharge) payDate = new Date(discharge.getTime());
       months.push({
         key: `${y}-${String(m + 1).padStart(2, '0')}`,
         year: y,
@@ -8429,7 +8464,7 @@ class DexUI {
     if (!this.refresh()) {
       this.app.native.hapticWarning();
       this.app.showAlert(
-        '타임 크로니클은 육군·해군·공군에서 열려요\n\n지금 군종에서는 도감을 만들지 않아요. 설정에서 군종을 바꾸면 도감도 함께 시작돼요',
+        '타임 크로니클은 육군·해군·해병대·공군에서 열려요\n\n지금 군종에서는 도감을 만들지 않아요. 설정에서 군종을 바꾸면 도감도 함께 시작돼요',
         '도감'
       );
       return false;
@@ -12837,6 +12872,8 @@ const Pressable = {
  */
 const AppNav = {
   TABS: ['home', 'calendar', 'leave', 'pay', 'dex'],
+  // 지금 군종에 있는 탭 — 병 봉급·도감이 없는 군종(사회복무)은 그 두 탭을 두지 않는다(48차)
+  available: ['home', 'calendar', 'leave', 'pay', 'dex'],
   current: 'home',
   stack: [],
   scroll: {},
@@ -12943,12 +12980,38 @@ const AppNav = {
   },
 
   /**
+   * 이 군종에서 쓸 수 있는 탭만 남긴다.
+   *  · 없는 탭은 탭바에서 감추고(display:none) 고를 수 없게 한다 — 잠근 탭을 눌러 빈 화면을 만나지 않게
+   *  · 지금 보던 탭이 사라지면 첫 탭(홈)으로 옮긴다
+   * @param {string[]} tabs 살릴 탭 이름들
+   */
+  setAvailable(tabs) {
+    const next = this.TABS.filter((t) => (tabs || []).includes(t));
+    if (!next.length) return;
+    this.available = next;
+    const bar = document.getElementById('tabbar');
+    if (bar) {
+      bar.querySelectorAll('[data-tab]').forEach((btn) => {
+        const on = this.available.includes(btn.dataset.tab);
+        btn.style.display = on ? '' : 'none';
+        btn.setAttribute('aria-hidden', on ? 'false' : 'true');
+        btn.tabIndex = on ? 0 : -1;
+      });
+    }
+    if (!this.available.includes(this.current)) {
+      this.stack.length = 0;
+      this.go(this.available.includes('home') ? 'home' : this.available[0], { keepStack: true, toTop: true });
+    }
+  },
+
+  /**
    * 탭 이동.
    * @param {string} tab
    * @param {{fromBack?:boolean, keepStack?:boolean, month?:string}} opts
    */
   go(tab, opts = {}) {
     if (!this.TABS.includes(tab)) return false;
+    if (!this.available.includes(tab)) return false;
     const panel = this.panel(tab);
     if (!panel) return false;
     if (tab === this.current) {
@@ -13004,7 +13067,7 @@ const AppNav = {
     let prev = null;
     while (this.stack.length) {
       const t = this.stack.pop();
-      if (t && t !== this.current && this.TABS.includes(t)) { prev = t; break; }
+      if (t && t !== this.current && this.available.includes(t)) { prev = t; break; }
     }
     if (!prev) prev = this.current === 'home' ? null : 'home';
     if (!prev) return false;
@@ -13014,6 +13077,7 @@ const AppNav = {
   /** 뒤로가기 스택을 비운다 (온보딩 재실행 등 화면 기준이 바뀔 때) */
   reset(tab = 'home') {
     this.stack.length = 0;
+    if (!this.available.includes(tab)) tab = 'home';
     if (tab !== this.current) this.go(tab, { keepStack: true, toTop: true });
   }
 };
@@ -14027,15 +14091,17 @@ class OnboardingWizard {
 
     if (this.currentStep === 2) {
       const branch = MILITARY_BRANCHES[this.data.branchId];
+      const enlistLabel = branch.enlistLabel || '입대일';
+      const gradLabel = branch.gradLabel || '훈련소 수료일';
       return `
         <div class="onboarding-header">
-          <h2 id="onboardingTitle">입대일과 수료일을 알려주세요</h2>
+          <h2 id="onboardingTitle">${branchHasRanks(branch) ? '입대일과 수료일을 알려주세요' : '소집일과 교육 수료일을 알려주세요'}</h2>
           <p>${escapeHtml(branch.name)} · ${branch.serviceMonths}개월</p>
         </div>
 
         <div class="setting-group">
           <div class="field-row">
-            <span class="field-label" id="obEnlistLabel">입대일</span>
+            <span class="field-label" id="obEnlistLabel">${escapeHtml(enlistLabel)}</span>
             <button type="button" class="field-btn" data-datefield="onboardingEnlistInput" aria-haspopup="dialog" aria-labelledby="obEnlistLabel">
               <span class="field-val" data-df-text="onboardingEnlistInput" data-empty="날짜 선택">${DateField.formatText(this.data.enlistDate) || '날짜 선택'}</span>
               <span data-icon="calendar"></span>
@@ -14043,14 +14109,14 @@ class OnboardingWizard {
             <input type="text" id="onboardingEnlistInput" class="df-proxy" inputmode="none" tabindex="-1" aria-hidden="true" autocomplete="off" value="${this.data.enlistDate}" />
           </div>
           <div class="field-row">
-            <span class="field-label" id="obGradLabel">훈련소 수료일</span>
+            <span class="field-label" id="obGradLabel">${escapeHtml(gradLabel)}</span>
             <button type="button" class="field-btn" data-datefield="onboardingGradInput" aria-haspopup="dialog" aria-labelledby="obGradLabel">
               <span class="field-val" data-df-text="onboardingGradInput" data-empty="날짜 선택">${DateField.formatText(this.data.gradDate) || '날짜 선택'}</span>
               <span data-icon="calendar"></span>
             </button>
             <input type="text" id="onboardingGradInput" class="df-proxy" inputmode="none" tabindex="-1" aria-hidden="true" autocomplete="off" value="${this.data.gradDate}" />
           </div>
-          <div class="setting-desc">${branch.hasOutingAccrual ? '성과외박 6주 사이클을 이 날부터 세요' : '훈련소를 마치고 자대에 배치되는 날이에요'}</div>
+          <div class="setting-desc">${branch.hasOutingAccrual ? '성과외박 6주 사이클을 이 날부터 세요' : (branch.hasRanks ? '훈련소를 마치고 자대에 배치되는 날이에요' : '기초군사교육을 마치는 날이에요')}</div>
         </div>
 
         <div id="onboardingTimelinePreview" class="timeline-preview-card">
@@ -14085,7 +14151,7 @@ class OnboardingWizard {
         </div>
       ` : `
         <div class="setting-group">
-          <div class="setting-desc">${escapeHtml(branch.shortName)}은(는) 크루제 교대근무가 없어요. 받을 휴가만 확인하면 준비가 끝나요.</div>
+          <div class="setting-desc">${escapeHtml(branch.shortName)}에는 크루제 교대근무가 없어요. 받을 휴가만 확인하면 준비가 끝나요.</div>
         </div>
       `}
 
@@ -14123,10 +14189,10 @@ class OnboardingWizard {
 
       <div class="summary-card onboarding-summary" id="onboardingSummary">
         <div class="summary-row"><span>군</span><strong>${escapeHtml(branch.shortName)} · ${branch.serviceMonths}개월</strong></div>
-        <div class="summary-row"><span>입대일</span><strong>${dot(this.data.enlistDate)}</strong></div>
+        <div class="summary-row"><span>${branchHasRanks(branch) ? '입대일' : '소집일'}</span><strong>${dot(this.data.enlistDate)}</strong></div>
         <div class="summary-row"><span>수료일</span><strong>${dot(this.data.gradDate)}</strong></div>
-        <div class="summary-row"><span>일병 진급</span><strong>${dot(formatDate(timeline.pfcDate))}</strong></div>
-        <div class="summary-row"><span>전역일</span><strong class="is-accent">${dot(formatDate(timeline.dischargeDate))}</strong></div>
+        ${branchHasRanks(branch) ? `<div class="summary-row"><span>일병 진급</span><strong>${dot(formatDate(timeline.pfcDate))}</strong></div>` : ''}
+        <div class="summary-row"><span>${escapeHtml(serviceEndLabel(branch))}일</span><strong class="is-accent">${dot(formatDate(timeline.dischargeDate))}</strong></div>
         <div class="summary-row"><span>받을 휴가</span><strong>${Number(this.data.expectedTotal) || 0}일</strong></div>
         ${branch.hasOutingAccrual
           ? `<div class="summary-row"><span>크루제</span><strong>${crewOn ? `사용 · ${dot(this.data.crewStartDate || this.data.gradDate)}부터` : '사용 안 함'}</strong></div>`
@@ -14278,19 +14344,26 @@ class OnboardingWizard {
   updateTimelinePreview() {
     const previewEl = document.getElementById('onboardingTimelinePreview');
     if (!previewEl) return;
+    const branch = MILITARY_BRANCHES[this.data.branchId] || MILITARY_BRANCHES.air_force;
+    const endLabel = serviceEndLabel(branch);
     if (!parseDate(this.data.enlistDate)) {
-      previewEl.innerHTML = '<div class="ob-preview-empty">입대일을 고르면 진급일과 전역일이 여기에 나와요</div>';
+      previewEl.innerHTML = branchHasRanks(branch)
+        ? '<div class="ob-preview-empty">입대일을 고르면 진급일과 전역일이 여기에 나와요</div>'
+        : '<div class="ob-preview-empty">소집일을 고르면 소집해제일이 여기에 나와요</div>';
       return;
     }
     const timeline = getRankTimeline(this.data.enlistDate, this.data.branchId);
     const dot = (d) => String(formatDate(d)).replace(/-/g, '.');
     const row = (label, date) => `<div class="ob-preview-row"><span>${label}</span><b>${dot(date)}</b></div>`;
+    // 사회복무요원에게는 계급·진급이 없다 — 날짜 하나만 보여 준다
     previewEl.innerHTML = `
       <div class="ob-preview-title">이렇게 계산돼요</div>
-      ${row('일병', timeline.pfcDate)}
-      ${row('상병', timeline.cplDate)}
-      ${row('병장', timeline.sgtDate)}
-      <div class="ob-preview-discharge"><span>전역</span><b>${dot(timeline.dischargeDate)}</b></div>
+      ${branchHasRanks(branch) ? `
+        ${row('일병', timeline.pfcDate)}
+        ${row('상병', timeline.cplDate)}
+        ${row('병장', timeline.sgtDate)}
+      ` : ''}
+      <div class="ob-preview-discharge"><span>${escapeHtml(endLabel)}</span><b>${dot(timeline.dischargeDate)}</b></div>
     `;
   }
 
@@ -15940,6 +16013,7 @@ class VacationApp {
    */
   syncSettingsInputs() {
     const p = this.profile || DEFAULT_AIRFORCE_PROFILE;
+    const branch = MILITARY_BRANCHES[p.branchId] || MILITARY_BRANCHES.air_force;
     const enlistInput = document.getElementById('enlistDate');
     const gradInput = document.getElementById('gradDate');
     const expInput = document.getElementById('expectedLeaveInput');
@@ -15949,6 +16023,10 @@ class VacationApp {
     const actualInput = document.getElementById('actualDischargeInput');
 
     if (enlistInput) enlistInput.value = p.enlistDate;
+    const enlistLabel = document.getElementById('settingsEnlistLabel');
+    if (enlistLabel) enlistLabel.innerText = branch.enlistLabel || '입대일';
+    const gradLabel = document.getElementById('settingsGradLabel');
+    if (gradLabel) gradLabel.innerText = branch.gradLabel || '훈련소 수료일';
     if (gradInput) gradInput.value = p.gradDate;
     if (expInput) expInput.value = p.expectedTotal || 60;
     if (crewToggle) crewToggle.checked = !!p.isCrewMode;
@@ -15965,9 +16043,24 @@ class VacationApp {
     this.syncLeaveAlertSettings();
 
     // 군종은 화면에 배지를 달지 않는다. 화면 낭독·테스트가 참조하는 값만 카드에 남긴다.
-    const branch = MILITARY_BRANCHES[p.branchId] || MILITARY_BRANCHES.air_force;
     const heroCard = document.getElementById('heroCard');
     if (heroCard) heroCard.dataset.branch = branch.shortName;
+
+    // ── 군종에 없는 개념은 설정에서 감춘다 (48차)
+    //  · '성과외박 6주 사이클'은 성과외박이 있는 군종(공군)에서만 수료일 밑에 붙는다
+    //  · 크루제 교대근무도 공군 개념이다 — 다른 군종에 스위치를 두면 눌러도 아무 일이 없다
+    //  · 사회복무요원은 계급이 없고 복무 종료를 '소집해제'라고 부른다
+    const gradDesc = document.getElementById('settingsGradDesc');
+    if (gradDesc) gradDesc.style.display = branch.hasOutingAccrual ? '' : 'none';
+    const crewBlock = document.getElementById('settingsCrewBlock');
+    if (crewBlock) crewBlock.style.display = (branch.crewLeaveWeeksInterval > 0) ? '' : 'none';
+    const actualLabel = document.getElementById('settingsActualDischargeLabel');
+    if (actualLabel) actualLabel.innerText = `실제 ${serviceEndLabel(branch)}일`;
+    const actualDesc = document.getElementById('settingsActualDischargeDesc');
+    if (actualDesc) {
+      actualDesc.innerText = branchHasRanks(branch) ? '조기·의병전역일 때만' : '조기 소집해제일 때만';
+      actualDesc.style.display = branchHasRanks(branch) ? '' : 'none';
+    }
   }
 
   updateLiveProgress() {
@@ -16012,6 +16105,29 @@ class VacationApp {
 
     const disProg = calculateDischargeProgress(now, timeline);
     const rankProg = calculateRankProgress(now, timeline);
+
+    // ── 복무 종료의 이름과 시점 (48차)
+    //  · 군인은 '전역', 사회복무요원은 '소집해제' — 같은 자리의 글자가 군종을 따른다
+    //  · 전역한 뒤에는 '전역까지 D+520'이 모순이라 '전역한 지'로 바꾼다
+    //  · 계급이 없는 군종(사회복무)과 이미 전역한 사람에게는 '다음 진급' 줄 자체를 감춘다
+    const branch = MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force;
+    const endLabel = serviceEndLabel(branch);
+    const sinceDischarge = disProg.dDayString.indexOf('D+') === 0;
+    const kickerEl = document.getElementById('heroKicker');
+    if (kickerEl) kickerEl.innerText = sinceDischarge ? `${endLabel}한 지` : `${endLabel}까지`;
+    const endLabelEl = document.getElementById('heroDischargeLabel');
+    if (endLabelEl) endLabelEl.innerText = `${endLabel}일`;
+    const rankRow = document.getElementById('nextRankRow');
+    // 병장 구간의 '다음 진급'은 '전역'이라 전역일 줄과 날짜가 겹친다 — 그 줄은 히어로의 D-day 가 대신한다
+    const rankDone = String(rankProg.targetRank || '').indexOf('전역') === 0;
+    const hideRank = !branchHasRanks(branch) || sinceDischarge || rankDone;
+    if (rankRow) rankRow.style.display = hideRank ? 'none' : '';
+    // 사실 줄이 하나만 남으면 카드가 늘어날 때 그 한 줄이 모든 여백을 떠안아 가운데가 벌어진다 —
+    // 이때는 히어로를 자연 높이로 두고 남는 자리를 다른 카드가 나눠 갖는다
+    const heroCard = document.getElementById('heroCard');
+    if (heroCard) heroCard.classList.toggle('is-compact', hideRank);
+    const stack = document.getElementById('homeStack');
+    if (stack) stack.classList.toggle('is-compact', hideRank);
 
     const ddayEl = document.getElementById('heroDischargeDday');
     const gridTot = document.getElementById('gridTotalDays');
@@ -16291,6 +16407,31 @@ class VacationApp {
       }
     } catch (e) {
       console.warn('도감 상태 갱신 실패:', e);
+    } finally {
+      this.syncTabs();
+    }
+  }
+
+  /**
+   * 군종에 없는 화면은 탭에서 감춘다 (48차).
+   *  · 병 봉급이 없는 군종(사회복무)에 '월급' 탭을 두면 빈 화면이 열린다
+   *  · 도감이 없는 군종에 '도감' 탭을 두면 제목만 있는 빈 화면이 열린다
+   * 5탭은 병 봉급·도감이 있는 군종의 구성이고, 없는 군종은 그 탭을 두지 않는다.
+   */
+  syncTabs() {
+    if (!this.profile || !this.nav || !this.nav.setAvailable) return;
+    const branch = MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force;
+    const tabs = ['home', 'calendar', 'leave'];
+    if (branch.hasMilitaryPay) tabs.push('pay');
+    if (this.dex && this.dex.state) tabs.push('dex');
+    this.nav.setAvailable(tabs);
+
+    // 카드가 두 장뿐인 군종(사회복무)은 남는 자리를 억지로 나누지 않는다 — 카드가 늘어나면
+    // 카드 안쪽에 큰 빈 띠가 생겼다(48차 실측: 390에서 복무 카드 371px, 사실 줄 사이 90px 공백).
+    const stack = document.getElementById('homeStack');
+    if (stack) {
+      const shown = [...stack.children].filter((el) => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0);
+      stack.classList.toggle('is-sparse', shown.length < 3);
     }
   }
 
@@ -16361,14 +16502,18 @@ class VacationApp {
     const bar = document.getElementById('homePayBar');
     if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.pct))}%`;
 
+    const nextLabel = document.getElementById('homePayNextLabel');
     if (s.nextDeposit) {
       const d = s.nextDeposit.dateObj;
       const diff = diffCalendarDays(startOfDay(nowKst()), startOfDay(d));
+      if (nextLabel && nextLabel.firstChild) nextLabel.firstChild.nodeValue = '다음 월급 ';
       set('homePayDday', diff === 0 ? '오늘' : `D-${diff}`);
       set('homePayNextDate', `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})`);
       set('homePayNextAmt', `${formatWon(s.nextDeposit.amount)}원`);
     } else {
-      set('homePayDday', '완료');
+      // 다 받은 뒤에는 '다음 월급 완료 다 받았어요'가 세 번 말한다 — 라벨을 '월급'으로 두고 한 번만 적는다
+      if (nextLabel && nextLabel.firstChild) nextLabel.firstChild.nodeValue = '월급 ';
+      set('homePayDday', '');
       set('homePayNextDate', '');
       set('homePayNextAmt', '다 받았어요');
     }
