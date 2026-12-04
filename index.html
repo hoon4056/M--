@@ -2267,8 +2267,20 @@ body {
   flex-direction: column;
   gap: var(--card-gap);
   min-height: 100%;
+  /* 49차 — 스택 자신도 줄어들지 않는다. .container 가 flex 열이라 기본값(flex: 0 1 auto)으로는
+     스택이 '보이는 높이'까지 줄고, 그 위로 카드가 넘혀 나가 카드 경계와 스크롤 끝이 어그려졌다. */
+  flex: 0 0 auto;
 }
-#homeStack > .glass-card { flex: 1 1 auto; min-height: 0; }
+/* 49차 — 카드는 자기 내용보다 작아지지 않는다 (2026-12-04 실기기 스크린샷)
+   인앱 웹뷰처럼 세로가 짧은 화면(360×660 안팎)에서 네 장을 한 화면에 밀어 넣으려고
+   flex-shrink:1 로 눌렀더니 카드가 내용 높이보다 작아져, 전역일 줄·진행 바 아래 금액·
+   두 번째 일정이 카드 밖으로 삐져나왔다. 이제 카드는 자연 높이를 지킨다(flex 1 0 auto).
+   · 자리가 남으면 예전처럼 카드가 나눠 갖고(1 1 auto 와 같은 결과 — 800/844 에서 실측 동일)
+   · 내용이 화면보다 길면 카드가 찌그러지는 대신 홈 전체가 세로로 스크롤된다 */
+#homeStack > .glass-card { flex: 1 0 auto; }
+/* 49차 — 홈이 화면보다 길 때만(위 syncHomeOverflow 가 클래스를 준다) 마지막 카드 아래에
+   탭바와 같은 24px 여백. 스크롤 영역 자신의 padding-bottom 은 넘치는 내용 뒤에 붙지 않는다. */
+#homeStack.is-overflow { padding-bottom: 24px; }
 /* 카드가 세 장 미만인 군종(사회복무 = 복무·다음 일정)은 늘리지 않는다 —
    두 장이 740px 를 나누면 카드 안쪽에 90px 짜리 빈 띠가 생겼다(48차). */
 #homeStack.is-sparse > .glass-card { flex: 0 0 auto; }
@@ -2280,7 +2292,7 @@ body {
 #homeStack.is-compact > .hero-card,
 #homeStack.is-compact > .home-pay,
 #homeStack.is-compact > .next-card { flex: 0 0 auto; }
-#homeStack.is-compact > .partner-card { flex: 1 1 auto; }
+#homeStack.is-compact > .partner-card { flex: 1 0 auto; }
 #homeStack > .hero-card.is-compact { flex: 0 0 auto; }
 #homeStack > .hero-card.is-compact .hero-facts,
 #homeStack > .hero-card.is-compact .hero-fact { flex: 0 0 auto; }
@@ -2290,13 +2302,15 @@ body {
 /* 복무 — 남는 자리는 세 사실 줄이 나눠 갖는다(줄이 조금씩 높아진다).
    D-day 블록과 사실 줄 사이에 빈 띠를 만들지 않는다 — 그 띠가 '중간에 빈 화면'으로 보였다. */
 #homeStack > .hero-card { display: flex; flex-direction: column; }
-#homeStack > .hero-card .hero-facts { flex: 1 1 auto; display: flex; flex-direction: column; }
-#homeStack > .hero-card .hero-fact { flex: 1 1 auto; }
+/* 49차 — 카드 안쪽 줄도 줄어들지 않는다. 카드가 자연 높이를 지키므로 줄이 눌릴 일은
+   없지만, 방어적으로 shrink 0 을 둔다(줄이 눌리면 글자가 줄 밖으로 나온다). */
+#homeStack > .hero-card .hero-facts { flex: 1 0 auto; display: flex; flex-direction: column; }
+#homeStack > .hero-card .hero-fact { flex: 1 0 auto; }
 
 /* 다음 일정 — 두 줄이 남는 자리를 나눠 갖고, 줄 안에서 가운데 선다 */
 #homeStack > .next-card { display: flex; flex-direction: column; }
-#homeStack > .next-card .next-list { flex: 1; }
-#homeStack > .next-card .next-row { flex: 1; }
+#homeStack > .next-card .next-list { flex: 1 0 auto; }
+#homeStack > .next-card .next-row { flex: 1 0 auto; }
 
 /* 도감 한 줄은 47차에 걷었다 — 홈은 복무·파트너·월급·다음 일정 네 장뿐이다. */
 
@@ -16409,7 +16423,23 @@ class VacationApp {
       console.warn('도감 상태 갱신 실패:', e);
     } finally {
       this.syncTabs();
+      this.syncHomeOverflow();
     }
+  }
+
+  /**
+   * 49차 — 홈이 한 화면에 다 들어가지 않을 때만(인앱 웹뷰 360×660 안팎) 마지막 카드 아래에
+   * 숨 쉴 여백을 둔다. 스크롤 영역(#homeScroll)의 padding-bottom 은 넘치는 내용 뒤에 붙지 않고
+   * 상자 끝에 붙기 때문에, 스택에 여백을 준다. 들어가는 화면에서는 여백을 걷어
+   * 46차의 '빈 곳 없이 딱 맞춤'을 그대로 지킨다.
+   * 판정은 여백을 걷은 상태에서 잰다 — 여백 때문에 스스로 '넘침'으로 굳지 않게.
+   */
+  syncHomeOverflow() {
+    const sc = document.getElementById('homeScroll');
+    const stack = document.getElementById('homeStack');
+    if (!sc || !stack) return;
+    stack.classList.remove('is-overflow');
+    if (sc.scrollHeight - sc.clientHeight > 1) stack.classList.add('is-overflow');
   }
 
   /**
@@ -17171,6 +17201,7 @@ class VacationApp {
     else if (tab === 'calendar') CalendarScreen.render();
     else if (tab === 'leave') { this.renderLeaveTable(); }
     else if (tab === 'pay') PayScreen.render();
+    else if (tab === 'home') this.syncHomeOverflow();
   }
 
   /** 탭에서 나갈 때 — 도감은 상세·조우·스크롤을 접는다 */
@@ -18104,6 +18135,14 @@ class VacationApp {
           if (!this.liveTimer) this.liveTimer = setInterval(() => this.updateLiveProgress(), 1000);
         }
       });
+
+      // 49차 — 화면 높이가 바뀌면(주소창 접힘·회전·인앱 웹뷰) 홈 스크롤 여백을 다시 판정한다
+      if (!this._homeOverflowBound) {
+        this._homeOverflowBound = true;
+        const refit = () => this.syncHomeOverflow();
+        window.addEventListener('resize', refit, { passive: true });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', refit, { passive: true });
+      }
 
       // Android 뒤로가기/ESC: 열린 모달을 먼저 닫는다
       document.addEventListener('keydown', (e) => {
