@@ -552,6 +552,21 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-grid .full-width { grid-column: span 2; }
 .form-hint { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-bottom: 8px; text-align: center; }
+/* 51차 — 기간과 배분이 어긋날 때 한 줄 경고 + 한 번에 맞추는 버튼 */
+.form-alloc-warn {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding: 8px 10px 8px 12px;
+  border-radius: var(--r-md); background: var(--sunken);
+  font-size: var(--fs-caption); font-weight: 600; color: var(--danger);
+}
+.form-alloc-warn span { min-width: 0; }
+.alloc-fit-btn {
+  flex: none; min-height: 34px; padding: 0 12px;
+  border-radius: var(--r-pill); border: 1px solid var(--line);
+  background: var(--card); color: var(--ink);
+  font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
+}
+.alloc-fit-btn:active { opacity: 0.7; }
 
 button.btn-add {
   background: var(--ink); color: var(--card); border: 1px solid var(--ink);
@@ -1218,13 +1233,12 @@ body {
 
 /* ── 휴가 탭 ───────────────────────────────────────────────── */
 #screen-leave .screen-scroll { padding-bottom: calc(24px + var(--safe-area-inset-bottom, 0px)); }
-/* 44차 — 목록 아래 등록 버튼(떠 있는 + 대신). 목록이 길어도 화면 아래에 붙어 있어
-   '등록은 어디서 하나'를 찾지 않게 한다. */
+/* 44차 — 목록 아래 등록 버튼(떠 있는 + 대신).
+   51차 — bottom:0 sticky 를 걷었다. 스크롤하는 동안 화면 아래에 붙어 목록 첫 줄(날짜·이름)을
+   덮고 '떠 있는 판'처럼 보였다(390×844 에서 첫 줄 위로 200px 겹침). 이제 목록과 함께 흐른다. */
 .leave-register-btn {
-  position: sticky; bottom: 0;
-  width: 100%; min-height: 52px; margin-top: 2px;
+  width: 100%; min-height: 52px; margin-top: 14px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  box-shadow: 0 6px 18px rgb(var(--ink-rgb) / 18%);
 }
 .leave-accrual-btn { width: 100%; margin-top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 .leave-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 2px 8px; }
@@ -1615,6 +1629,10 @@ body {
 .cal-legend .lg-today { width: 11px; height: 11px; border-radius: var(--r-circle); background: var(--ink); display: inline-block; }
 .cal-legend .lg-dot { width: 6px; height: 6px; border-radius: var(--r-circle); background: var(--gold); display: inline-block; }
 .cal-legend .lg-dot.is-visit { background: var(--ink-2); margin-left: 2px; }
+/* 51차 — 칸 안 메모 점(plan-dot)과 같은 초록. 범례의 점과 칸의 점은 같은 색이어야 읽힌다. */
+.cal-legend .lg-dot.is-memo { background: var(--accent); margin-left: 2px; }
+/* 51차 — 범례를 뜻 단위 두 줄로 묶는다(띠·오늘 / 점 표식·적립) */
+.cal-legend .lg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex: 0 0 100%; }
 .cal-legend .lg-plus { color: var(--muted); }
 
 /* ── 달력 · 한 달 ─────────────────────────────────────────── */
@@ -3947,6 +3965,8 @@ body {
                 </div>
               </div>
               <button class="btn-sub" style="width:100%; margin-top:8px;" onclick="addLeaveTypeRow()"><span data-icon="plus" data-icon-class="ico ico-inline"></span>종류 추가</button>
+              <!-- 51차 — 기간을 줄였는데 배분 합계가 더 크면 왜 막히는지 그 자리에서 보여 준다 -->
+              <div id="formAllocWarn" class="form-alloc-warn" style="display:none;"></div>
             </div>
             <div class="full-width">
               <!-- 44차 — 이 칸의 값이 목록·시트의 제목이 된다. '메모'만 쓰면 이름을 어디 적어야 할지 몰랐다. -->
@@ -5054,8 +5074,11 @@ function militaryPaySchedule(timeline, nowInput) {
   let guard = 0;
   while (guard < 60) {
     guard += 1;
-    const first = new Date(y, m, 1, 12);
-    const last = new Date(y, m + 1, 0, 12);
+    // 51차 — 달 경계는 자정으로 맞춘다. 정오(12:00)로 두면 전역일이 그 달 1일일 때
+    //   from(1일 12:00) > to(1일 00:00) 가 되어 전역월(하루치 일할) 줄이 통째로 빠졌다.
+    //   (입대일이 2일인 병사의 전역일은 1일이 된다 — 그 달 정산액이 사라지고 누적 본봉이 작아졌다)
+    const first = new Date(y, m, 1);
+    const last = new Date(y, m + 1, 0);
     const from = first < enlist ? enlist : first;
     const to = last > discharge ? discharge : last;
     if (from <= to) {
@@ -12266,8 +12289,8 @@ const DateField = {
     onboardingEnlistInput: { title: '입대일', mode: 'single' },
     onboardingGradInput: { title: '훈련소 수료일', mode: 'single' },
     onboardingCrewDateInput: { title: '크루 근무 시작일', mode: 'single' },
-    startDate: { title: '휴가 기간', mode: 'range', pair: 'endDate' },
-    endDate: { title: '휴가 기간', mode: 'range', pair: 'startDate' },
+    startDate: { title: '휴가 기간', mode: 'range', pair: 'endDate', edge: 'start' },
+    endDate: { title: '휴가 기간', mode: 'range', pair: 'startDate', edge: 'end' },
     // 46차 — 포상·위로휴가의 취득일과 사용기한
     accrualDate: { title: '취득일', mode: 'single' },
     accrualExpiry: { title: '사용기한', mode: 'single' },
@@ -12408,17 +12431,21 @@ const DateField = {
     const current = (this.proxy(id) || {}).value || '';
 
     const pairVal = cfg.pair ? ((this.proxy(cfg.pair) || {}).value || '') : '';
+    // 51차 — 복귀일 필드를 직접 눌렀을 때 두 끝이 뒤집혀 들어갔다(start=복귀일).
+    //   그러면 달력이 '날짜를 확인해 주세요 · 복귀일은 출발일 다음 날부터예요'를 띄우고
+    //   하루 당기는 수정이 '새 출발일'로 읽혀 확정되지 않았다. 어느 쪽 끝인지는 필드가 스스로 안다.
+    const isEnd = mode === 'range' && (cfg.edge ? cfg.edge === 'end' : id === cfg.pair);
     this._ctx = {
       id,
       mode,
       pair: cfg.pair || null,
       title: cfg.title,
       // 기간 모드: 지금 어느 끝을 고르는 중인지
-      phase: mode === 'range' ? (id === cfg.pair ? 'end' : 'start') : 'single'
+      phase: mode === 'range' ? (isEnd ? 'end' : 'start') : 'single'
     };
     this._sel = {
-      start: mode === 'range' ? (id === cfg.pair ? pairVal : current) : current,
-      end: mode === 'range' ? (id === cfg.pair ? current : pairVal) : '',
+      start: mode === 'range' ? (isEnd ? pairVal : current) : current,
+      end: mode === 'range' ? (isEnd ? current : pairVal) : '',
       single: mode === 'single' ? current : ''
     };
     // 기간 모드에서 복귀일만 고르려는데 출발일이 없으면 출발일부터
@@ -13467,16 +13494,25 @@ const CalendarScreen = {
       return;
     }
     // 월 보기 범례는 '띠' 읽는 법이다 — 칸 안에 글자를 넣지 않았으니 색의 뜻은 여기서만 말한다
+    // 51차 — 외출·면회를 두 점 하나의 라벨로 묶어 두어 어느 점이 무엇인지 알 수 없었고,
+    //        메모(초록 점)는 범례에 아예 없었다. 점 색과 이름을 하나씩 짝지어 적는다.
     const items = [];
     items.push('<span><i class="lg-band is-past"></i>지난 휴가</span>');
     items.push('<span><i class="lg-band is-sched"></i>예정 휴가</span>');
     items.push('<span><i class="lg-today"></i>오늘</span>');
-    items.push('<span><i class="lg-dot"></i><i class="lg-dot is-visit"></i>외출·면회</span>');
+    items.push('<span><i class="lg-dot"></i>외출</span>');
+    items.push('<span><i class="lg-dot is-visit"></i>면회</span>');
+    items.push('<span><i class="lg-dot is-memo"></i>메모</span>');
     // 칸 안의 +3/+1 은 성과외박·크루제 자동 적립일이다. 그 달에 표식이 있을 때만 범례에 한 칸 붙인다
     // (38차 — 표식은 있는데 읽는 법이 화면 어디에도 없었다).
     const accrual = document.querySelector('#calendarBody .accrual-badge');
     if (accrual) items.push(`<span><i class="lg-plus">${accrual.textContent}</i>적립</span>`);
-    el.innerHTML = items.join('');
+    // 51차 — 항목이 여섯 개를 넘으면 마지막 칸만 다음 줄로 떨어져 '덧붙인 것'처럼 보인다.
+    //        두 줄을 뜻으로 나눈다: 위 = 휴가 띠·오늘, 아래 = 날짜 밑의 점 표식·적립.
+    const bands = items.slice(0, 3);
+    const marks = items.slice(3);
+    el.innerHTML = `<span class="lg-row">${bands.join('')}</span>`
+      + (marks.length ? `<span class="lg-row">${marks.join('')}</span>` : '');
   },
 
   /**
@@ -16129,8 +16165,15 @@ class VacationApp {
     const branch = MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force;
     const endLabel = serviceEndLabel(branch);
     const sinceDischarge = disProg.dDayString.indexOf('D+') === 0;
+    // 51차 — 입대 전에는 '전역까지 D-n'이 사실이 아니게 읽힌다. 아직 복무가 시작되지 않았으니
+    //        히어로는 '입대까지 D-n'(사회복무는 '소집까지')으로 말하고, 복무율·전역일은 그대로 둔다.
+    //        '소집일'은 라벨이 아니라 날짜 이름이라, 머리글에서는 '일'을 덜어 쓴다.
+    const beforeEnlist = startOfDay(now).getTime() < startOfDay(timeline.enlistDate).getTime();
+    const enlistLabel = String(branch.enlistLabel || '입대').replace(/일$/, '') || '입대';
     const kickerEl = document.getElementById('heroKicker');
-    if (kickerEl) kickerEl.innerText = sinceDischarge ? `${endLabel}한 지` : `${endLabel}까지`;
+    if (kickerEl) kickerEl.innerText = beforeEnlist
+      ? `${enlistLabel}까지`
+      : (sinceDischarge ? `${endLabel}한 지` : `${endLabel}까지`);
     const endLabelEl = document.getElementById('heroDischargeLabel');
     if (endLabelEl) endLabelEl.innerText = `${endLabel}일`;
     const rankRow = document.getElementById('nextRankRow');
@@ -16150,7 +16193,9 @@ class VacationApp {
     const gridCur = document.getElementById('gridCurDays');
     const gridRem = document.getElementById('gridRemDays');
 
-    if (ddayEl) ddayEl.innerText = disProg.dDayString;
+    if (ddayEl) ddayEl.innerText = beforeEnlist
+      ? `D-${diffCalendarDays(startOfDay(now), startOfDay(timeline.enlistDate))}`
+      : disProg.dDayString;
     const disDateEl = document.getElementById('heroDischargeDate');
     if (disDateEl) {
       const dd = timeline.dischargeDate;
@@ -16327,7 +16372,7 @@ class VacationApp {
     const g = cyc.gauge;
     if (g.phase === 'completed') return `성과외박 ${g.cyclesCompleted}회 받고 전역`;
     if (g.phase === 'before_grad') return `수료 후 첫 3일 · D-${g.dDay}`;
-    if (g.isAccrualDay) return '오늘 +3일';
+    if (g.isAccrualDay) return '오늘 적립 +3일';
     return `6주마다 3일 · 다음 D-${g.dDay}`;
   }
 
@@ -17337,6 +17382,7 @@ class VacationApp {
     DateField.sync();
     this.calculateFormTotalDays();
     this.updateFormAllocationHint();
+    this.updateFormAllocWarn();
   }
 
   /** 시트를 닫는다 — 등록·수정 취소의 공통 출구 */
@@ -18526,12 +18572,102 @@ class VacationApp {
             inp.value = String(diff);
             this.updateFormAllocationHint();
           }
+          this.updateFormAllocWarn();
         }, 0);
+      } else if (diff > 0 && this.editingLeaveId) {
+        // 51차 — 수정에서 기간을 바꾼 경우. 종류가 하나뿐이면 기간에 맞추는 방법이 하나뿐이라
+        // (기간 5일 = 연가 5일) 예전 배분을 그대로 두어 '배분 불일치'로 막을 이유가 없다 — 바로 맞춘다.
+        const container = document.getElementById('leaveTypeContainer');
+        const rows = container ? [...container.querySelectorAll('.leave-type-row')] : [];
+        if (rows.length === 1) {
+          const inp = rows[0].querySelector('.type-days');
+          if (inp && document.activeElement !== inp && Number(inp.value) !== diff) {
+            inp.value = String(diff);
+            this.updateFormAllocationHint();
+          }
+        }
+        this.updateFormAllocWarn();
+      } else {
+        this.updateFormAllocWarn();
       }
     } else {
       badge.innerText = '';
       badge.className = 'form-total-badge';
+      this.updateFormAllocWarn();
     }
+  }
+
+  /** 기간과 배분 합계가 어긋날 때 그 차이를 폼 안에서 보여 준다(51차) */
+  updateFormAllocWarn() {
+    const el = document.getElementById('formAllocWarn');
+    if (!el) return;
+    const s = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
+    const e = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
+    const container = document.getElementById('leaveTypeContainer');
+    const rows = container ? [...container.querySelectorAll('.leave-type-row')] : [];
+    const sum = rows.reduce((a, r) => a + (Number(r.querySelector('.type-days').value) || 0), 0);
+    const diff = (s && e) ? getDaysDiff(s, e) : 0;
+    if (!(diff > 0) || sum === diff) {
+      el.style.display = 'none';
+      return;
+    }
+    const gap = sum - diff;
+    const msg = gap > 0
+      ? `기간 ${diff}일인데 배분은 ${sum}일 — ${gap}일 줄여야 해요`
+      : `기간 ${diff}일인데 배분은 ${sum}일 — ${-gap}일 더 배분해야 해요`;
+    // 51차 — 버튼 노드를 매번 새로 만들면, 다른 입력칸에 초점이 있을 때 버튼을 누르는 순간
+    //        blur→change→이 함수가 다시 돌아 노드가 갈리고 click 이 사라진다(실측).
+    //        구조는 한 번만 만들고 글자만 바꿔, 누르는 동안 노드가 그대로 있게 한다.
+    if (!el.dataset.built) {
+      el.innerHTML = '<span class="alloc-warn-text"></span>'
+        + '<button type="button" class="alloc-fit-btn">기간에 맞추기</button>';
+      const btn = el.querySelector('.alloc-fit-btn');
+      if (btn) btn.addEventListener('click', () => this.fitLeaveAllocationToPeriod());
+      el.dataset.built = '1';
+    }
+    const txt = el.querySelector('.alloc-warn-text');
+    if (txt && txt.textContent !== msg) txt.textContent = msg;
+    el.style.display = '';
+  }
+
+  /**
+   * 51차 — '기간에 맞추기'. 종류가 여럿일 때 어느 줄을 줄일지 사용자가 고민하지 않게 한다.
+   * 규칙은 단순하고 예측 가능해야 한다: 위 줄부터 기간만큼 채우고, 남는 줄은 지운다.
+   */
+  fitLeaveAllocationToPeriod() {
+    const s = document.getElementById('startDate') ? document.getElementById('startDate').value : '';
+    const e = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
+    const diff = (s && e) ? getDaysDiff(s, e) : 0;
+    if (!(diff > 0)) return;
+    const container = document.getElementById('leaveTypeContainer');
+    if (!container) return;
+    const rows = [...container.querySelectorAll('.leave-type-row')];
+    if (!rows.length) return;
+    const sum = rows.reduce((a, r) => a + (Number(r.querySelector('.type-days').value) || 0), 0);
+    if (sum === diff) return;
+
+    if (sum < diff) {
+      // 모자란 만큼 마지막 종류에 더한다 — 새 종류를 만들기 전에 이미 고른 종류가 받는다
+      const last = rows[rows.length - 1].querySelector('.type-days');
+      last.value = String((Number(last.value) || 0) + (diff - sum));
+    } else {
+      let remain = diff;
+      const keep = [];
+      rows.forEach((r) => {
+        const inp = r.querySelector('.type-days');
+        if (remain <= 0) return;
+        const cur = Number(inp.value) || 0;
+        const give = Math.min(cur, remain);
+        inp.value = String(give);
+        remain -= give;
+        keep.push(r);
+      });
+      rows.forEach((r) => { if (!keep.includes(r)) r.remove(); });
+      if (!container.querySelector('.leave-type-row')) this.addLeaveTypeRow();
+    }
+    this._formDaysTouched = true;
+    this.calculateFormTotalDays();
+    this.updateFormAllocationHint();
   }
 
   addLeaveTypeRow() {
@@ -18569,8 +18705,10 @@ class VacationApp {
       // 44차 — 사용자가 일수를 직접 만졌으면 날짜에 맞춰 덮어쓰지 않는다(분할 배분·부분 사용을 지키기 위해)
       this._formDaysTouched = true;
       this.updateFormAllocationHint();
+      this.updateFormAllocWarn();
     });
     row.querySelectorAll('.step-btn').forEach((b) => {
+      // 값 변경은 document 의 Stepper 핸들러가 하고 input 이벤트를 보낸다 — 경고창 갱신은 그쪽에서
       b.addEventListener('click', () => { this._formDaysTouched = true; });
     });
     if (window.Icon) Icon.hydrate(row);
@@ -18583,6 +18721,7 @@ class VacationApp {
     if (container && container.children.length > 1) {
       container.removeChild(row);
       this.updateFormAllocationHint();
+      this.updateFormAllocWarn();
     } else {
       this.showAlert('휴가 종류는 1개 이상 골라야 해요', '휴가 종류');
     }
@@ -18743,7 +18882,14 @@ class VacationApp {
 
       if (sumDays !== totalDays) {
         this.native.hapticWarning();
-        this.showAlert(`선택한 휴가 기간은 총 ${totalDays}일이에요\n배분한 휴가를 다 더하면 ${sumDays}일이에요\n배분 일수를 맞춰 주세요`, '배분 일수 불일치');
+        // 51차 — 숫자만 알려 주면 어느 칸을 얼마나 고칠지 다시 셈해야 한다. 다음 할 일을 문장으로 준다.
+        const gap = sumDays - totalDays;
+        const next = gap > 0
+          ? `배분을 ${gap}일 줄이거나 기간을 늘려 주세요`
+          : `배분을 ${-gap}일 더 넣거나 기간을 줄여 주세요`;
+        this.showAlert(`선택한 휴가 기간은 총 ${totalDays}일이에요\n배분한 휴가를 다 더하면 ${sumDays}일이에요\n\n${next}`
+          + `\n(종류가 여럿이면 아래 ‘기간에 맞추기’로 한 번에 맞출 수 있어요)`, '배분 일수 불일치');
+        this.updateFormAllocWarn();
         return;
       }
 
