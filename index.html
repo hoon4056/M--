@@ -4005,7 +4005,7 @@ body {
               <span class="form-label" id="leaveKindLabel">종류·일수</span>              <div id="leaveTypeContainer" role="group" aria-labelledby="leaveKindLabel">
                 <div class="leave-type-row">
                   <button type="button" class="type-btn" data-selectfield="leaveKind" data-title="휴가 종류"
-                    data-options="[{&quot;value&quot;:&quot;연가&quot;,&quot;label&quot;:&quot;연가&quot;},{&quot;value&quot;:&quot;성과제&quot;,&quot;label&quot;:&quot;성과외박&quot;},{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;교대위로&quot;,&quot;label&quot;:&quot;교대위로휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;기타&quot;,&quot;label&quot;:&quot;기타&quot;}]"
+                    data-options="[{&quot;value&quot;:&quot;연가&quot;,&quot;label&quot;:&quot;연가&quot;},{&quot;value&quot;:&quot;성과제&quot;,&quot;label&quot;:&quot;성과외박&quot;},{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;기타&quot;,&quot;label&quot;:&quot;기타&quot;}]"
                     aria-haspopup="listbox" aria-label="휴가 종류">
                     <span class="sel-label">연가</span><span data-icon="chevron-right" data-icon-class="ico"></span>
                   </button>
@@ -4068,7 +4068,7 @@ body {
             <div>
               <span class="form-label" id="accrualKindLabel">종류</span>
               <button type="button" class="type-btn" data-selectfield="accrualKind" data-title="적립 종류"
-                data-options="[{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;교대위로&quot;,&quot;label&quot;:&quot;교대위로휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;}]"
+                data-options="[{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;}]"
                 aria-haspopup="listbox" aria-label="적립 종류">
                 <span class="sel-label">포상휴가</span><span data-icon="chevron-right" data-icon-class="ico"></span>
               </button>
@@ -4492,8 +4492,6 @@ const LEAVE_TYPES = {
   accrual: { id: '성과제', name: '성과외박', color: '#34d399' },
   reward: { id: '포상', name: '포상휴가', color: '#fbbf24' },
   consolation: { id: '위로', name: '위로휴가', color: '#a78bfa' },
-  // 52차 — 크루제(교대근무) 교대위로휴가. 위로휴가와 별개 종류로 세워 사유별로 관리한다
-  shift: { id: '교대위로', name: '교대위로휴가', color: '#38bdf8' },
   compensation: { id: '보상', name: '보상휴가', color: '#f472b6' },
   petition: { id: '청원', name: '청원휴가', color: '#f87171' },
   etc: { id: '기타', name: '기타/공가', color: '#9ca3af' }
@@ -4953,8 +4951,15 @@ function calculateCrewAccrual(nowInput, crewStartInput, dischargeDateInput = nul
      저장된 값을 고치지는 않는다 — 화면과 계산만 일관되면 된다.
    · 크루제 교대위로휴가는 저장하지 않고 매번 계산한다(6주마다 1일, 부여일 = 근무 시작일 + 42일×n).
      id 는 부여일로 만든 음수라 앱을 다시 열어도 같은 건을 가리킨다.
+   · 53차: 교대위로도 위로휴가다 — 종류를 나누지 않고 위로휴가의 부여 건으로 세운다.
+     건마다 '1차 · 2차 …' 번호를 붙여 몇 번째 교대위로휴가인지 한눈에 읽히게 한다.
 */
-const GRANT_KINDS = ['포상', '위로', '교대위로', '보상', '청원'];
+const GRANT_KINDS = ['포상', '위로', '보상', '청원'];
+
+/** 52차에 따로 두었던 종류 '교대위로' → '위로' (저장된 옛 기록 호환) */
+function grantKindOf(kind) {
+  return kind === '교대위로' ? '위로' : kind;
+}
 
 /** 교대위로 자동 적립 한 건의 id — 날짜(YYYYMMDD)의 음수. 저장 데이터의 양수 id 와 겹치지 않는다 */
 function crewGrantId(iso) {
@@ -4977,16 +4982,19 @@ function crewGrantList(crewStartInput, dischargeDateInput = null, nowInput = nul
     const d = new Date(start);
     d.setDate(d.getDate() + crew.intervalDays * i);
     const iso = formatDate(d);
-    out.push({ id: crewGrantId(iso), kind: '교대위로', reason: '크루제 적립', days: 1, date: iso, auto: true });
+    // 이름이 '1차 교대위로'인 이유 — 위로휴가 목록에 다른 사유와 나란히 서므로 번호가 있어야 몇 번째인지 읽힌다.
+    out.push({ id: crewGrantId(iso), kind: '위로', reason: `${i}차 교대위로`, days: 1, date: iso, auto: true, seq: i });
   }
   return out;
 }
 
-/** 부여 건의 기본 순서 — ① 기한이 살아 있는 건(급한 순) ② 기한 없는 건(받은 날 순) ③ 기한 지난 건 */
+/** 부여 건의 기본 순서 — ① 기한이 살아 있는 건(급한 순) ② 기한 없는 건(받은 날 순) ③ 기한 지난 건
+ *  53차 — 같은 묶음 안에서는 직접 받은 사유를 교대위로 자동 적립보다 앞에 둔다.
+ *  그래야 52차까지 '위로휴가'로 세던 사용분이 그 사유에 그대로 붙고, 교대위로는 남은 자리에 선다. */
 function sortGrants(list, todayStr) {
   const key = (g) => {
     const bucket = g.expiresOn ? (g.expiresOn < todayStr ? 2 : 0) : 1;
-    return [bucket, g.expiresOn || g.date || '9999-12-31', g.date || '9999-12-31'];
+    return [bucket, g.auto ? 1 : 0, g.expiresOn || g.date || '9999-12-31', g.date || '9999-12-31'];
   };
   return (list || []).slice().sort((a, b) => {
     const ka = key(a);
@@ -5040,12 +5048,13 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
 
   const grants = [];
   (earnedLeaves || []).forEach((e) => {
-    if (!e || e.kind == null || !GRANT_KINDS.includes(e.kind)) return;
+    const kind = grantKindOf(e && e.kind);
+    if (!kind || !GRANT_KINDS.includes(kind)) return;
     const days = Math.round(Number(e.days) || 0);
     if (days <= 0) return;
     grants.push({
       id: Number(e.id),
-      kind: e.kind,
+      kind,
       reason: typeof e.reason === 'string' ? e.reason : '',
       days,
       date: e.date || '',
@@ -5077,7 +5086,7 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
       : (lv.kind && Number(lv.days) > 0 ? [{ kind: lv.kind, days: Number(lv.days) }] : []);
     const perType = [];
     types.forEach((t) => {
-      const kind = t && t.kind;
+      const kind = grantKindOf(t && t.kind);
       if (!kind || !GRANT_KINDS.includes(kind)) { perType.push(null); return; }
       const pool = byKind[kind] || [];
       let need = Math.round(Number(t.days) || 0);
@@ -5154,14 +5163,13 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     '성과제': maxAccrual,
     '포상': 0,
     '위로': 0,
-    '교대위로': 0,
     '보상': 0,
     '청원': 0,
     '기타': 0
   };
 
   (earnedLeaves || []).forEach(e => {
-    const k = e.kind || '기타';
+    const k = grantKindOf(e.kind) || '기타';
     const d = Number(e.days) || 0;
     if (earnedByType[k] !== undefined) {
       earnedByType[k] += d;
@@ -5170,14 +5178,15 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     }
   });
 
-  // 크루제 교대위로 자동 적립 — 지금까지 실제로 쌓인 만큼만 교대위로휴가 총합에 넣는다.
-  // 52차: 위로휴가에 섞지 않고 자기 자리(교대위로휴가 줄)를 갖는다 — 사유별로 관리해야 하기 때문.
+  // 크루제 교대위로 자동 적립 — 지금까지 실제로 쌓인 만큼만 위로휴가에 더한다.
+  // 53차: 교대위로도 위로휴가다. 종류를 나누지 않고 같은 총합에 넣되, 사유별 장부에서는
+  //      '1차 교대위로' 처럼 건마다 따로 서서 몇 번째인지 보인다.
   // (전역까지 쌓일 14일을 미리 주면 아직 받지도 않은 휴가가 잔여에 잡힌다.)
   let crew = null;
   if (isCrewMode) {
     crew = calculateCrewAccrual(nowKst(), crewStartDate || gradDate, dischargeDate);
     if (crew && crew.accrued > 0) {
-      earnedByType['교대위로'] += crew.accrued;
+      earnedByType['위로'] += crew.accrued;
     }
   }
 
@@ -5194,7 +5203,7 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     const details = lv.types || lv.breakdown || (lv.kind && lv.days ? [{ kind: lv.kind, days: Number(lv.days) }] : []);
 
     details.forEach(item => {
-      const t = item.kind || item.type || lv.kind || '연가';
+      const t = grantKindOf(item.kind || item.type || lv.kind) || '연가';
       const d = Number(item.days) || 0;
       if (isPast) {
         usedTotal += d;
@@ -10540,7 +10549,8 @@ function sanitizeLeaves(raw) {
       types = lv.types
         .filter(t => t && typeof t.kind === 'string' && Number(t.days) > 0)
         .map(t => {
-          const item = { kind: t.kind, days: Math.round(Number(t.days)) };
+          // 53차 — 52차에 따로 적힌 '교대위로' 는 위로휴가로 읽는다(저장 값도 함께 옮긴다)
+          const item = { kind: grantKindOf(t.kind), days: Math.round(Number(t.days)) };
           // 52차 — 사유별 배분(어느 부여 건에서 며칠). 없는 옛 기록은 키를 만들지 않는다.
           if (Array.isArray(t.alloc)) {
             const alloc = t.alloc
@@ -10551,7 +10561,7 @@ function sanitizeLeaves(raw) {
           return item;
         });
     } else if (typeof lv.kind === 'string' && Number(lv.days) > 0) {
-      types = [{ kind: lv.kind, days: Math.round(Number(lv.days)) }];
+      types = [{ kind: grantKindOf(lv.kind), days: Math.round(Number(lv.days)) }];
     }
     // 종류·일수가 모두 무효면 기간만 있고 잔여 계산엔 0일로 잡히는 유령 일정이 된다 → 버린다
     if (types.length === 0) return;
@@ -10587,7 +10597,7 @@ function sanitizeEarnedLeaves(raw) {
     if (typeof e.kind !== 'string' || !(Number(e.days) > 0)) return;
     const item = {
       id: Number(e.id) || Date.now() + i,
-      kind: e.kind,
+      kind: grantKindOf(e.kind),
       reason: typeof e.reason === 'string' ? e.reason.slice(0, 200) : '',
       days: Math.min(60, Math.round(Number(e.days))),
       date: isIsoDateStr(e.date) ? e.date : formatDateSafe()
@@ -12094,7 +12104,6 @@ const LEAVE_TITLES = {
   '연가': '정기연가',
   '성과제': '성과외박',
   '위로': '위로휴가',
-  '교대위로': '교대위로휴가',
   '포상': '포상휴가',
   '보상': '보상휴가',
   '청원': '청원휴가'
@@ -13050,13 +13059,13 @@ const SelectField = {
 
 /** 휴가 종류 7종 — 저장 값은 그대로(성과제) 두고 화면에서만 '성과외박'으로 읽는다.
  *  32차: 라벨에 일수를 붙이지 않는다 — 일수는 옆 스테퍼가 말한다. 종류 이름에 '3일'이 붙으면
- *  한 세트가 3일이라는 뜻으로 읽혀서, 3일을 직접 넣는 사람이 몇 세트인지 헷갈렸다. */
+ *  한 세트가 3일이라는 뜻으로 읽혀서, 3일을 직접 넣는 사람이 몇 세트인지 헷갈렸다.
+ *  53차: 교대위로는 위로휴가로 돌아갔다 — 6주 적립분은 '받은 휴가 추가'가 아니라 자동으로 쌓인다. */
 const LEAVE_KIND_OPTIONS = [
   { value: '연가', label: '연가' },
   { value: '성과제', label: '성과외박' },
   { value: '포상', label: '포상휴가' },
   { value: '위로', label: '위로휴가' },
-  { value: '교대위로', label: '교대위로휴가' },
   { value: '청원', label: '청원휴가' },
   { value: '보상', label: '보상휴가' },
   { value: '기타', label: '기타' }
@@ -13065,7 +13074,6 @@ const LEAVE_KIND_OPTIONS = [
 const ACCRUAL_KIND_OPTIONS = [
   { value: '포상', label: '포상휴가' },
   { value: '위로', label: '위로휴가' },
-  { value: '교대위로', label: '교대위로휴가' },
   { value: '보상', label: '보상휴가' },
   { value: '청원', label: '청원휴가' }
 ];
@@ -16178,7 +16186,7 @@ class VacationApp {
     window.calToday = () => this.calToday();
     window.toggleCalExpand = () => this.toggleCalExpand();
     window.openAccrualSheet = () => this.openAccrualSheet();
-    // 52차 — 사유별 배분 시트 (포상·위로·교대위로 …)
+    // 52차 — 사유별 배분 시트 (포상·위로 …)
     window.closeAllocSheet = () => this.closeAllocSheet();
     window.autoAllocNow = () => this.autoAllocNow();
     // 46차 — 포상·위로 사용기한
@@ -17183,40 +17191,28 @@ class VacationApp {
       });
     }
 
-    // 3. 위로휴가 — 사유가 여러 건일 수 있으므로 받은·쓴 것이 있을 때만 줄을 만든다
+    // 3. 위로휴가 — 사유가 여러 건일 수 있으므로 받은·쓴 것이 있을 때만 줄을 만든다.
+    //    53차: 교대위로(크루제 6주 적립)도 위로휴가다 — 같은 줄에 합치고, 건별 '1차 교대위로'는
+    //    적립 내역 팝업과 사유 시트에서 보인다. 크루제면 아직 0일이어도 줄을 남긴다(다음 적립이 어디서 오는지).
     const md = (iso) => {
       const [y, m, d] = String(iso).split('-');
       return Number(y) === nowKst().getFullYear() ? `${m}.${d}` : `${y}.${m}.${d}`;
     };
     const wEarned = stats.earnedByType['위로'] || 0;
     const wUsed = (stats.usedByType['위로'] || 0) + (stats.schedByType['위로'] || 0);
-    if (wEarned > 0 || wUsed > 0) {
+    const crew = stats.crew;
+    if (wEarned > 0 || wUsed > 0 || (this.profile && this.profile.isCrewMode)) {
       const wNear = this.nearestExpiry('위로');
+      const crewNote = crew && crew.nextDate ? `다음 적립 ${md(crew.nextDate)} (D-${crew.nextDday})` : '';
       c.innerHTML += row({
         title: '위로휴가',
         used: wUsed, usedOnly: stats.usedByType['위로'] || 0, sched: stats.schedByType['위로'] || 0,
-        total: wEarned, left: Math.max(0, wEarned - wUsed), note: '', kind: '위로',
+        total: wEarned, left: Math.max(0, wEarned - wUsed), note: crewNote, kind: '위로',
         expiry: wNear && wNear.dday <= 30 ? wNear : null
       });
     }
 
-    // 4. 교대위로휴가 — 크루제(교대) 근무면 0일이어도 줄을 남긴다. 자동 적립이 어디서 오는지 보여야 한다.
-    //    52차: 위로휴가에 섞지 않고 다른 휴가와 같은 줄로 세운다(사유별로 관리해야 한다).
-    const crew = stats.crew;
-    const sEarned = stats.earnedByType['교대위로'] || 0;
-    const sUsed = (stats.usedByType['교대위로'] || 0) + (stats.schedByType['교대위로'] || 0);
-    if ((this.profile && this.profile.isCrewMode) || sEarned > 0 || sUsed > 0) {
-      const nextNote = crew && crew.nextDate
-        ? `다음 적립 ${md(crew.nextDate)} (D-${crew.nextDday})`
-        : '';
-      c.innerHTML += row({
-        title: '교대위로휴가',
-        used: sUsed, usedOnly: stats.usedByType['교대위로'] || 0, sched: stats.schedByType['교대위로'] || 0,
-        total: sEarned, left: Math.max(0, sEarned - sUsed), note: nextNote, kind: '교대위로'
-      });
-    }
-
-    // 5. 포상 / 청원 / 보상
+    // 4. 포상 / 청원 / 보상
     ['포상', '청원', '보상'].forEach(k => {
       const earned = stats.earnedByType[k] || 0;
       const used = (stats.usedByType[k] || 0) + (stats.schedByType[k] || 0);
@@ -17545,27 +17541,18 @@ class VacationApp {
     return hit ? hit.used : 0;
   }
 
-  /** 휴가 한 건의 종류별 배분 — 사유 이름으로 읽히게. 저장된 배정이 없으면 자동 배정 결과를 쓴다 */
+  /** 휴가 한 건의 종류별 배분 — 사유 이름으로 읽힌다. 저장된 배정이 없으면 자동 배정 결과를 쓴다 */
   leaveAllocText(lv, typeIndex) {
     if (!lv || !lv.types) return '';
     const ledger = this.grantLedger();
     const eff = ((ledger.allocByLeave[String(lv.id)] || [])[typeIndex]) || [];
     const byId = new Map(ledger.grants.map(g => [g.id, g]));
-    const md = (iso) => String(iso || '').slice(5).replace('-', '.');
-    // 자동 적립은 이름이 같고 여러 건이라 날짜로 묶어 한 번만 쓴다 — '크루제 적립 3일 (08.19 · 09.30 · 11.11)'
-    const auto = eff.filter((a) => (byId.get(a.id) || {}).auto);
-    const manual = eff.filter((a) => !(byId.get(a.id) || {}).auto);
-    const parts = [];
-    if (auto.length) {
-      const days = auto.reduce((n, a) => n + a.days, 0);
-      const dates = auto.map((a) => md((byId.get(a.id) || {}).date)).filter(Boolean);
-      parts.push(`크루제 적립 ${days}일 (${dates.join(' · ')})`);
-    }
-    manual.forEach((a) => {
+    // 53차 — 교대위로도 위로휴가의 한 건이라 '크루제 적립 3일 (08.19 · …)'로 묶지 않는다.
+    //        '1차 교대위로 1일 · 2차 교대위로 2일'처럼 건마다 쓰면 몇 번째를 썽는지 바로 보인다.
+    return eff.map((a) => {
       const g = byId.get(a.id);
-      parts.push(`${escapeHtml(g ? (g.reason || '사유 없음') : '지난 사유')} ${a.days}일`);
-    });
-    return parts.join(' · ');
+      return `${escapeHtml(g ? (g.reason || '사유 없음') : '지난 사유')} ${a.days}일`;
+    }).join(' · ');
   }
 
   /** 폼에 적힌 종류별 일수 합계 */
@@ -17671,8 +17658,7 @@ class VacationApp {
       if (text) {
         const parts = alloc.map((a) => {
           const g = byId.get(a.id);
-          const name = g ? (g.auto ? `크루제 ${String(g.date || '').slice(5).replace('-', '.')}` : (g.reason || '사유 없음')) : '지난 사유';
-          return `${name} ${a.days}일`;
+          return `${g ? (g.reason || '사유 없음') : '지난 사유'} ${a.days}일`;
         });
         text.innerText = parts.length ? `사유 · ${parts.join(' · ')}` : '사유 · 아직 배정할 사유가 없어요';
       }
@@ -17734,7 +17720,7 @@ class VacationApp {
       subBits.push(`${g.days - g.used}일 남음`);
       row.innerHTML = `
         <div class="alloc-row-text">
-          <div class="alloc-row-title">${escapeHtml(g.auto ? '크루제 적립' : (g.reason || '사유 없음'))}</div>
+          <div class="alloc-row-title">${escapeHtml(g.reason || '사유 없음')}</div>
           <div class="alloc-row-sub">${escapeHtml(subBits.join(' · '))}</div>
         </div>
         <div class="alloc-step">
@@ -18359,7 +18345,8 @@ class VacationApp {
       const earned = stats.earnedByType[kind] || 0;
       const used = (stats.usedByType[kind] || 0) + (stats.schedByType[kind] || 0);
       const left = Math.max(0, earned - used);
-      const crew = kind === '교대위로' ? stats.crew : null;
+      // 53차 — 교대위로도 위로휴가라, 크루제 사용자면 위로휴가 팝업 머리에 다음 적립을 함께 보인다.
+      const crew = kind === '위로' ? stats.crew : null;
 
       this._accrualModalKind = kind;
       if (mTitle) mTitle.innerText = `${kind}휴가`;
@@ -18378,8 +18365,8 @@ class VacationApp {
         mSum.innerHTML = escapeHtml(sumLine) + (crewLine ? `<br>${crewLine}` : '');
       }
 
-      // 52차 — 사유(부여 건)별로 총·사용·잔여를 보여 준다.
-      // 교대위로 자동 적립은 '부여일마다 1일'인 실제 건이므로 같은 목록에 나란히 선다.
+      // 52차 — 사유(부여 건)별로 총·사용·잔여를 보여 준다. 다 쓴 건은 아래로 내리고 흐리게.
+      // 교대위로 자동 적립은 '부여일마다 1일'인 실제 건이라 같은 목록에 나란히 서고, 이름이 '1차 교대위로'다.
       const ledger = this.grantLedger();
       const grants = (ledger.byKind[kind] || []).slice()
         .sort((a, b) => (a.left > 0 ? 0 : 1) - (b.left > 0 ? 0 : 1));
@@ -18397,9 +18384,10 @@ class VacationApp {
           div.className = `detail-item accrual-item${done ? ' is-done' : ''}`;
           const dday = item.expiresOn ? this.expiryDday(item.expiresOn) : null;
           const tone = this.expiryTone(dday);
+          // 53차 — 다 쓴 건에 '+ 기한'을 띄우지 않는다. 이미 다 쓴 사유에 기한을 넣어 봐야 쓸 수 없다.
           const expiryBtn = item.expiresOn
             ? `<button type="button" class="expiry-badge is-${tone}" onclick="window.vacationApp.editEarnedExpiry(${item.id})">${escapeHtml(this.expiryBadgeText(item.expiresOn, true))}</button>`
-            : (usesExpiry && !item.auto
+            : (usesExpiry && !item.auto && !done
               ? `<button type="button" class="expiry-badge is-none" onclick="window.vacationApp.editEarnedExpiry(${item.id})">+ 기한</button>`
               : '');
           const doneChip = done ? '<span class="accrual-done">사용 완료</span>' : '';
@@ -18414,7 +18402,7 @@ class VacationApp {
           const dateText = iso.slice(0, 4) === String(nowKst().getFullYear()) ? iso.slice(5).replace('-', '.') : iso.replace(/-/g, '.');
           const subText = [dateText, usedPart, leftPart].filter(Boolean).join(' · ');
           div.innerHTML = `
-            <div class="accrual-item-title">${escapeHtml(item.auto ? '크루제 적립' : (item.reason || '사유 없음'))} <span>(+${item.days}일)</span>${doneChip}${autoChip}</div>
+            <div class="accrual-item-title">${escapeHtml(item.reason || '사유 없음')} <span>(+${item.days}일)</span>${doneChip}${autoChip}</div>
             <div class="accrual-item-foot">
               <span class="accrual-item-sub">${subText}</span>
               <span class="accrual-item-actions">${expiryBtn}${delBtn}</span>
@@ -19366,8 +19354,7 @@ class VacationApp {
     const parts = [`연가 ${left('연가')}일`];
     if (branch.hasOutingAccrual) parts.push(`성과외박 ${left('성과제')}일`);
     parts.push(`포상 ${left('포상')}일`);
-    if (this.profile.isCrewMode || (stats.earnedByType['교대위로'] || 0) > 0) parts.push(`교대위로 ${left('교대위로')}일`);
-    if ((stats.earnedByType['위로'] || 0) > 0 || (stats.usedByType['위로'] || 0) > 0) parts.push(`위로 ${left('위로')}일`);
+    if ((stats.earnedByType['위로'] || 0) > 0 || (stats.usedByType['위로'] || 0) > 0 || this.profile.isCrewMode) parts.push(`위로 ${left('위로')}일`);
     hint.innerText = `잔여: ${parts.join(' · ')}`;
   }
 
