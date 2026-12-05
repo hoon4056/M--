@@ -800,6 +800,26 @@ body.keyboard-open .dex-sheet { scroll-behavior: auto; }
 .setting-desc { font-size: var(--fs-caption); color: var(--sub); margin-top: 4px; line-height: 1.5; word-break: keep-all; }
 .setting-value { font-size: var(--fs-body); color: var(--sub); font-variant-numeric: tabular-nums; }
 
+/* 55차 — 백업 모달: 파일 저장이 주 경로, 코드 붙여넣기는 보조 */
+.backup-file-name {
+  margin-top: 8px; font-size: var(--fs-caption); color: var(--sub);
+  font-variant-numeric: tabular-nums; word-break: break-all;
+}
+.backup-more { margin-top: 14px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+.backup-more summary {
+  display: flex; align-items: center; min-height: 44px;
+  font-size: var(--fs-caption); font-weight: 600; color: var(--sub); cursor: pointer;
+  list-style-position: inside;
+}
+.backup-more[open] summary { margin-bottom: 6px; }
+.backup-legacy { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+#backupModalBackdrop textarea {
+  width: 100%; box-sizing: border-box; resize: vertical;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--card); color: var(--ink); padding: 10px 12px; line-height: 1.45;
+}
+#backupModalBackdrop textarea[readonly] { background: var(--card-sunk); color: var(--ink-2); }
+
 /* 정보 그룹의 문서 링크 — 목록 한 줄, 오른쪽 화살표 */
 .setting-link {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -4249,16 +4269,40 @@ body {
     </div>
   </div>
 
-  <!-- 백업 / 복구 모달 -->
+  <!-- 백업 / 복구 모달 — 55차: 파일 한 개로 저장·불러오기, 예전 코드 붙여넣기는 보조로 -->
   <div id="backupModalBackdrop" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <h4 id="backupModalTitle">데이터 백업 / 복구</h4>
+        <h4 id="backupModalTitle">백업</h4>
         <button class="btn-close" onclick="closeBackupModal()" aria-label="닫기"><span data-icon="close"></span></button>
       </div>
       <p id="backupModalDesc" class="modal-summary"></p>
-      <textarea id="backupTextArea" rows="8" style="font-family:ui-monospace,monospace; font-size:0.78rem;"></textarea>
+
+      <!-- 내보내기 -->
+      <div id="backupExportPane">
+        <button type="button" class="btn-add" style="width:100%;" onclick="window.vacationApp.saveBackupFile()">파일로 저장</button>
+        <div class="backup-file-name" id="backupFileNameHint"></div>
+        <div class="setting-desc" id="backupAutoNote" hidden>휴대폰의 자동 백업(구글 계정)이 켜져 있으면 같은 사본이 그 백업에도 들어가요.</div>
+        <details class="backup-more" id="backupMore">
+          <summary>백업 내용 보기</summary>
+        </details>
+      </div>
+
+      <!-- 불러오기 -->
+      <div id="backupImportPane" hidden>
+        <button type="button" class="btn-add" style="width:100%;" onclick="window.vacationApp.pickBackupFile()">백업 파일 불러오기</button>
+        <input type="file" id="backupFileInput" accept=".json,application/json,text/plain" style="display:none"
+               onchange="window.vacationApp.onBackupFilePicked(this)">
+        <div class="setting-desc">.json 파일을 고르면 내용을 먼저 보여 주고, 확인을 누를 때 복구해요.</div>
+        <div class="backup-legacy" id="backupLegacy">
+          <div class="setting-group-title">예전 백업 코드로 복구</div>
+        </div>
+      </div>
+
+      <!-- 한 개의 입력칸을 모드에 따라 옮겨 쓴다(id 중복 없이) -->
+      <textarea id="backupTextArea" rows="6" style="font-family:ui-monospace,monospace; font-size:0.78rem;" placeholder="예전에 복사해 둔 백업 코드를 붙여넣으세요"></textarea>
+
       <div id="backupModalActions" style="display:flex; gap:10px; margin-top:14px;"></div>
     </div>
   </div>
@@ -10436,6 +10480,31 @@ async function restoreFromNativePrefs() {
 }
 
 /**
+ * 앱 시작 시 1회: 지금 localStorage 의 기록 키 전부를 기기 사본에도 맞춘다.
+ *
+ * 왜 필요한가 — 값이 바뀔 때마다 safeStorageSet 이 복사하지만, 예전 버전에서 넘어온 기록이나
+ * 시드에서 처음 만들어진 값은 아직 사본에 없을 수 있다. 앱을 한 번 열어 두면
+ * OS 자동 백업이 가져갈 사본이 항상 최신이 된다(웹에는 플러그인이 없어 즉시 통과).
+ */
+function mirrorAllToPrefs() {
+  const P = prefsPlugin();
+  if (!P) return 0;
+  let count = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (key.indexOf('spck_af_') !== 0 && key.indexOf('vb_') !== 0) continue;
+      const val = localStorage.getItem(key);
+      if (typeof val === 'string' && val !== '') { mirrorToPrefs(key, val); count++; }
+    }
+  } catch (e) {
+    return count;
+  }
+  return count;
+}
+
+/**
  * 개인용 실데이터 시드(seed-personal.js).
  * - 모듈(src) 실행: import 로 들어온다.
  * - 개인용 단일 번들: build.py 가 seed-personal.js 를 앞에 붙여 전역 const 로 만든다.
@@ -10864,6 +10933,31 @@ function saveOutings(outings) {
 }
 
 /**
+ * 백업 파일 이름 — `휴가판-백업-YYYYMMDD.json` (한국 날짜).
+ * 55차: 코드 복사/붙여넣기 대신 파일 한 개로 주고받는다.
+ */
+function backupFileName(date) {
+  let d = date;
+  try {
+    if (!d && typeof nowKst === 'function') d = nowKst();
+  } catch (e) { d = null; }
+  if (!d || typeof d.getFullYear !== 'function') d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `휴가판-백업-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json`;
+}
+
+/**
+ * 한글·이모지가 섞인 JSON 문자열을 base64 로 — Capacitor Filesystem 은 base64 를 받는다.
+ * (btoa 는 latin1 만 받으므로 UTF-8 바이트로 먼저 바꾼다)
+ */
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(String(text == null ? '' : text));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/**
  * 전체 데이터 단일 JSON 내보내기
  */
 function exportBackupJson() {
@@ -10894,7 +10988,8 @@ function exportBackupJson() {
  * ① 모든 항목을 먼저 검사·정화하고 ② 하나라도 형식이 틀리면 아무것도 쓰지 않고,
  * ③ 전부 정상일 때만 한꺼번에 저장한다. 복구 결과(건수·제외·겹침)는 호출한 화면이 보고할 수 있게 돌려준다.
  */
-function importBackupJson(jsonString) {
+function importBackupJson(jsonString, opts) {
+  const dryRun = !!(opts && opts.dryRun);
   try {
     const data = JSON.parse(jsonString);
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -10952,6 +11047,9 @@ function importBackupJson(jsonString) {
     }
 
     // ---------- 2단계: 전부 정상일 때만 한꺼번에 저장 ----------
+    // dryRun — 파일을 고른 직후 '무엇이 몇 건 들어오는지' 먼저 보여 주려고
+    //          검사만 하고 아무것도 쓰지 않는다(확인을 누른 뒤에 다시 부른다).
+    if (dryRun) return { ok: true, skipped, counts, warnings, dryRun: true };
     if (cleaned.profile) saveProfile(cleaned.profile);
     if (cleaned.earnedLeaves) saveEarnedLeaves(cleaned.earnedLeaves);
     if (cleaned.leaves) saveLeavesData(cleaned.leaves);
@@ -14535,7 +14633,7 @@ class OnboardingWizard {
           : ''}
       </div>
 
-      <p class="onboarding-fineprint">휴가·메모·도감 기록은 이 기기에만 저장돼요.<br>기기를 바꾸기 전에 설정에서 백업해 두세요.</p>
+      <p class="onboarding-fineprint">휴가·메모·도감 기록은 이 기기에 저장되고, 같은 기기에 사본을 한 번 더 남겨요.<br>기기를 바꾸기 전에 설정에서 백업 파일을 만들어 두세요.</p>
     `;
   }
 
@@ -16038,9 +16136,12 @@ const INFO_DOCS = {
       <p>이 앱은 회원가입도, 서버도 없어요. 적은 기록은 이 기기 안에만 남습니다.</p>
       <h5>서버로 보내는 것</h5>
       <p>없어요. 휴가·메모·도감 기록은 기기의 앱 저장소에만 쓰고, 바깥으로 보내지 않습니다. 분석 도구나 광고도 넣지 않았습니다.</p>
+      <h5>기기 안의 사본과 휴대폰 자동 백업</h5>
+      <p>같은 기록을 앱 저장소와 기기 저장소(SharedPreferences)에 한 번 더 적어 두고, 앱을 열 때 앱 저장소가 비어 있으면 그 사본에서 되살립니다. 휴대폰의 자동 백업(구글 계정)이 켜져 있으면 이 사본이 그 백업에도 들어가 새 기기에서 복원될 수 있어요. 이 백업은 구글이 사용자의 계정으로 관리하며, 앱 개발자에게는 전달되지 않습니다. 끄려면 휴대폰 설정 > Google > 백업에서 끄면 됩니다.</p>
       <h5>기기 밖으로 나가는 경우</h5>
       <ul>
-        <li>설정에서 '백업'을 눌렀을 때 — 복사하거나 파일로 저장한 그 내용만</li>
+        <li>설정에서 '백업'을 눌렀을 때 — 저장한 백업 파일(.json)이나 복사한 그 내용만</li>
+        <li>휴대폰의 자동 백업(구글 계정)이 켜져 있을 때 — 기기 저장소에 둔 기록 사본이 사용자의 구글 백업으로(개발자에게는 가지 않아요)</li>
         <li>설정에서 '기기 캘린더로 내보내기'를 켰을 때 — 휴가 일정만 기기 캘린더에 들어가요</li>
         <li>스토리 카드를 '이미지로 저장'·'공유하기'로 보냈을 때 — 사용자가 고른 곳으로 그 이미지만</li>
       </ul>
@@ -16048,7 +16149,7 @@ const INFO_DOCS = {
       <p>휴가 출발·복귀 알림은 기기 안에서 예약해요. 알림 내용은 기기 밖으로 나가지 않습니다.</p>
       <h5>지우기</h5>
       <p>설정의 '모든 기록 삭제'로 휴가·외출·면회·메모·점심·저녁 약속·만날 곳·도감 기록을 한 번에 지울 수 있어요(두 번 확인해요). 입대일 같은 기본 설정은 남습니다. 앱을 지우면 이 기기의 기록도 함께 지워져요.</p>
-      <p class="info-note">시행일 2026년 11월 28일 · 최종 개정 2026년 12월 2일 · 버전 1.0.0</p>
+      <p class="info-note">시행일 2026년 11월 28일 · 최종 개정 2026년 12월 5일 · 버전 1.0.0</p>
     `
   },
   oss: {
@@ -16164,6 +16265,10 @@ class VacationApp {
     window.closeBackupModal = () => this.closeBackupModal();
     window.execCopyText = () => this.execCopyText();
     window.execImportText = () => this.execImportText();
+    // 55차 — .json 파일 저장/불러오기
+    window.saveBackupFile = () => this.saveBackupFile();
+    window.pickBackupFile = () => this.pickBackupFile();
+    window.onBackupFilePicked = (input) => this.onBackupFilePicked(input);
     window.openDayModal = (d) => this.openDayModal(d);
     window.closeDayModal = () => this.closeDayModal();
     window.openAccrualModal = (k) => this.openAccrualModal(k);
@@ -16266,6 +16371,9 @@ class VacationApp {
     const firstRun = isStoreFirstRun();
     this.profile = loadProfile();
     this.afterProfileLoaded();
+    // 55차 — 지금 기기에 있는 기록 전체를 네이티브 사본에도 한 번 맞춘다.
+    //(예전 버전에서 넘어온 기록·시드 값도 OS 자동 백업 사본에 빠짐없이 들어가게)
+    try { mirrorAllToPrefs(); } catch (e) { /* 웹·플러그인 없음 — 무시 */ }
     // 스토어 배포본은 첫 실행에 빈 화면 대신 온보딩을 먼저 보여준다.
     // 이때는 기본값을 물려주지 않고 오늘 날짜에서 시작한다.
     if (firstRun) this.openOnboardingWizard(null);
@@ -18837,6 +18945,10 @@ class VacationApp {
     window.closeBackupModal = () => this.closeBackupModal();
     window.execCopyText = () => this.execCopyText();
     window.execImportText = () => this.execImportText();
+    // 55차 — .json 파일 저장/불러오기
+    window.saveBackupFile = () => this.saveBackupFile();
+    window.pickBackupFile = () => this.pickBackupFile();
+    window.onBackupFilePicked = (input) => this.onBackupFilePicked(input);
     window.saveLeavesData = saveLeavesData;
     window.saveEarnedLeaves = saveEarnedLeaves;
     window.exportBackupJson = exportBackupJson;
@@ -19658,21 +19770,47 @@ class VacationApp {
     const actions = document.getElementById('backupModalActions');
     if (!modal || !textarea) return;
 
+    const mode = type === 'export' ? 'export' : 'import';
+    const exportPane = document.getElementById('backupExportPane');
+    const importPane = document.getElementById('backupImportPane');
+    const hint = document.getElementById('backupFileNameHint');
+    const fileInput = document.getElementById('backupFileInput');
+    const autoNote = document.getElementById('backupAutoNote');
+
     this.setModalActive('backupModalBackdrop', true);
-    if (type === 'export') {
+    if (exportPane) exportPane.hidden = mode !== 'export';
+    if (importPane) importPane.hidden = mode !== 'import';
+    // 한 개의 입력칸을 그 모드의 자리로 옮긴다 — id 를 두 번 쓰지 않으면서
+    // 백업은 '내용 보기'(접힘), 복구는 '예전 코드 붙여넣기'에 그대로 쓴다.
+    const more = document.getElementById('backupMore');
+    const legacy = document.getElementById('backupLegacy');
+    if (mode === 'export' && more) { more.appendChild(textarea); textarea.rows = 6; }
+    if (mode !== 'export' && legacy) { legacy.appendChild(textarea); textarea.rows = 4; }
+    // 같은 파일을 다시 고를 수 있게 매번 비운다(파일 고르기 창은 value 가 비어야 다시 뜬다)
+    if (fileInput) fileInput.value = '';
+    if (autoNote) autoNote.hidden = !this.native.isCapacitor;
+
+    if (mode === 'export') {
       if (title) title.innerText = '백업';
-      if (desc) desc.innerText = '아래 내용을 복사해 두세요. 새 기기에서 ‘복구’에 붙여넣으면 그대로 돌아와요';
+      if (desc) desc.innerText = '백업 파일 하나에 휴가·메모·도감 기록을 담아요. 새 기기에서 ‘복구’로 불러오면 그대로 돌아와요';
+      if (hint) hint.textContent = `휴가판-백업-${this.backupFileStamp()}.json`;
       textarea.value = exportBackupJson();
       textarea.readOnly = true;
-      if (actions) actions.innerHTML = '<button class="btn-add" style="flex:1;" onclick="window.vacationApp.execCopyText()">복사하기</button>';
-      if (actions) actions.innerHTML += '<button class="btn-sub" style="flex:1;" onclick="window.vacationApp.downloadBackupFile()">파일로 저장</button>';
+      if (actions) actions.innerHTML = '<button class="btn-sub" style="flex:1;" onclick="window.vacationApp.execCopyText()">복사하기</button>';
     } else {
       if (title) title.innerText = '복구';
-      if (desc) desc.innerText = '백업해 둔 JSON을 붙여넣으세요. 복구하면 지금 기기 기록을 덮어써요';
+      if (desc) desc.innerText = '백업 파일을 고르면 내용을 확인한 뒤 복구해요. 복구하면 지금 기기 기록을 덮어써요';
       textarea.value = '';
       textarea.readOnly = false;
       if (actions) actions.innerHTML = '<button class="btn-add" style="flex:1;" onclick="window.vacationApp.execImportText()">복구 실행</button>';
     }
+  }
+
+  /** 오늘 날짜(한국) — 파일 이름 미리보기와 저장 이름이 어긋나지 않게 한 곳에서 만든다 */
+  backupFileStamp() {
+    const now = nowKst();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}`;
   }
 
   closeBackupModal() {
@@ -19688,6 +19826,9 @@ class VacationApp {
       localStorage.setItem('vb_last_backup', iso.replace(/-/g, '.'));
       // 상대 시간('3일 전')을 세려면 시각이 필요하다 — 구버전 값은 날짜만 있어도 읽는다
       localStorage.setItem('vb_last_backup_at', `${iso}T${p(now.getHours())}:${p(now.getMinutes())}:00`);
+      // 기기 사본(@capacitor/preferences)에도 같이 — 앱을 지웠다 다시 깔아도 '마지막 백업'이 남는다
+      mirrorToPrefs('vb_last_backup', iso.replace(/-/g, '.'));
+      mirrorToPrefs('vb_last_backup_at', `${iso}T${p(now.getHours())}:${p(now.getMinutes())}:00`);
     } catch (e) { /* 저장 실패는 무시 */ }
     this.updateLastBackupStatus();
   }
@@ -19699,13 +19840,13 @@ class VacationApp {
     let raw = '';
     try { raw = localStorage.getItem('vb_last_backup_at') || localStorage.getItem('vb_last_backup') || ''; } catch (e) { raw = ''; }
     if (!raw) {
-      el.textContent = '백업한 적 없음 · 앱을 지우면 기록도 사라져요';
+      el.textContent = '백업한 적 없음 · 기기를 바꾸기 전에 파일로 저장';
       return;
     }
     const thenIso = raw.slice(0, 10);
     const then = parseDate(thenIso);
     if (!then) {
-      el.textContent = '백업한 적 없음 · 앱을 지우면 기록도 사라져요';
+      el.textContent = '백업한 적 없음 · 기기를 바꾸기 전에 파일로 저장';
       return;
     }
     const days = Math.max(0, Math.round((parseDate(formatDate(nowKst())) - then) / 86400000));
@@ -19882,17 +20023,53 @@ class VacationApp {
     }
   }
 
-  /** 백업 JSON을 파일로 내려받는다 (브라우저/PWA). APK 에서는 Phase 5에서 Filesystem+Share 로 교체 예정. */
+  /**
+   * 백업 파일 저장 — 앱(APK)에서는 Cache 에 써서 안드로이드 공유 시트로 넘기고,
+   * 웹/PWA 에서는 브라우저 다운로드로 떨어뜨린다.
+   *
+   * 55차: WebView 의 <a download> 는 기기에 따라 아무 반응이 없다(54차 전수 점검에서 확인).
+   * 그래서 Capacitor 가 있으면 Filesystem + Share 를 먼저 시도하고, 실패했을 때만 다운로드로 간다.
+   * 공유 시트에서 사용자가 저장 위치(내 파일·드라이브 등)을 고른다.
+   */
+  async saveBackupFile() {
+    const json = exportBackupJson();
+    const filename = backupFileName();
+    const cap = (typeof window !== 'undefined') ? window.Capacitor : null;
+    if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Filesystem.writeFile) {
+      try {
+        const written = await cap.Plugins.Filesystem.writeFile({
+          path: filename, data: utf8ToBase64(json), directory: 'CACHE', recursive: true
+        });
+        if (cap.Plugins.Share && cap.Plugins.Share.share) {
+          await cap.Plugins.Share.share({
+            title: '휴가판 백업',
+            text: filename,
+            files: [written.uri],
+            dialogTitle: '백업 파일 저장'
+          });
+        }
+        this.native.hapticSuccess();
+        this.markBackupDone();
+        this.native.showToast('백업 파일을 내보냈어요', 'success');
+        return 'shared';
+      } catch (e) {
+        if (/cancel/i.test(String(e && e.message))) return 'canceled';   // 공유 시트 닫음 — 저장한 것 아님
+        // 플러그인 경로 실패 → 아래 다운로드로
+      }
+    }
+    return this.downloadBackupFile();
+  }
+
+  /** 웹/PWA 백업 파일 다운로드 — Blob + <a download> */
   downloadBackupFile() {
     try {
       const json = exportBackupJson();
-      const now = nowKst();
-      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const filename = backupFileName();
       const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `외출휴가판_백업_${stamp}.json`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -19900,10 +20077,102 @@ class VacationApp {
       this.native.hapticSuccess();
       this.markBackupDone();
       this.native.showToast('백업 파일을 저장했어요', 'success');
+      return 'downloaded';
     } catch (e) {
       console.error('backup download failed:', e);
       this.showAlert('파일 저장에 실패했어요\n‘복사하기’로 백업 내용을 복사해 보관해 주세요', '백업 실패');
+      return 'failed';
     }
+  }
+
+  /** '백업 파일 불러오기' — 숨은 file 입력을 눌러 기기의 파일 고르기 창을 연다 */
+  pickBackupFile() {
+    const input = document.getElementById('backupFileInput');
+    if (!input) return;
+    input.value = '';
+    input.click();
+  }
+
+  /**
+   * 고른 파일을 읽어 **검사만** 먼저 한다(아직 저장 안 함).
+   * 무엇이 몇 건 들어오는지 보여 주고 확인을 받은 뒤에 복구한다 — 파일 한 번 잘못 고르면
+   * 지금 기록을 덮어쓰기 때문에, 확인 없이 바로 지우지 않는다.
+   */
+  async onBackupFilePicked(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    // 5MB 를 넘는 파일은 백업이 아니다(기록 전체가 100KB 미만) — 읽다 멈추지 않게 먼저 거른다
+    if (file.size > 5 * 1024 * 1024) {
+      this.native.hapticWarning();
+      this.showAlert('백업 파일이 너무 커요. 이 앱의 백업 파일(.json)을 골라 주세요.', '파일 확인');
+      return;
+    }
+    let text = '';
+    try {
+      text = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(fr.error || new Error('read failed'));
+        fr.readAsText(file, 'utf-8');
+      });
+    } catch (e) {
+      this.showAlert('파일을 읽지 못했어요. 다른 백업 파일을 골라 주세요.', '파일 확인');
+      return;
+    }
+    const probe = importBackupJson(text, { dryRun: true });
+    if (!probe.ok) {
+      this.native.hapticWarning();
+      this.showAlert('복구하지 못했어요: ' + probe.error, '복구 실패');
+      return;
+    }
+    const summary = this.backupCountsText(probe.counts);
+    this.native.hapticSelection();
+    this.showConfirm(
+      `이 백업 파일로 복구할까요?\n\n${file.name}\n${summary}\n\n지금 기기 기록을 덮어써요.`,
+      () => this.applyBackupImport(text),
+      { title: '백업 파일 복구', okLabel: '복구' }
+    );
+  }
+
+  /** 복구 건수를 한 줄로 — 파일 확인창과 복구 결과가 같은 말을 쓰게 한다 */
+  backupCountsText(counts) {
+    const c = counts || {};
+    const parts = [];
+    if (c.leaves !== undefined) parts.push(`휴가 ${c.leaves}건`);
+    if (c.earnedLeaves !== undefined) parts.push(`포상·위로 ${c.earnedLeaves}건`);
+    if (c.dailyPlans !== undefined) parts.push(`일정 메모 ${c.dailyPlans}일분`);
+    if (c.outings !== undefined) parts.push(`외출/면회 ${c.outings}건`);
+    if (c.meetSlots !== undefined && IS_PERSONAL) parts.push(`점심·저녁 약속 ${c.meetSlots}일분`);
+    if (c.meetPlaces !== undefined && IS_PERSONAL) parts.push(`만날 곳 ${c.meetPlaces}개`);
+    return parts.length ? parts.join(' · ') : '저장된 항목';
+  }
+
+  /** 실제 복구 — 검사는 이미 마쳤고, 저장 뒤 결과를 다음 실행에 한 번 보여 준다 */
+  applyBackupImport(text) {
+    const res = importBackupJson(text);
+    if (!res.ok) {
+      this.native.hapticWarning();
+      this.showAlert('복구하지 못했어요: ' + res.error, '복구 실패');
+      return false;
+    }
+    let msg = `복구 완료\n${this.backupCountsText(res.counts)}을 복원했어요`;
+    const dropped = [];
+    if (res.skipped && res.skipped.leaves) dropped.push(`휴가 ${res.skipped.leaves}건`);
+    if (res.skipped && res.skipped.earnedLeaves) dropped.push(`포상·위로 ${res.skipped.earnedLeaves}건`);
+    if (dropped.length) {
+      msg += `\n\n형식이 맞지 않아 제외한 항목: ${dropped.join(' · ')}\n(날짜·종류·일수 중 하나가 비었거나 잘못된 항목이에요)`;
+    }
+    if (res.warnings && res.warnings.length) {
+      msg += `\n\n${res.warnings.join('\n')}\n겹친 기간은 사용 일수가 두 번 잡힐 수 있으니 ‘등록된 휴가’에서 확인해 주세요.`;
+    }
+    const hasIssue = dropped.length > 0 || (res.warnings && res.warnings.length > 0);
+    setPendingNotice('백업 복구 결과', msg, hasIssue ? 'alert' : 'toast');
+
+    this.native.hapticSuccess();
+    this.native.showToast('복구했어요', 'success');
+    this.closeBackupModal();
+    window.location.reload();
+    return true;
   }
 
   execImportText() {
@@ -19915,41 +20184,7 @@ class VacationApp {
       this.showAlert('복구할 백업 내용을 붙여넣어 주세요.', '내용 없음');
       return;
     }
-    const res = importBackupJson(text);
-    if (res.ok) {
-      // 복구 결과를 정리해 둔다. 새로고침으로 화면이 사라지므로 다음 실행에서 한 번 안내한다.
-      const parts = [];
-      const c = res.counts || {};
-      if (c.leaves !== undefined) parts.push(`휴가 ${c.leaves}건`);
-      if (c.earnedLeaves !== undefined) parts.push(`포상·위로 ${c.earnedLeaves}건`);
-      if (c.dailyPlans !== undefined) parts.push(`일정 메모 ${c.dailyPlans}일분`);
-      if (c.outings !== undefined) parts.push(`외출/면회 ${c.outings}건`);
-      if (c.meetSlots !== undefined && IS_PERSONAL) parts.push(`점심·저녁 약속 ${c.meetSlots}일분`);
-      if (c.meetPlaces !== undefined && IS_PERSONAL) parts.push(`만날 곳 ${c.meetPlaces}개`);
-      const dropped = [];
-      if (res.skipped && res.skipped.leaves) dropped.push(`휴가 ${res.skipped.leaves}건`);
-      if (res.skipped && res.skipped.earnedLeaves) dropped.push(`포상·위로 ${res.skipped.earnedLeaves}건`);
-
-      let msg = `복구 완료\n${parts.length ? parts.join(' · ') : '저장된 항목'}을 복원했어요`;
-      if (dropped.length) {
-        msg += `\n\n형식이 맞지 않아 제외한 항목: ${dropped.join(' · ')}\n(날짜·종류·일수 중 하나가 비었거나 잘못된 항목이에요)`;
-      }
-      if (res.warnings && res.warnings.length) {
-        msg += `\n\n${res.warnings.join('\n')}\n겹친 기간은 사용 일수가 두 번 잡힐 수 있으니 ‘등록된 휴가’에서 확인해 주세요.`;
-      }
-      // 문제 없이 복구됐으면 방해되지 않는 토스트로, 제외·겹침이 있으면 확인이 필요한 안내창으로 보여준다
-      const hasIssue = dropped.length > 0 || (res.warnings && res.warnings.length > 0);
-      setPendingNotice('백업 복구 결과', msg, hasIssue ? 'alert' : 'toast');
-
-      this.native.hapticSuccess();
-      this.native.showToast('복구했어요', 'success');
-
-      this.closeBackupModal();
-      window.location.reload();
-    } else {
-      this.native.hapticWarning();
-      this.showAlert('복구하지 못했어요: ' + res.error, '복구 실패');
-    }
+    this.applyBackupImport(text);
   }
 }
 
