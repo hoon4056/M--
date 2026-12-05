@@ -4292,7 +4292,7 @@ body {
       <!-- 불러오기 -->
       <div id="backupImportPane" hidden>
         <button type="button" class="btn-add" style="width:100%;" onclick="window.vacationApp.pickBackupFile()">백업 파일 불러오기</button>
-        <input type="file" id="backupFileInput" accept=".json,application/json,text/plain" style="display:none"
+        <input type="file" id="backupFileInput" accept=".json,application/json,application/octet-stream,text/plain" style="display:none"
                onchange="window.vacationApp.onBackupFilePicked(this)">
         <div class="setting-desc">.json 파일을 고르면 내용을 먼저 보여 주고, 확인을 누를 때 복구해요.</div>
         <div class="backup-legacy" id="backupLegacy">
