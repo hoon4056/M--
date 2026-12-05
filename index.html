@@ -2261,6 +2261,8 @@ body {
 .pay-savings-stepper b { min-width: 92px; text-align: center; font-size: var(--fs-title); font-weight: var(--fw-semibold); color: var(--ink); }
 .pay-step-btn { width: 36px; height: 36px; border: none; border-radius: var(--r-circle); background: var(--sunken); color: var(--ink-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pay-step-btn:active { background: var(--line); }
+.pay-step-btn:disabled { opacity: .38; cursor: default; }
+.pay-step-btn:disabled:active { background: var(--sunken); }
 .pay-step-btn .ico { width: 18px; height: 18px; }
 .pay-savings-pick { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 8px 0 12px; border: none; border-radius: var(--r-sm); background: var(--sunken); color: var(--ink); font-size: var(--fs-label); font-weight: var(--fw-semibold); cursor: pointer; }
 .pay-savings-pick .ico { width: 16px; height: 16px; color: var(--muted); }
@@ -14158,6 +14160,10 @@ const PayScreen = {
 
     const startLabel = this.monthLabel(plan.startMonth);
     const endLabel = this.monthLabel(plan.endMonth);
+    // 54차 — 한도(5만~55만)에 닿으면 − / + 를 흐리게 잠근다.
+    //   값이 안 바뀌는 버튼을 '고장'으로 보지 않게, 누를 수 없음을 미리 보여 준다.
+    const atMin = plan.monthly <= PAY_SAVINGS_MIN;
+    const atMax = plan.monthly >= PAY_SAVINGS_MAX;
     // 합산 — 본봉 총액 + 정부 매칭지원금 = 전역까지 실질 총 수령.
     // 적금 원금은 본봉에서 나간 돈이므로 여기에 더하지 않는다(중복 계산 방지).
     const combined = s.total + plan.matching;
@@ -14175,9 +14181,9 @@ const PayScreen = {
       <div class="pay-savings-field">
         <span class="pay-savings-label">월 납입액</span>
         <div class="pay-savings-stepper">
-          <button type="button" class="pay-step-btn" aria-label="5만 원 줄이기" onclick="window.vacationApp.stepSavingsMonthly(-1)"><span data-icon="minus"></span></button>
+          <button type="button" class="pay-step-btn" aria-label="5만 원 줄이기"${atMin ? ' disabled aria-disabled="true"' : ''} onclick="window.vacationApp.stepSavingsMonthly(-1)"><span data-icon="minus"></span></button>
           <b id="paySavingsMonthly">${formatWon(plan.monthly)}원</b>
-          <button type="button" class="pay-step-btn" aria-label="5만 원 늘리기" onclick="window.vacationApp.stepSavingsMonthly(1)"><span data-icon="plus"></span></button>
+          <button type="button" class="pay-step-btn" aria-label="5만 원 늘리기"${atMax ? ' disabled aria-disabled="true"' : ''} onclick="window.vacationApp.stepSavingsMonthly(1)"><span data-icon="plus"></span></button>
         </div>
       </div>
       <div class="pay-savings-field">
@@ -16209,6 +16215,9 @@ class VacationApp {
     window.pickPartner = (id) => this.pickPartner(id);
 
     // 월급 탭 — 장병내일준비적금 설정
+    // 54차 — 화면 마크업은 window.vacationApp.stepSavingsMonthly(...) 를 부르는데
+    //   브릿지(window.*)에만 함수를 두고 인스턴스에는 두지 않아 'is not a function' 으로
+    //   버튼이 통째로 죽어 있었다. 브릿지와 인스턴스 메서드를 둘 다 둔다(아래 클래스 메서드).
     window.setSavingsEnabled = (on) => PayScreen.setSavingsEnabled(!!on);
     window.stepSavingsMonthly = (d) => PayScreen.stepSavingsMonthly(d);
     window.pickSavingsStart = () => PayScreen.pickSavingsStart();
@@ -16896,6 +16905,16 @@ class VacationApp {
   /** 월급 탭의 '장병내일준비적금 매칭지원금' 토글 — 화면 인라인 핸들러가 부른다 */
   setSavingsEnabled(on) {
     PayScreen.setSavingsEnabled(!!on);
+  }
+
+  /** 54차 — 월 납입액 − / + . 화면은 window.vacationApp.stepSavingsMonthly(±1) 을 부른다. */
+  stepSavingsMonthly(dir) {
+    PayScreen.stepSavingsMonthly(dir);
+  }
+
+  /** 54차 — 납입 시작월 선택 시트. 화면은 window.vacationApp.pickSavingsStart() 을 부른다. */
+  pickSavingsStart() {
+    PayScreen.pickSavingsStart();
   }
 
   /* ══════════════ 홈 파트너 생물 ══════════════
