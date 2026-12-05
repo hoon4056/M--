@@ -582,7 +582,45 @@ button.btn-sub {
 button.btn-sub:active { background: var(--card-sunk); }
 .btn-quiet-danger { color: var(--danger) !important; border-color: rgb(var(--danger-rgb) / 24%) !important; }
 
-.leave-type-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.leave-type-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+
+/* 52차 — 종류 줄 아래 '사유 · 사격우수 2일' 한 줄. 누르면 사유별 배분 시트가 올라온다 */
+.type-alloc {
+  flex: 0 0 100%; display: flex; align-items: center; gap: 6px;
+  margin-top: -2px; padding: 4px 2px 2px 2px;
+  background: transparent; border: none; cursor: pointer;
+  text-align: left; font: inherit; font-size: var(--fs-caption); font-weight: 500; color: var(--sub);
+}
+.type-alloc:active { opacity: 0.6; }
+.type-alloc-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.type-alloc-cue { flex: none; line-height: 0; color: var(--muted); }
+.type-alloc-cue .ico { width: 14px; height: 14px; }
+
+/* 사유별 배분 시트 */
+.alloc-list { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; max-height: 46vh; overflow-y: auto; }
+.alloc-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r-md); background: var(--card-sunk);
+}
+.alloc-row.is-on { box-shadow: inset 0 0 0 1px var(--line); background: var(--card); }
+.alloc-row-text { min-width: 0; flex: 1; }
+.alloc-row-title { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
+.alloc-row-sub { font-size: var(--fs-caption); color: var(--sub); margin-top: 2px; }
+.alloc-step { display: flex; align-items: center; gap: 2px; flex: none; }
+.alloc-btn {
+  width: 36px; height: 36px; padding: 0; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: var(--r-circle);
+  background: var(--card); color: var(--ink); cursor: pointer;
+}
+.alloc-btn:active { background: var(--card-sunk); }
+.alloc-btn .ico { width: 16px; height: 16px; }
+.alloc-num { min-width: 24px; text-align: center; font-size: var(--fs-body); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.alloc-foot { display: flex; gap: 8px; }
+.alloc-foot .btn-sub { flex: 0 0 auto; padding: 0 16px; }
+.alloc-foot .btn-add { flex: 1; }
+/* 휴가 상세 시트의 사유 한 줄 */
+.leave-sheet-alloc { display: block; font-size: var(--fs-caption); color: var(--sub); font-weight: 500; margin-top: 2px; }
 .leave-type-row select { flex: 2; }
 .leave-type-row input { flex: 1.2; text-align: center; }
 .btn-row-del {
@@ -2362,12 +2400,28 @@ body {
 .expiry-clear:active { background: var(--sunken); }
 .expiry-clear .ico { width: 16px; height: 16px; }
 
-/* ── 적립 내역 한 줄: 기한 배지(누르면 그 기록의 기한을 고친다) ── */
-.accrual-item { align-items: center; }
-.accrual-item-text { min-width: 0; flex: 1; }
+/* ── 적립 내역 한 줄: 위에 사유, 아래에 사유 날짜·남은 일수 + 기한 배지·삭제 ── */
+.accrual-item { flex-direction: column; align-items: stretch; gap: 2px; }
 .accrual-item-title { font-weight: var(--fw-semibold); font-size: var(--fs-body); color: var(--ink); }
 .accrual-item-title span { font-weight: 500; color: var(--ink-2); }
-.accrual-item-sub { font-size: var(--fs-caption); color: var(--sub); margin-top: 2px; }
+.accrual-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.accrual-item-sub { font-size: var(--fs-caption); color: var(--sub); min-width: 0; flex: 1; }
+.accrual-item-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.accrual-item-actions .btn-del { min-width: 40px; min-height: 34px; padding: 0 10px; font-size: var(--fs-caption); }
+/* 52차 — 사용 완료(잔여 0) 건은 흐리고 배지 하나. 자동 적립(크루제)은 지우지 않고 '자동' 표시만 */
+.accrual-item.is-done { opacity: 0.58; }
+.accrual-item.is-done .accrual-item-title { color: var(--sub); }
+.accrual-done {
+  display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px;
+  font-size: var(--fs-caption); font-weight: 600; color: var(--sub);
+  background: var(--sunken); border-radius: var(--r-sm); font-weight: 600;
+}
+.accrual-auto {
+  display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px;
+  font-size: var(--fs-caption); font-weight: 600; color: var(--accent);
+  background: var(--accent-soft); border-radius: var(--r-sm);
+}
+.modal-summary-sub { font-size: var(--fs-caption); color: var(--sub); }
 .expiry-badge {
   flex: none; min-height: 32px; padding: 0 10px;
   border: none; border-radius: var(--r-pill);
@@ -3583,7 +3637,7 @@ body {
             <div id="statsContainer" class="stats-container">
               <!-- app.js에서 동적 렌더링 -->
             </div>
-            <button class="btn-sub leave-accrual-btn" type="button" onclick="window.vacationApp.openAccrualSheet()"><span data-icon="plus" data-icon-class="ico ico-inline"></span>포상·위로 일수 추가</button>
+            <button class="btn-sub leave-accrual-btn" type="button" onclick="window.vacationApp.openAccrualSheet()"><span data-icon="plus" data-icon-class="ico ico-inline"></span>받은 휴가 추가</button>
           </section>
 
           <!-- 예정 / 다녀옴 — 44차: 목록 위 '1건' 카운트를 걷었다(지금 고른 묶음이 이미 화면이다) -->
@@ -3844,7 +3898,7 @@ body {
             <label class="setting-label" for="crewToggle">크루제 교대근무</label>
             <input type="checkbox" id="crewToggle" class="ios-toggle">
           </div>
-          <div class="setting-desc">6주마다 위로휴가 1일이 더 붙어요</div>
+          <div class="setting-desc">6주마다 교대위로휴가 1일이 붙어요</div>
         </div>
         <div id="crewDateDiv" class="field-row" style="margin-top:12px; display:none;">
           <span class="field-label" id="settingsCrewLabel">크루 근무 시작일</span>
@@ -3951,7 +4005,7 @@ body {
               <span class="form-label" id="leaveKindLabel">종류·일수</span>              <div id="leaveTypeContainer" role="group" aria-labelledby="leaveKindLabel">
                 <div class="leave-type-row">
                   <button type="button" class="type-btn" data-selectfield="leaveKind" data-title="휴가 종류"
-                    data-options="[{&quot;value&quot;:&quot;연가&quot;,&quot;label&quot;:&quot;연가&quot;},{&quot;value&quot;:&quot;성과제&quot;,&quot;label&quot;:&quot;성과외박&quot;},{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;기타&quot;,&quot;label&quot;:&quot;기타&quot;}]"
+                    data-options="[{&quot;value&quot;:&quot;연가&quot;,&quot;label&quot;:&quot;연가&quot;},{&quot;value&quot;:&quot;성과제&quot;,&quot;label&quot;:&quot;성과외박&quot;},{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;교대위로&quot;,&quot;label&quot;:&quot;교대위로휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;기타&quot;,&quot;label&quot;:&quot;기타&quot;}]"
                     aria-haspopup="listbox" aria-label="휴가 종류">
                     <span class="sel-label">연가</span><span data-icon="chevron-right" data-icon-class="ico"></span>
                   </button>
@@ -3983,12 +4037,29 @@ body {
     </div>
   </div>
 
+  <!-- 52차 — 사유별 배분 시트. 휴가 등록 시트 위로 올라와 '어느 사유에서 며칠'을 고친다 -->
+  <div id="allocSheetBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h4 id="allocSheetTitle">사유별 배분</h4>
+        <button class="btn-close" type="button" onclick="window.vacationApp.closeAllocSheet()" aria-label="닫기"><span data-icon="close"></span></button>
+      </div>
+      <p id="allocSheetSummary" class="modal-summary"></p>
+      <div id="allocSheetList" class="alloc-list"></div>
+      <div class="alloc-foot">
+        <button type="button" class="btn-sub" onclick="window.vacationApp.autoAllocNow()">자동 배정</button>
+        <button type="button" class="btn-add" onclick="window.vacationApp.closeAllocSheet()">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 포상·위로 적립 시트 -->
   <div id="accrualSheetBackdrop" class="modal-backdrop" aria-hidden="true">
     <div class="modal-box">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <h4>포상·위로 추가</h4>
+        <h4>받은 휴가 추가</h4>
         <button class="btn-close" type="button" onclick="window.vacationApp.closeAccrualSheet()" aria-label="닫기"><span data-icon="close"></span></button>
       </div>
       <section id="accrualCard" class="collapsible-card sheet-form">
@@ -3997,7 +4068,7 @@ body {
             <div>
               <span class="form-label" id="accrualKindLabel">종류</span>
               <button type="button" class="type-btn" data-selectfield="accrualKind" data-title="적립 종류"
-                data-options="[{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;}]"
+                data-options="[{&quot;value&quot;:&quot;포상&quot;,&quot;label&quot;:&quot;포상휴가&quot;},{&quot;value&quot;:&quot;위로&quot;,&quot;label&quot;:&quot;위로휴가&quot;},{&quot;value&quot;:&quot;교대위로&quot;,&quot;label&quot;:&quot;교대위로휴가&quot;},{&quot;value&quot;:&quot;보상&quot;,&quot;label&quot;:&quot;보상휴가&quot;},{&quot;value&quot;:&quot;청원&quot;,&quot;label&quot;:&quot;청원휴가&quot;}]"
                 aria-haspopup="listbox" aria-label="적립 종류">
                 <span class="sel-label">포상휴가</span><span data-icon="chevron-right" data-icon-class="ico"></span>
               </button>
@@ -4421,6 +4492,8 @@ const LEAVE_TYPES = {
   accrual: { id: '성과제', name: '성과외박', color: '#34d399' },
   reward: { id: '포상', name: '포상휴가', color: '#fbbf24' },
   consolation: { id: '위로', name: '위로휴가', color: '#a78bfa' },
+  // 52차 — 크루제(교대근무) 교대위로휴가. 위로휴가와 별개 종류로 세워 사유별로 관리한다
+  shift: { id: '교대위로', name: '교대위로휴가', color: '#38bdf8' },
   compensation: { id: '보상', name: '보상휴가', color: '#f472b6' },
   petition: { id: '청원', name: '청원휴가', color: '#f87171' },
   etc: { id: '기타', name: '기타/공가', color: '#9ca3af' }
@@ -4870,6 +4943,188 @@ function calculateCrewAccrual(nowInput, crewStartInput, dischargeDateInput = nul
   };
 }
 
+/* ══════════════ 사유별(부여 건별) 사용 장부 (52차) ══════════════
+
+   포상·위로·교대위로·보상·청원은 '받은 사유'가 여러 건일 수 있고, 쓴 날이 어느 건에서 나갔는지
+   남겨야 건마다 총·사용·잔여가 맞는다. 사용 기록(leaves[].types[])에는 `alloc: [{ id, days }]`
+   로 적는다(부여 건 id → 그 건에서 쓴 일수).
+
+   · alloc 이 없는 옛 기록은 읽을 때마다 같은 규칙(기한 급한 순 → 받은 날 순)으로 배정해 보여 준다.
+     저장된 값을 고치지는 않는다 — 화면과 계산만 일관되면 된다.
+   · 크루제 교대위로휴가는 저장하지 않고 매번 계산한다(6주마다 1일, 부여일 = 근무 시작일 + 42일×n).
+     id 는 부여일로 만든 음수라 앱을 다시 열어도 같은 건을 가리킨다.
+*/
+const GRANT_KINDS = ['포상', '위로', '교대위로', '보상', '청원'];
+
+/** 교대위로 자동 적립 한 건의 id — 날짜(YYYYMMDD)의 음수. 저장 데이터의 양수 id 와 겹치지 않는다 */
+function crewGrantId(iso) {
+  const n = Number(String(iso || '').replace(/-/g, ''));
+  return Number.isFinite(n) && n > 0 ? -n : 0;
+}
+
+/**
+ * 크루제 교대위로 자동 적립을 '부여 건' 목록으로 — 지금까지 실제로 쌓인 만큼만.
+ * (전역까지 쌓일 미래분은 넣지 않는다 — 아직 받지 않은 휴가다.)
+ */
+function crewGrantList(crewStartInput, dischargeDateInput = null, nowInput = null) {
+  const start = parseDate(crewStartInput);
+  if (!start) return [];
+  const now = nowInput || nowKst();
+  const crew = calculateCrewAccrual(now, crewStartInput, dischargeDateInput);
+  if (!crew) return [];
+  const out = [];
+  for (let i = 1; i <= crew.accrued; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + crew.intervalDays * i);
+    const iso = formatDate(d);
+    out.push({ id: crewGrantId(iso), kind: '교대위로', reason: '크루제 적립', days: 1, date: iso, auto: true });
+  }
+  return out;
+}
+
+/** 부여 건의 기본 순서 — ① 기한이 살아 있는 건(급한 순) ② 기한 없는 건(받은 날 순) ③ 기한 지난 건 */
+function sortGrants(list, todayStr) {
+  const key = (g) => {
+    const bucket = g.expiresOn ? (g.expiresOn < todayStr ? 2 : 0) : 1;
+    return [bucket, g.expiresOn || g.date || '9999-12-31', g.date || '9999-12-31'];
+  };
+  return (list || []).slice().sort((a, b) => {
+    const ka = key(a);
+    const kb = key(b);
+    for (let i = 0; i < ka.length; i++) {
+      if (ka[i] < kb[i]) return -1;
+      if (ka[i] > kb[i]) return 1;
+    }
+    return 0;
+  });
+}
+
+/** 남은 양 안에서 기한 급한 순으로 want일을 채우는 기본 배정 */
+function allocateGrants(pool, want) {
+  let need = Math.max(0, Math.round(Number(want) || 0));
+  const out = [];
+  (pool || []).forEach((g) => {
+    if (need <= 0) return;
+    const room = Math.max(0, (Number(g.days) || 0) - (Number(g.used) || 0));
+    if (room <= 0) return;
+    const give = Math.min(need, room);
+    out.push({ id: g.id, days: give });
+    need -= give;
+  });
+  return out;
+}
+
+/**
+ * 사유별 사용 장부 — 부여 건마다 총·사용·잔여와, 휴가 기록마다 실제로 어느 건에서 나갔는지.
+ *
+ * options
+ *   isCrewMode · crewStartDate · dischargeDate — 교대위로 자동 적립을 장부에 넣는다
+ *   excludeLeaveId — 수정 중인 기록은 빼고 센다(그 기록이 쓰던 일수를 다시 쓸 수 있게)
+ *   now            — 오늘(검사에서 날짜를 고정할 때)
+ *
+ * 반환 { grants, byKind, allocByLeave, unassigned }
+ *   grants       — 모든 부여 건(교대위로 자동 포함) + used·left
+ *   byKind       — 종류별 부여 건(급한 순)
+ *   allocByLeave — { leaveId: [ [ {id, days} ], ... ] } (types 배열과 같은 순서)
+ *   unassigned   — 부여 건이 모자라 어느 건에도 붙지 못한 사용 일수
+ */
+function buildGrantLedger(earnedLeaves, leaves, options = {}) {
+  const {
+    isCrewMode = false,
+    crewStartDate = '',
+    dischargeDate = '',
+    excludeLeaveId = null,
+    now = null
+  } = options;
+  const todayStr = formatDate(now || nowKst());
+
+  const grants = [];
+  (earnedLeaves || []).forEach((e) => {
+    if (!e || e.kind == null || !GRANT_KINDS.includes(e.kind)) return;
+    const days = Math.round(Number(e.days) || 0);
+    if (days <= 0) return;
+    grants.push({
+      id: Number(e.id),
+      kind: e.kind,
+      reason: typeof e.reason === 'string' ? e.reason : '',
+      days,
+      date: e.date || '',
+      ...(e.expiresOn ? { expiresOn: e.expiresOn } : {}),
+      auto: false
+    });
+  });
+  if (isCrewMode) crewGrantList(crewStartDate, dischargeDate, now || nowKst()).forEach((g) => grants.push(g));
+
+  grants.forEach((g) => { g.used = 0; });
+  const byId = new Map();
+  grants.forEach((g) => { if (!byId.has(g.id)) byId.set(g.id, g); });
+
+  const byKind = {};
+  GRANT_KINDS.forEach((k) => { byKind[k] = sortGrants(grants.filter((g) => g.kind === k), todayStr); });
+
+  const skipId = excludeLeaveId == null ? null : String(excludeLeaveId);
+  const ordered = (leaves || [])
+    .filter((lv) => lv && lv.start && lv.end && (skipId === null || String(lv.id) !== skipId))
+    .slice()
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)) || String(a.id).localeCompare(String(b.id)));
+
+  const allocByLeave = {};
+  let unassigned = 0;
+
+  ordered.forEach((lv) => {
+    const types = Array.isArray(lv.types) && lv.types.length
+      ? lv.types
+      : (lv.kind && Number(lv.days) > 0 ? [{ kind: lv.kind, days: Number(lv.days) }] : []);
+    const perType = [];
+    types.forEach((t) => {
+      const kind = t && t.kind;
+      if (!kind || !GRANT_KINDS.includes(kind)) { perType.push(null); return; }
+      const pool = byKind[kind] || [];
+      let need = Math.round(Number(t.days) || 0);
+      if (need <= 0) { perType.push([]); return; }
+
+      const picked = [];
+      const addPicked = (id, days) => {
+        const hit = picked.find((p) => p.id === id);
+        if (hit) hit.days += days; else picked.push({ id, days });
+      };
+
+      // 1) 기록에 적힌 배정을 먼저 존중한다 — 지워진 건·남은 양을 넘는 값은 받지 않는다
+      const stated = Array.isArray(t.alloc) ? t.alloc : [];
+      stated.forEach((a) => {
+        if (need <= 0) return;
+        const g = byId.get(Number(a && a.id));
+        if (!g || g.kind !== kind) return;
+        const room = Math.max(0, g.days - g.used);
+        const want = Math.round(Number(a.days) || 0);
+        const give = Math.min(need, want, room);
+        if (give <= 0) return;
+        addPicked(g.id, give);
+        g.used += give;
+        need -= give;
+      });
+
+      // 2) 모자란 만큼은 기한 급한 순으로 자동 배정
+      pool.forEach((g) => {
+        if (need <= 0) return;
+        const room = Math.max(0, g.days - g.used);
+        if (room <= 0) return;
+        const give = Math.min(need, room);
+        addPicked(g.id, give);
+        g.used += give;
+        need -= give;
+      });
+
+      if (need > 0) unassigned += need;
+      perType.push(picked);
+    });
+    allocByLeave[String(lv.id)] = perType;
+  });
+
+  grants.forEach((g) => { g.left = Math.max(0, g.days - g.used); });
+  return { grants, byKind, allocByLeave, unassigned, today: todayStr };
+}
+
 /**
  * 휴가 사용/예정 및 잔여일수 통계 종합 합산
  */
@@ -4899,6 +5154,7 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     '성과제': maxAccrual,
     '포상': 0,
     '위로': 0,
+    '교대위로': 0,
     '보상': 0,
     '청원': 0,
     '기타': 0
@@ -4914,13 +5170,14 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     }
   });
 
-  // 크루제 위로휴가 자동 적립 — 지금까지 실제로 쌓인 만큼만 위로휴가 총합에 넣는다.
+  // 크루제 교대위로 자동 적립 — 지금까지 실제로 쌓인 만큼만 교대위로휴가 총합에 넣는다.
+  // 52차: 위로휴가에 섞지 않고 자기 자리(교대위로휴가 줄)를 갖는다 — 사유별로 관리해야 하기 때문.
   // (전역까지 쌓일 14일을 미리 주면 아직 받지도 않은 휴가가 잔여에 잡힌다.)
   let crew = null;
   if (isCrewMode) {
     crew = calculateCrewAccrual(nowKst(), crewStartDate || gradDate, dischargeDate);
     if (crew && crew.accrued > 0) {
-      earnedByType['위로'] += crew.accrued;
+      earnedByType['교대위로'] += crew.accrued;
     }
   }
 
@@ -10282,7 +10539,17 @@ function sanitizeLeaves(raw) {
     if (Array.isArray(lv.types)) {
       types = lv.types
         .filter(t => t && typeof t.kind === 'string' && Number(t.days) > 0)
-        .map(t => ({ kind: t.kind, days: Math.round(Number(t.days)) }));
+        .map(t => {
+          const item = { kind: t.kind, days: Math.round(Number(t.days)) };
+          // 52차 — 사유별 배분(어느 부여 건에서 며칠). 없는 옛 기록은 키를 만들지 않는다.
+          if (Array.isArray(t.alloc)) {
+            const alloc = t.alloc
+              .filter(a => a && Number.isFinite(Number(a.id)) && Number(a.days) > 0)
+              .map(a => ({ id: Number(a.id), days: Math.round(Number(a.days)) }));
+            if (alloc.length) item.alloc = alloc;
+          }
+          return item;
+        });
     } else if (typeof lv.kind === 'string' && Number(lv.days) > 0) {
       types = [{ kind: lv.kind, days: Math.round(Number(lv.days)) }];
     }
@@ -11827,6 +12094,7 @@ const LEAVE_TITLES = {
   '연가': '정기연가',
   '성과제': '성과외박',
   '위로': '위로휴가',
+  '교대위로': '교대위로휴가',
   '포상': '포상휴가',
   '보상': '보상휴가',
   '청원': '청원휴가'
@@ -12788,6 +13056,7 @@ const LEAVE_KIND_OPTIONS = [
   { value: '성과제', label: '성과외박' },
   { value: '포상', label: '포상휴가' },
   { value: '위로', label: '위로휴가' },
+  { value: '교대위로', label: '교대위로휴가' },
   { value: '청원', label: '청원휴가' },
   { value: '보상', label: '보상휴가' },
   { value: '기타', label: '기타' }
@@ -12796,6 +13065,7 @@ const LEAVE_KIND_OPTIONS = [
 const ACCRUAL_KIND_OPTIONS = [
   { value: '포상', label: '포상휴가' },
   { value: '위로', label: '위로휴가' },
+  { value: '교대위로', label: '교대위로휴가' },
   { value: '보상', label: '보상휴가' },
   { value: '청원', label: '청원휴가' }
 ];
@@ -14191,7 +14461,7 @@ class OnboardingWizard {
             <label class="setting-label" for="onboardingCrewToggle">크루제 교대근무</label>
             <input type="checkbox" id="onboardingCrewToggle" class="ios-toggle" ${this.data.isCrewMode ? 'checked' : ''} />
           </div>
-          <div class="setting-desc">6주마다 위로휴가 1일이 더 붙어요</div>
+          <div class="setting-desc">6주마다 교대위로휴가 1일이 붙어요</div>
           <div id="onboardingCrewDateDiv" class="field-row" style="margin-top:12px; display:${this.data.isCrewMode ? 'flex' : 'none'};">
             <span class="field-label" id="obCrewLabel">크루 근무 시작일</span>
             <button type="button" class="field-btn" data-datefield="onboardingCrewDateInput" aria-haspopup="dialog" aria-labelledby="obCrewLabel">
@@ -15908,6 +16178,9 @@ class VacationApp {
     window.calToday = () => this.calToday();
     window.toggleCalExpand = () => this.toggleCalExpand();
     window.openAccrualSheet = () => this.openAccrualSheet();
+    // 52차 — 사유별 배분 시트 (포상·위로·교대위로 …)
+    window.closeAllocSheet = () => this.closeAllocSheet();
+    window.autoAllocNow = () => this.autoAllocNow();
     // 46차 — 포상·위로 사용기한
     window.setExpirySixMonths = () => this.setExpirySixMonths();
     window.clearExpiry = () => this.clearExpiry();
@@ -16910,28 +17183,40 @@ class VacationApp {
       });
     }
 
-    // 3. 위로휴가 — 크루제(교대) 근무면 0일이어도 줄을 남긴다. 자동 적립이 어디서 오는지 보여야 한다.
+    // 3. 위로휴가 — 사유가 여러 건일 수 있으므로 받은·쓴 것이 있을 때만 줄을 만든다
     const md = (iso) => {
       const [y, m, d] = String(iso).split('-');
       return Number(y) === nowKst().getFullYear() ? `${m}.${d}` : `${y}.${m}.${d}`;
     };
-    const crew = stats.crew;
     const wEarned = stats.earnedByType['위로'] || 0;
     const wUsed = (stats.usedByType['위로'] || 0) + (stats.schedByType['위로'] || 0);
-    if (crew || wEarned > 0 || wUsed > 0) {
-      const nextNote = crew && crew.nextDate
-        ? `다음 적립 ${md(crew.nextDate)} (D-${crew.nextDday})`
-        : '';
+    if (wEarned > 0 || wUsed > 0) {
       const wNear = this.nearestExpiry('위로');
       c.innerHTML += row({
-        title: '위로휴가', badge: crew ? `크루제 +${crew.accrued}` : '',
+        title: '위로휴가',
         used: wUsed, usedOnly: stats.usedByType['위로'] || 0, sched: stats.schedByType['위로'] || 0,
-        total: wEarned, left: Math.max(0, wEarned - wUsed), note: nextNote, kind: '위로',
+        total: wEarned, left: Math.max(0, wEarned - wUsed), note: '', kind: '위로',
         expiry: wNear && wNear.dday <= 30 ? wNear : null
       });
     }
 
-    // 4. 포상 / 청원 / 보상 (위로는 위에서 크루제와 함께 그렸다)
+    // 4. 교대위로휴가 — 크루제(교대) 근무면 0일이어도 줄을 남긴다. 자동 적립이 어디서 오는지 보여야 한다.
+    //    52차: 위로휴가에 섞지 않고 다른 휴가와 같은 줄로 세운다(사유별로 관리해야 한다).
+    const crew = stats.crew;
+    const sEarned = stats.earnedByType['교대위로'] || 0;
+    const sUsed = (stats.usedByType['교대위로'] || 0) + (stats.schedByType['교대위로'] || 0);
+    if ((this.profile && this.profile.isCrewMode) || sEarned > 0 || sUsed > 0) {
+      const nextNote = crew && crew.nextDate
+        ? `다음 적립 ${md(crew.nextDate)} (D-${crew.nextDday})`
+        : '';
+      c.innerHTML += row({
+        title: '교대위로휴가',
+        used: sUsed, usedOnly: stats.usedByType['교대위로'] || 0, sched: stats.schedByType['교대위로'] || 0,
+        total: sEarned, left: Math.max(0, sEarned - sUsed), note: nextNote, kind: '교대위로'
+      });
+    }
+
+    // 5. 포상 / 청원 / 보상
     ['포상', '청원', '보상'].forEach(k => {
       const earned = stats.earnedByType[k] || 0;
       const used = (stats.usedByType[k] || 0) + (stats.schedByType[k] || 0);
@@ -17237,6 +17522,315 @@ class VacationApp {
     chip.style.display = '';
   }
 
+  /* ══════════════ 사유별 사용 장부·배분 (52차) ══════════════
+     포상·위로·교대위로 같은 휴가는 '받은 사유'가 여러 건이다. 쓴 날이 어느 건에서 나갔는지
+     기록에 남기고(types[].alloc), 등록할 때 기본은 기한 급한 순으로 알아서 배정한다.
+     화면에서는 줄 아래 한 줄('사유 · 사격우수 2일')로만 말하고, 고치는 일은 그 줄을 눌러 연 시트가 맡는다. */
+
+  /** 지금 자료의 사유별 장부 — excludeId 휴가는 빼고 센다(수정 중인 기록) */
+  grantLedger(excludeId = null) {
+    const timeline = this.profile ? getAppTimeline(this.profile) : null;
+    return buildGrantLedger(this.earnedLeaves, this.leaves, {
+      isCrewMode: !!(this.profile && this.profile.isCrewMode),
+      crewStartDate: (this.profile && this.profile.crewStartDate) || '',
+      dischargeDate: timeline ? formatDate(timeline.dischargeDate) : '',
+      excludeLeaveId: excludeId,
+      now: nowKst()
+    });
+  }
+
+  /** 그 부여 건에서 지금까지 쓴 일수 */
+  grantUsedDays(id) {
+    const hit = this.grantLedger().grants.find(g => g.id === Number(id));
+    return hit ? hit.used : 0;
+  }
+
+  /** 휴가 한 건의 종류별 배분 — 사유 이름으로 읽히게. 저장된 배정이 없으면 자동 배정 결과를 쓴다 */
+  leaveAllocText(lv, typeIndex) {
+    if (!lv || !lv.types) return '';
+    const ledger = this.grantLedger();
+    const eff = ((ledger.allocByLeave[String(lv.id)] || [])[typeIndex]) || [];
+    const byId = new Map(ledger.grants.map(g => [g.id, g]));
+    const md = (iso) => String(iso || '').slice(5).replace('-', '.');
+    // 자동 적립은 이름이 같고 여러 건이라 날짜로 묶어 한 번만 쓴다 — '크루제 적립 3일 (08.19 · 09.30 · 11.11)'
+    const auto = eff.filter((a) => (byId.get(a.id) || {}).auto);
+    const manual = eff.filter((a) => !(byId.get(a.id) || {}).auto);
+    const parts = [];
+    if (auto.length) {
+      const days = auto.reduce((n, a) => n + a.days, 0);
+      const dates = auto.map((a) => md((byId.get(a.id) || {}).date)).filter(Boolean);
+      parts.push(`크루제 적립 ${days}일 (${dates.join(' · ')})`);
+    }
+    manual.forEach((a) => {
+      const g = byId.get(a.id);
+      parts.push(`${escapeHtml(g ? (g.reason || '사유 없음') : '지난 사유')} ${a.days}일`);
+    });
+    return parts.join(' · ');
+  }
+
+  /** 폼에 적힌 종류별 일수 합계 */
+  formKindTotals() {
+    const container = document.getElementById('leaveTypeContainer');
+    const rows = container ? [...container.querySelectorAll('.leave-type-row')] : [];
+    const totals = {};
+    rows.forEach((r) => {
+      const sel = r.querySelector('.type-sel');
+      const inp = r.querySelector('.type-days');
+      const kind = sel ? sel.value : '';
+      const days = (inp && Number(inp.value)) || 0;
+      if (!kind || days <= 0) return;
+      totals[kind] = (totals[kind] || 0) + days;
+    });
+    return totals;
+  }
+
+  /** 사유가 있는 종류의 배분을 지금 폼의 일수에 맞춘다 — 사용자가 고친 적 있으면 그 배분을 지킨다 */
+  syncFormAllocs() {
+    if (!this._formAllocs) this._formAllocs = {};
+    if (!this._formAllocTouched) this._formAllocTouched = {};
+    const totals = this.formKindTotals();
+    Object.keys(this._formAllocs).forEach((k) => { if (!totals[k]) delete this._formAllocs[k]; });
+
+    const need = Object.keys(totals).filter(k => GRANT_KINDS.includes(k));
+    if (need.length) {
+      const ledger = this.grantLedger(this.editingLeaveId);
+      need.forEach((k) => {
+        const pool = (ledger.byKind[k] || []).filter(g => g.days - g.used > 0);
+        this._formAllocs[k] = this._formAllocTouched[k]
+          ? this.clampFormAlloc(this._formAllocs[k] || [], pool, totals[k])
+          : allocateGrants(pool, totals[k]);
+      });
+    }
+    this.renderTypeAllocLines();
+  }
+
+  /** 고친 배분을 지금 남은 양·일수 안으로 다듬는다(사유가 지워졌거나 기간을 줄인 경우) */
+  clampFormAlloc(alloc, pool, want) {
+    const room = new Map((pool || []).map(g => [g.id, Math.max(0, g.days - g.used)]));
+    let need = Math.max(0, Number(want) || 0);
+    const out = [];
+    (alloc || []).forEach((a) => {
+      if (need <= 0) return;
+      const id = Number(a && a.id);
+      if (!room.has(id)) return;
+      const give = Math.min(need, Math.max(0, Number(a.days) || 0), room.get(id));
+      if (give <= 0) return;
+      out.push({ id, days: give });
+      room.set(id, room.get(id) - give);
+      need -= give;
+    });
+    if (need > 0) {
+      (pool || []).forEach((g) => {
+        if (need <= 0) return;
+        const left = room.get(g.id) || 0;
+        if (left <= 0) return;
+        const give = Math.min(need, left);
+        out.push({ id: g.id, days: give });
+        room.set(g.id, left - give);
+        need -= give;
+      });
+    }
+    const merged = [];
+    out.forEach((a) => {
+      const hit = merged.find(m => m.id === a.id);
+      if (hit) hit.days += a.days; else merged.push(a);
+    });
+    return merged;
+  }
+
+  /** 종류 줄 아래 '사유 · …' 한 줄 — 사유가 있는 종류에만, 같은 종류가 여러 줄이면 첫 줄에만 */
+  renderTypeAllocLines() {
+    const container = document.getElementById('leaveTypeContainer');
+    if (!container) return;
+    const ledger = this.grantLedger(this.editingLeaveId);
+    const byId = new Map(ledger.grants.map(g => [g.id, g]));
+    const seen = new Set();
+
+    [...container.querySelectorAll('.leave-type-row')].forEach((r) => {
+      const kind = (r.querySelector('.type-sel') || {}).value || '';
+      const line = r.querySelector('.type-alloc');
+      const grants = GRANT_KINDS.includes(kind) ? (ledger.byKind[kind] || []) : [];
+      if (!grants.length || seen.has(kind)) {
+        if (line) line.remove();
+        return;
+      }
+      seen.add(kind);
+
+      let el = line;
+      if (!el) {
+        el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'type-alloc';
+        el.innerHTML = '<span class="type-alloc-text"></span><span class="type-alloc-cue" aria-hidden="true">' + APP_ICONS.right + '</span>';
+        el.addEventListener('click', () => this.openAllocSheet(kind));
+        r.appendChild(el);
+        if (window.Icon) Icon.hydrate(el);
+      }
+      const alloc = this._formAllocs[kind] || [];
+      const text = el.querySelector('.type-alloc-text');
+      if (text) {
+        const parts = alloc.map((a) => {
+          const g = byId.get(a.id);
+          const name = g ? (g.auto ? `크루제 ${String(g.date || '').slice(5).replace('-', '.')}` : (g.reason || '사유 없음')) : '지난 사유';
+          return `${name} ${a.days}일`;
+        });
+        text.innerText = parts.length ? `사유 · ${parts.join(' · ')}` : '사유 · 아직 배정할 사유가 없어요';
+      }
+    });
+  }
+
+  /** 사유별 배분 시트 — 이 종류의 부여 건마다 − / + 로 며칠씩 쓸지 고친다 */
+  openAllocSheet(kind) {
+    if (!GRANT_KINDS.includes(kind)) return;
+    this._allocKind = kind;
+    this.syncFormAllocs();
+    this.renderAllocSheet();
+    this.setModalActive('allocSheetBackdrop', true);
+  }
+
+  closeAllocSheet() {
+    this.setModalActive('allocSheetBackdrop', false);
+    this._allocKind = null;
+  }
+
+  /** 시트 한 장 그리기 — 남은 양은 다른 기록이 쓴 만큼을 뺀 값이다 */
+  renderAllocSheet() {
+    const kind = this._allocKind;
+    if (!kind) return;
+    const ledger = this.grantLedger(this.editingLeaveId);
+    const pool = (ledger.byKind[kind] || []).filter(g => g.days - g.used > 0);
+    const want = this.formKindTotals()[kind] || 0;
+    const alloc = this._formAllocs[kind] || [];
+    const byId = new Map(alloc.map(a => [a.id, a.days]));
+    const assigned = alloc.reduce((n, a) => n + a.days, 0);
+
+    const title = document.getElementById('allocSheetTitle');
+    if (title) title.innerText = `${kindLabel(kind)} 사유`;
+    const sum = document.getElementById('allocSheetSummary');
+    if (sum) sum.innerText = `${want}일 중 ${assigned}일 배정`;
+
+    const list = document.getElementById('allocSheetList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!pool.length) {
+      list.innerHTML = '<p class="accrual-empty">지금 쓸 수 있는 사유가 없어요.<br>휴가 탭의 ‘받은 휴가 추가’에서 먼저 넣어 주세요.</p>';
+      return;
+    }
+
+    pool.forEach((g) => {
+      const days = byId.get(g.id) || 0;
+      const row = document.createElement('div');
+      row.className = `alloc-row${days > 0 ? ' is-on' : ''}`;
+      // 한 줄에 들어가게 — 기한이 있으면 기한·D-day·남은 양, 없으면 받은 날·남은 양
+      const d2 = (iso) => String(iso || '').slice(2).replace(/-/g, '.');
+      const subBits = [];
+      if (g.expiresOn) {
+        const dday = this.expiryDday(g.expiresOn);
+        subBits.push(`~${d2(g.expiresOn)}`);
+        subBits.push(dday < 0 ? '기한 지남' : (dday === 0 ? '오늘까지' : `D-${dday}`));
+      } else {
+        subBits.push(g.auto ? `${d2(g.date)} 적립` : `${d2(g.date)} 받음`);
+      }
+      subBits.push(`${g.days - g.used}일 남음`);
+      row.innerHTML = `
+        <div class="alloc-row-text">
+          <div class="alloc-row-title">${escapeHtml(g.auto ? '크루제 적립' : (g.reason || '사유 없음'))}</div>
+          <div class="alloc-row-sub">${escapeHtml(subBits.join(' · '))}</div>
+        </div>
+        <div class="alloc-step">
+          <button type="button" class="alloc-btn" data-d="-1" aria-label="1일 줄이기">${Icon.svg('minus')}</button>
+          <span class="alloc-num">${days}</span>
+          <button type="button" class="alloc-btn" data-d="1" aria-label="1일 늘리기">${Icon.svg('plus')}</button>
+        </div>`;
+      row.querySelectorAll('.alloc-btn').forEach((b) => {
+        b.addEventListener('click', () => this.stepAlloc(g.id, Number(b.dataset.d)));
+      });
+      list.appendChild(row);
+    });
+  }
+
+  /** 한 사유에서 며칠 쓸지 조정 — 총합이 휴가 일수를 넘으면 다른 사유에서 먼저 덜어 낸다 */
+  stepAlloc(id, delta) {
+    const kind = this._allocKind;
+    if (!kind) return;
+    const want = this.formKindTotals()[kind] || 0;
+    const ledger = this.grantLedger(this.editingLeaveId);
+    const grant = (ledger.byKind[kind] || []).find(g => g.id === Number(id));
+    const room = grant ? Math.max(0, grant.days - grant.used) : 0;
+
+    const map = new Map((this._formAllocs[kind] || []).map(a => [a.id, a.days]));
+    const cur = map.get(Number(id)) || 0;
+    const next = Math.max(0, Math.min(room, cur + delta));
+    if (next === cur) return;
+    map.set(Number(id), next);
+
+    let total = [...map.values()].reduce((a, b) => a + b, 0);
+    if (total > want) {
+      let excess = total - want;
+      const order = [...map.keys()].filter(k => k !== Number(id)).reverse().concat([Number(id)]);
+      order.forEach((k) => {
+        if (excess <= 0) return;
+        const cut = Math.min(excess, map.get(k) || 0);
+        map.set(k, (map.get(k) || 0) - cut);
+        excess -= cut;
+      });
+    }
+
+    this._formAllocs[kind] = [...map.entries()].filter(([, d]) => d > 0).map(([gid, days]) => ({ id: gid, days }));
+    this._formAllocTouched[kind] = true;
+    this.renderAllocSheet();
+    this.renderTypeAllocLines();
+  }
+
+  /** '자동 배정' — 기한 급한 순으로 다시 채운다 */
+  autoAllocNow() {
+    const kind = this._allocKind;
+    if (!kind) return;
+    const want = this.formKindTotals()[kind] || 0;
+    const ledger = this.grantLedger(this.editingLeaveId);
+    const pool = (ledger.byKind[kind] || []).filter(g => g.days - g.used > 0);
+    this._formAllocs[kind] = allocateGrants(pool, want);
+    this._formAllocTouched[kind] = false;
+    this.renderAllocSheet();
+    this.renderTypeAllocLines();
+  }
+
+  /** 수정 모드 — 저장된 배분을 폼의 초기값으로 (없으면 자동 배정이 채운다) */
+  seedFormAllocs(types) {
+    this._formAllocs = {};
+    this._formAllocTouched = {};
+    (types || []).forEach((t) => {
+      if (!GRANT_KINDS.includes(t.kind) || !Array.isArray(t.alloc) || !t.alloc.length) return;
+      this._formAllocs[t.kind] = (this._formAllocs[t.kind] || []).concat(t.alloc.map(a => ({ id: Number(a.id), days: Number(a.days) || 0 })));
+      this._formAllocTouched[t.kind] = true;
+    });
+  }
+
+  /** 저장 직전 — 종류마다 고른 배분을 각 줄에 나눠 붙인다(같은 종류가 두 줄이어도 일수가 맞는다) */
+  attachFormAllocs(types) {
+    this.syncFormAllocs();
+    const pools = {};
+    Object.keys(this._formAllocs || {}).forEach((k) => {
+      pools[k] = (this._formAllocs[k] || []).map(a => ({ ...a }));
+    });
+    types.forEach((t) => {
+      const pool = pools[t.kind];
+      if (!pool || !pool.length) return;
+      const take = [];
+      let need = Number(t.days) || 0;
+      while (need > 0 && pool.length) {
+        const head = pool[0];
+        const give = Math.min(need, head.days);
+        if (give > 0) take.push({ id: head.id, days: give });
+        need -= give;
+        head.days -= give;
+        if (head.days <= 0) pool.shift();
+      }
+      if (take.length) t.alloc = take;
+    });
+    return types;
+  }
+
   /** 탭 이동 (외부·인라인 onclick 공용) */
   goTab(tab) {
     return this.nav.go(tab);
@@ -17383,6 +17977,7 @@ class VacationApp {
     this.calculateFormTotalDays();
     this.updateFormAllocationHint();
     this.updateFormAllocWarn();
+    this.syncFormAllocs();
   }
 
   /** 시트를 닫는다 — 등록·수정 취소의 공통 출구 */
@@ -17397,6 +17992,8 @@ class VacationApp {
   startNewLeave() {
     if (this.editingLeaveId) this.exitEditMode();
     this._formDaysTouched = false;
+    this._formAllocs = {};
+    this._formAllocTouched = {};
     this.openFormCard();
   }
 
@@ -17441,7 +18038,11 @@ class VacationApp {
       const d1 = lv.start.replace(/-/g, '.');
       const d2 = lv.end.slice(0, 4) === lv.start.slice(0, 4) ? lv.end.slice(5).replace(/-/g, '.') : lv.end.replace(/-/g, '.');
       const typesStr = lv.types && lv.types.length
-        ? lv.types.map(t => `${escapeHtml(kindLabel(t.kind))} ${Number(t.days) || 0}일`).join(' · ')
+        ? lv.types.map((t, i) => {
+          const alloc = this.leaveAllocText(lv, i);
+          return `${escapeHtml(kindLabel(t.kind))} ${Number(t.days) || 0}일`
+            + (alloc ? `<span class="leave-sheet-alloc">${alloc}</span>` : '');
+        }).join(' · ')
         : (lv.kind ? `${escapeHtml(kindLabel(lv.kind))} ${lv.days}일` : '');
       body.innerHTML = `
         <dl class="leave-sheet-row"><dt>기간</dt><dd>${d1} – ${d2}<span class="leave-sheet-days">${days}일</span></dd></dl>
@@ -17758,71 +18359,63 @@ class VacationApp {
       const earned = stats.earnedByType[kind] || 0;
       const used = (stats.usedByType[kind] || 0) + (stats.schedByType[kind] || 0);
       const left = Math.max(0, earned - used);
-      const crew = kind === '위로' ? stats.crew : null;
+      const crew = kind === '교대위로' ? stats.crew : null;
 
       this._accrualModalKind = kind;
       if (mTitle) mTitle.innerText = `${kind}휴가`;
       if (mSum) {
-        mSum.innerText = earned > 0
+        const sumLine = earned > 0
           ? `${earned}일 중 ${used}일 사용 · ${left}일 남음`
           : '아직 받은 내역이 없어요.';
+        let crewLine = '';
+        if (crew) {
+          const nextLine = crew.nextDate
+            ? `다음 적립 ${crew.nextDate.replace(/-/g, '.')} (D-${crew.nextDday})`
+            : '전역까지 적립이 끝났어요';
+          const totalLine = crew.totalExpected !== null ? ` · 전역까지 ${crew.totalExpected}일` : '';
+          crewLine = `<span class="modal-summary-sub">${escapeHtml(nextLine + totalLine)}</span>`;
+        }
+        mSum.innerHTML = escapeHtml(sumLine) + (crewLine ? `<br>${crewLine}` : '');
       }
 
-      // 크루제 자동 적립은 목록의 첫 줄 하나로만 보여 준다.
-      // (요약 박스 + 목록에 같은 값이 두 번 나오면 어느 쪽을 고쳐야 하는지 헷갈린다.)
-      if (crew) {
-        const nextLine = crew.nextDate
-          ? `다음 적립 ${crew.nextDate.replace(/-/g, '.')} (D-${crew.nextDday})`
-          : '전역까지 적립이 끝났어요';
-        const totalLine = crew.totalExpected !== null ? ` · 전역까지 ${crew.totalExpected}일` : '';
-        listEl.classList.add('is-crew');
-        const autoRow = document.createElement('div');
-        autoRow.className = 'accrual-row is-auto';
-        autoRow.innerHTML = `
-          <div class="accrual-main">
-            <span class="accrual-name">크루제 자동 적립</span>
-            <span class="accrual-val">${crew.accrued > 0 ? `+${crew.accrued}일` : '0일'}</span>
-          </div>
-          <div class="accrual-sub">${escapeHtml(nextLine + totalLine)}</div>`;
-        listEl.appendChild(autoRow);
-      }
+      // 52차 — 사유(부여 건)별로 총·사용·잔여를 보여 준다.
+      // 교대위로 자동 적립은 '부여일마다 1일'인 실제 건이므로 같은 목록에 나란히 선다.
+      const ledger = this.grantLedger();
+      const grants = (ledger.byKind[kind] || []).slice()
+        .sort((a, b) => (a.left > 0 ? 0 : 1) - (b.left > 0 ? 0 : 1));
+      const usesExpiry = kind === '포상' || kind === '위로';
 
-      const items = (this.earnedLeaves || []).filter(e => e.kind === kind);
-      // 요약 줄이 이미 '아직 받은 내역이 없어요'라고 말했다면 목록에 같은 말을 또 쓰지 않는다
-      if (items.length === 0 && (crew || earned > 0)) {
+      if (!grants.length) {
         const empty = document.createElement('div');
         empty.className = 'accrual-empty';
-        empty.style.marginTop = crew ? '14px' : '4px';
-        empty.innerText = crew ? '직접 넣은 내역은 없어요.' : '아직 넣은 내역이 없어요.';
+        empty.innerText = '아직 받은 내역이 없어요.';
         listEl.appendChild(empty);
-      } else if (items.length > 0) {
-        if (crew) {
-          const label = document.createElement('div');
-          label.className = 'accrual-section';
-          label.innerText = '직접 넣은 내역';
-          listEl.appendChild(label);
-        }
-        // 46차 — 사용기한이 있는 기록을 먼저, 기한이 급한 순서로. 기한 없는 기록은 뒤에(최근 것부터).
-        const withExpiry = items.filter(e => e.expiresOn).sort((a, b) => a.expiresOn.localeCompare(b.expiresOn));
-        const noExpiry = items.filter(e => !e.expiresOn).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        const usesExpiry = kind === '포상' || kind === '위로';
-        withExpiry.concat(noExpiry).forEach(item => {
+      } else {
+        grants.forEach((item) => {
           const div = document.createElement('div');
-          div.className = 'detail-item accrual-item';
+          const done = item.left <= 0;
+          div.className = `detail-item accrual-item${done ? ' is-done' : ''}`;
           const dday = item.expiresOn ? this.expiryDday(item.expiresOn) : null;
           const tone = this.expiryTone(dday);
           const expiryBtn = item.expiresOn
             ? `<button type="button" class="expiry-badge is-${tone}" onclick="window.vacationApp.editEarnedExpiry(${item.id})">${escapeHtml(this.expiryBadgeText(item.expiresOn, true))}</button>`
-            : (usesExpiry
+            : (usesExpiry && !item.auto
               ? `<button type="button" class="expiry-badge is-none" onclick="window.vacationApp.editEarnedExpiry(${item.id})">+ 기한</button>`
               : '');
+          const doneChip = done ? '<span class="accrual-done">사용 완료</span>' : '';
+          const autoChip = item.auto ? '<span class="accrual-auto">자동</span>' : '';
+          const delBtn = item.auto ? ''
+            : `<button class="btn-del" onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>`;
+          const usedPart = item.used > 0 ? `${item.used}일 사용 · ` : '';
+          // 날짜는 올해면 MM.DD 만 (좁은 화면에서 기한 배지·삭제 버튼과 한 줄에 서야 한다)
+          const iso = String(item.date || '');
+          const dateText = iso.slice(0, 4) === String(nowKst().getFullYear()) ? iso.slice(5).replace('-', '.') : iso.replace(/-/g, '.');
           div.innerHTML = `
-            <div class="accrual-item-text">
-              <div class="accrual-item-title">${escapeHtml(item.reason)} <span>(+${item.days}일)</span></div>
-              <div class="accrual-item-sub">${String(item.date).replace(/-/g, '.')}</div>
+            <div class="accrual-item-title">${escapeHtml(item.auto ? '크루제 적립' : (item.reason || '사유 없음'))} <span>(+${item.days}일)</span>${doneChip}${autoChip}</div>
+            <div class="accrual-item-foot">
+              <span class="accrual-item-sub">${dateText} · ${usedPart}${item.left}일 남음</span>
+              <span class="accrual-item-actions">${expiryBtn}${delBtn}</span>
             </div>
-            ${expiryBtn}
-            <button class="btn-del" onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>
           `;
           listEl.appendChild(div);
         });
@@ -17838,7 +18431,11 @@ class VacationApp {
 
   deleteEarnedLeave(id, kind) {
     const target = (this.earnedLeaves || []).find(e => e.id === id);
-    this.showConfirm(`[${kind}] 내역을 삭제할까요?\n\n${target ? `${target.reason} (+${target.days}일)` : ''}`, () => {
+    const usedDays = this.grantUsedDays(id);
+    const usedNote = usedDays > 0
+      ? `\n\n이 사유에서 쓴 휴가 ${usedDays}일은 기록에 그대로 남아요.`
+      : '';
+    this.showConfirm(`[${kind}] 내역을 삭제할까요?\n\n${target ? `${target.reason} (+${target.days}일)` : ''}${usedNote}`, () => {
       this.earnedLeaves = this.earnedLeaves.filter(e => e.id !== id);
       saveEarnedLeaves(this.earnedLeaves);
       this.native.hapticWarning();
@@ -17975,6 +18572,7 @@ class VacationApp {
       backupModalBackdrop: () => this.closeBackupModal(),
       leaveFormSheetBackdrop: () => this.closeLeaveFormSheet(),
       accrualSheetBackdrop: () => this.closeAccrualSheet(),
+      allocSheetBackdrop: () => this.closeAllocSheet(),
       homeEditBackdrop: () => this.closeHomeEdit(),
       // 약속·스토리 시트 — 43차부터 두 빌드 모두에 있다
       ...(IS_PERSONAL ? { leaveSlotsBackdrop: () => this.closeLeaveSlots(), meetStoryBackdrop: () => this.closeMeetStory() } : {}),
@@ -18155,6 +18753,17 @@ class VacationApp {
     const endInput = document.getElementById('endDate');
     if (startInput) startInput.onchange = () => this.calculateFormTotalDays();
     if (endInput) endInput.onchange = () => this.calculateFormTotalDays();
+
+    // 52차 — 휴가 종류를 바꾸면 사유별 배분 줄도 그 종류로 바뀐다(.type-sel 은 목록 시트가 값을 쓴다)
+    if (typeof document !== 'undefined' && !this._typeSelBound) {
+      this._typeSelBound = true;
+      document.addEventListener('change', (e) => {
+        const sel = e.target && e.target.closest ? e.target.closest('.leave-type-row .type-sel') : null;
+        if (!sel) return;
+        this.syncFormAllocs();
+        this.updateFormAllocationHint();
+      });
+    }
 
     // 일자 모달: 메모 입력 후 키보드 Enter 로 바로 추가 (모바일 키보드 완료 버튼 대응)
     const detailInput = document.getElementById('detailInput');
@@ -18571,6 +19180,7 @@ class VacationApp {
           if (Number(inp.value) !== diff) {
             inp.value = String(diff);
             this.updateFormAllocationHint();
+            this.syncFormAllocs();
           }
           this.updateFormAllocWarn();
         }, 0);
@@ -18584,6 +19194,7 @@ class VacationApp {
           if (inp && document.activeElement !== inp && Number(inp.value) !== diff) {
             inp.value = String(diff);
             this.updateFormAllocationHint();
+            this.syncFormAllocs();
           }
         }
         this.updateFormAllocWarn();
@@ -18595,6 +19206,8 @@ class VacationApp {
       badge.className = 'form-total-badge';
       this.updateFormAllocWarn();
     }
+    // 52차 — 일수가 바뀌면 사유별 배분도 그 일수에 맞춘다(기본은 기한 급한 순)
+    this.syncFormAllocs();
   }
 
   /** 기간과 배분 합계가 어긋날 때 그 차이를 폼 안에서 보여 준다(51차) */
@@ -18674,6 +19287,7 @@ class VacationApp {
     const container = document.getElementById('leaveTypeContainer');
     if (!container) return;
     container.appendChild(this.buildTypeRow('연가', 1));
+    this.syncFormAllocs();
   }
 
   /**
@@ -18706,6 +19320,7 @@ class VacationApp {
       this._formDaysTouched = true;
       this.updateFormAllocationHint();
       this.updateFormAllocWarn();
+      this.syncFormAllocs();
     });
     row.querySelectorAll('.step-btn').forEach((b) => {
       // 값 변경은 document 의 Stepper 핸들러가 하고 input 이벤트를 보낸다 — 경고창 갱신은 그쪽에서
@@ -18722,6 +19337,7 @@ class VacationApp {
       container.removeChild(row);
       this.updateFormAllocationHint();
       this.updateFormAllocWarn();
+      this.syncFormAllocs();
     } else {
       this.showAlert('휴가 종류는 1개 이상 골라야 해요', '휴가 종류');
     }
@@ -18747,7 +19363,8 @@ class VacationApp {
     const parts = [`연가 ${left('연가')}일`];
     if (branch.hasOutingAccrual) parts.push(`성과외박 ${left('성과제')}일`);
     parts.push(`포상 ${left('포상')}일`);
-    if (this.profile.isCrewMode || (stats.earnedByType['위로'] || 0) > 0) parts.push(`위로 ${left('위로')}일`);
+    if (this.profile.isCrewMode || (stats.earnedByType['교대위로'] || 0) > 0) parts.push(`교대위로 ${left('교대위로')}일`);
+    if ((stats.earnedByType['위로'] || 0) > 0 || (stats.usedByType['위로'] || 0) > 0) parts.push(`위로 ${left('위로')}일`);
     hint.innerText = `잔여: ${parts.join(' · ')}`;
   }
 
@@ -18773,6 +19390,8 @@ class VacationApp {
       container.innerHTML = '';
       const types = (lv.types && lv.types.length) ? lv.types : [{ kind: lv.kind || '연가', days: Number(lv.days) || 1 }];
       types.forEach(t => container.appendChild(this.buildTypeRow(t.kind, t.days)));
+      // 52차 — 저장된 사유별 배분을 그대로 불러온다(옛 기록은 비어 있어 자동 배정이 채운다)
+      this.seedFormAllocs(types);
     }
 
     const addBtn = document.getElementById('addBtn');
@@ -18807,6 +19426,8 @@ class VacationApp {
   exitEditMode() {
     this.editingLeaveId = null;
     this._formDaysTouched = false;
+    this._formAllocs = {};
+    this._formAllocTouched = {};
     const addBtn = document.getElementById('addBtn');
     if (addBtn) addBtn.innerText = '등록하기';
     const cancelBtn = document.getElementById('cancelEditBtn');
@@ -18823,6 +19444,7 @@ class VacationApp {
     DateField.sync('startDate');
     DateField.sync('endDate');
     this.calculateFormTotalDays();
+    this.syncFormAllocs();
   }
 
   submitLeaveForm() {
@@ -18934,6 +19556,8 @@ class VacationApp {
       }
 
       const isEdit = !!this.editingLeaveId;
+      // 52차 — 사유가 있는 종류는 어느 부여 건에서 며칠 쓴 것인지 함께 남긴다
+      this.attachFormAllocs(types);
       const payload = { id: isEdit ? this.editingLeaveId : Date.now(), start, end, memo, types };
       if (isEdit) {
         this.leaves = this.leaves.map(l => l.id === this.editingLeaveId ? payload : l);
