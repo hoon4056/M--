@@ -18406,14 +18406,17 @@ class VacationApp {
           const autoChip = item.auto ? '<span class="accrual-auto">자동</span>' : '';
           const delBtn = item.auto ? ''
             : `<button class="btn-del" onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>`;
-          const usedPart = item.used > 0 ? `${item.used}일 사용 · ` : '';
+          const usedPart = item.used > 0 ? `${item.used}일 사용` : '';
+          const leftPart = item.left > 0 ? `${item.left}일 남음` : '';
+          // 다 쓴 건은 제목의 '사용 완료' 배지가 말한다 — '0일 남음'은 한 번 더 말하지 않는다(좁은 화면에서 줄이 넘쳤다)
           // 날짜는 올해면 MM.DD 만 (좁은 화면에서 기한 배지·삭제 버튼과 한 줄에 서야 한다)
           const iso = String(item.date || '');
           const dateText = iso.slice(0, 4) === String(nowKst().getFullYear()) ? iso.slice(5).replace('-', '.') : iso.replace(/-/g, '.');
+          const subText = [dateText, usedPart, leftPart].filter(Boolean).join(' · ');
           div.innerHTML = `
             <div class="accrual-item-title">${escapeHtml(item.auto ? '크루제 적립' : (item.reason || '사유 없음'))} <span>(+${item.days}일)</span>${doneChip}${autoChip}</div>
             <div class="accrual-item-foot">
-              <span class="accrual-item-sub">${dateText} · ${usedPart}${item.left}일 남음</span>
+              <span class="accrual-item-sub">${subText}</span>
               <span class="accrual-item-actions">${expiryBtn}${delBtn}</span>
             </div>
           `;
