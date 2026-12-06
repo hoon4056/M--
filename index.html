@@ -517,9 +517,10 @@ body {
 .stat-chev { font-style: normal; line-height: 0; color: var(--muted); margin-left: 6px; display: inline-block; vertical-align: -4px; }
 .stat-chev .ico { width: 18px; height: 18px; }
 .stat-bar-bg { background: var(--line); height: 4px; border-radius: var(--r-pill); overflow: hidden; display: flex; }
-.stat-bar-used { background: var(--ink); height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+/* 56차 — '변해 가는 값 = 그린' 토큰 규칙에 맞춘다. 사용분이 검정이면 막대가 '죽은 줄'처럼 읽혔다 */
+.stat-bar-used { background: var(--accent); height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 /* '예정'은 그린이 아니라 옅은 잉크 — 그린은 진행·상태 한 가지 뜻만 갖는다 */
-.stat-bar-sched { background: var(--ink); opacity: 0.22; height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.stat-bar-sched { background: var(--accent); opacity: 0.26; height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .sub-stats { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-top: 12px; }
 
 /* ── 접이식 카드 — 일반 카드와 같은 상자 안에서 '한 줄 + 동작'으로 ── */
@@ -8994,7 +8995,7 @@ class DexUI {
                 stroke-linecap="round" stroke-dasharray="${RING_C.toFixed(1)}"
                 stroke-dashoffset="${(RING_C * (1 - frac)).toFixed(1)}"/>
             </svg>
-            <div class="dex-ring-num"><b>${found}</b><span>/ ${total}</span></div>
+            <div class="dex-ring-num"><b>${found}</b><span>/${total}</span></div>
           </div>
         </div>
         ${nextBlock}
