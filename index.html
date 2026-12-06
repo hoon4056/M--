@@ -17354,9 +17354,12 @@ class VacationApp {
     const row = ({ title, used, usedOnly, sched, total, left, note, kind, badge, expiry, over }) => {
       const pct = (n) => (total > 0 ? Math.min(100, (n / total) * 100) : 0);
       // 'used'는 예정분까지 포함한다 — 다가올 휴가를 '사용'이라고 쓰면 아직 안 쓴 일수가 소진된 것처럼 읽힌다
-      const subLine = () => (sched > 0
-        ? `${total}일 중 사용 ${Math.max(0, used - sched)}일 · 예정 ${sched}일`
-        : `${total}일 중 ${used}일 사용`);
+      // 57차 — 부여가 0인데 쓴 기록만 있으면 '0일 중 3일 사용'이 아니라 '3일 사용'으로 읽힌다.
+      const subLine = () => (total > 0
+        ? (sched > 0
+          ? `${total}일 중 사용 ${Math.max(0, used - sched)}일 · 예정 ${sched}일`
+          : `${total}일 중 ${used}일 사용`)
+        : `${used}일 사용`);
       const overDays = Math.max(0, Number(over) || 0);
       const badgeHtml = badge ? `<span class="stat-badge">${escapeHtml(badge)}</span>` : '';
       // 57차 — 부여보다 많이 쓴 종류는 조용히 '0일'로 넘기지 않는다. 제목 옆에 'N일 초과' 배지.
