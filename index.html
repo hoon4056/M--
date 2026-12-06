@@ -135,6 +135,14 @@
   --hairline: 1px;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   강조는 굵기로 한다 (56차)
+   브라우저 기본 <em>·<i> 는 기울임을 건다. Pretendard 한글에는 기울임 컷이 없어
+   브라우저가 도형을 비스듬히 눕힌 합성 기울임이 되고, 그러면 한 줄만 비뚤어 보인다.
+   앱에서 <em>·<i> 는 '강조'와 '단위'를 뜻할 뿐이므로 기울임을 끄고 굵기·색으로 말한다.
+   ══════════════════════════════════════════════════════════════ */
+em, i { font-style: normal; }
+
 </style>
   <style>
 /* ══════════════════════════════════════════════════════════════
@@ -813,6 +821,18 @@ body.keyboard-open .dex-sheet { scroll-behavior: auto; }
 }
 .backup-more[open] summary { margin-bottom: 6px; }
 .backup-legacy { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+/* 56차 — 예전 코드 복구는 보조 동선: 입력칸 바로 아래의 작은 테두리 버튼 하나 */
+.backup-legacy-btn { width: 100%; margin-top: 10px; }
+.backup-legacy .setting-group-title { margin-bottom: 8px; }
+/* '백업 내용 보기'가 접히는 항목임을 알린다 — 캐럿 하나 */
+#backupMore > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#backupMore > summary::-webkit-details-marker { display: none; }
+#backupMore > summary::after {
+  content: ''; width: 0; height: 0;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid var(--muted); transition: transform var(--dur-fast) var(--ease-std);
+}
+#backupMore[open] > summary::after { transform: rotate(180deg); }
 #backupModalBackdrop textarea {
   width: 100%; box-sizing: border-box; resize: vertical;
   border: 1px solid var(--line); border-radius: var(--r-sm);
@@ -1497,7 +1517,9 @@ body {
 .partner-scene { position: absolute; inset: 0; overflow: hidden; display: block; }
 .partner-biome {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; object-position: 50% 58%;
+  /* 56차 — 58% 에서는 서식지 그림 맨 아래의 식물 하나가 카드 모서리에 걸려
+     초록 막대기처럼 남았다. 50% 로 올려 그 조각이 프레임 밖으로 나가게 한다. */
+  object-fit: cover; object-position: 50% 50%;
   display: block; pointer-events: none;
   transform: scale(1.06);
   animation: partner-drift 34s ease-in-out infinite alternate;
@@ -3910,10 +3932,10 @@ body {
         <div class="setting-desc" id="settingsActualDischargeDesc">조기·의병전역일 때만</div>
 
         <div class="setting-row" style="margin-top:14px;">
-          <label class="setting-label" for="expectedLeaveInput">받을 휴가 (일)</label>
+          <label class="setting-label" for="expectedLeaveInput">받을 연가 (일)</label>
           <input type="number" id="expectedLeaveInput" class="setting-input" inputmode="numeric">
         </div>
-        <div class="setting-desc">모르면 그대로 두세요</div>
+        <div class="setting-desc" id="expectedLeaveDesc">군 규정 연가예요. 다르면 고쳐 주세요</div>
 
         <div id="settingsCrewBlock">
           <div class="setting-row" style="margin-top:14px;">
@@ -4294,9 +4316,12 @@ body {
         <button type="button" class="btn-add" style="width:100%;" onclick="window.vacationApp.pickBackupFile()">백업 파일 불러오기</button>
         <input type="file" id="backupFileInput" accept=".json,application/json,application/octet-stream,text/plain" style="display:none"
                onchange="window.vacationApp.onBackupFilePicked(this)">
-        <div class="setting-desc">.json 파일을 고르면 내용을 먼저 보여 주고, 확인을 누를 때 복구해요.</div>
+        <div class="setting-desc">백업 파일(.json)을 고르면 내용을 먼저 보여 주고, 확인을 누를 때 복구해요.</div>
         <div class="backup-legacy" id="backupLegacy">
-          <div class="setting-group-title">예전 백업 코드로 복구</div>
+          <div class="setting-group-title">예전 백업 코드가 있다면</div>
+          <div id="backupLegacySlot"></div>
+          <button type="button" id="backupLegacyBtn" class="btn-sub backup-legacy-btn"
+                  onclick="window.vacationApp.execImportText()">예전 코드로 복구</button>
         </div>
       </div>
 
@@ -5186,6 +5211,7 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
 function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
   const {
     expectedTotal = 60,
+    expectedTotalSet = false,
     branchId = 'air_force',
     gradDate = null,
     dischargeDate = null,
@@ -5195,8 +5221,10 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
 
   const branch = MILITARY_BRANCHES[branchId] || MILITARY_BRANCHES.air_force;
 
-  // 1. 기본 부여일수
-  const baseAnnual = branch.defaultLeaveDays; // 공군 28, 육군 24, 해군 27
+  // 1. 기본 부여일수 — 56차: 사용자가 '받을 휴가'를 직접 고쳤을 때만 그 값을 쓴다.
+  //   고치지 않았으면 군별 규정 연가(공군 28·육군 24·해군 27)가 그대로 기준이다.
+  const overrideAnnual = expectedTotalSet && Number(expectedTotal) > 0 ? Math.round(Number(expectedTotal)) : 0;
+  const baseAnnual = overrideAnnual || branch.defaultLeaveDays;
   // 성과외박 총 부여일수 — 6주×3일 + 마지막 남은 기간 1일 (2026-11-27 사용자 확인 43일 = 42+1)
   let maxAccrual = branch.maxAccrualDays;
   if (branch.hasOutingAccrual && parseDate(gradDate) && parseDate(dischargeDate)) {
@@ -10522,7 +10550,8 @@ const NEUTRAL_PROFILE = {
   branchId: 'air_force',
   enlistDate: '2026-01-05',
   gradDate: '2026-02-05',
-  expectedTotal: 60,
+  expectedTotal: 28,          // 화면에 보이는 기본값은 군별 규정 연가(28·24·27)다 — 실제 계산은 expectedTotalSet 이 true 일 때만 이 값을 쓴다
+  expectedTotalSet: false,    // 사용자가 '받을 휴가'를 직접 고쳤는가 (56차)
   isCrewMode: false,
   crewStartDate: '',
   calendarSync: false
@@ -10587,6 +10616,9 @@ function sanitizeProfile(raw) {
   if (typeof p.branchId !== 'string' || !MILITARY_BRANCH_IDS.includes(p.branchId)) p.branchId = base.branchId;
   const exp = Number(p.expectedTotal);
   p.expectedTotal = Number.isFinite(exp) && exp > 0 ? Math.min(200, Math.round(exp)) : base.expectedTotal;
+  // 56차 — 이 값은 사용자가 직접 고쳤을 때만 연가 총일수를 대신한다.
+  //   예전 프로필(플래그 없음)은 규정 연가를 그대로 쓴다: 값이 100 이어도 화면 숫자가 갑자기 바뀌지 않는다.
+  p.expectedTotalSet = p.expectedTotalSet === true;
   p.isCrewMode = !!p.isCrewMode;
   // 기기 캘린더 자동 연동 설정은 참/거짓만 허용
   p.calendarSync = p.calendarSync === true;
@@ -14408,7 +14440,9 @@ class OnboardingWizard {
       branchId,
       enlistDate,
       gradDate,
-      expectedTotal: (p && p.expectedTotal) ? Number(p.expectedTotal) : (branch.hasOutingAccrual ? 60 : (branch.defaultLeaveDays + 15)),
+      // 56차 — 기본값은 군별 규정 연가(공군 28·육군 24·해군 27). 사용자가 고친 값이 있으면 그 값을 보여 준다.
+      expectedTotal: (p && p.expectedTotalSet && p.expectedTotal) ? Number(p.expectedTotal) : branch.defaultLeaveDays,
+      expectedTotalTouched: !!(p && p.expectedTotalSet),
       isCrewMode: !!(p && p.isCrewMode),
       crewStartDate: (p && p.crewStartDate) ? p.crewStartDate : ''
     };
@@ -14591,11 +14625,11 @@ class OnboardingWizard {
 
       <div class="setting-group">
         <div class="setting-row">
-          <label class="setting-label" for="onboardingExpectedInput">받을 휴가 (일)</label>
+          <label class="setting-label" for="onboardingExpectedInput">받을 연가 (일)</label>
           <input type="number" id="onboardingExpectedInput" class="setting-input" value="${this.data.expectedTotal}" min="20" max="150" inputmode="numeric" />
         </div>
         <!-- 44차 — '목표 휴가'는 처음 보는 사람에게 숙제처럼 읽혔다. 기본값(군별 기준)을 그대로 두면 된다는 것을 밝힌다. -->
-        <div class="setting-desc">전역까지 받을 휴가예요. 모르면 그대로 두세요</div>
+        <div class="setting-desc">${escapeHtml(branch.shortName)} 규정 연가 ${branch.defaultLeaveDays}일이에요. 다르면 고쳐 주세요</div>
       </div>
     `;
   }
@@ -14627,7 +14661,7 @@ class OnboardingWizard {
         <div class="summary-row"><span>수료일</span><strong>${dot(this.data.gradDate)}</strong></div>
         ${branchHasRanks(branch) ? `<div class="summary-row"><span>일병 진급</span><strong>${dot(formatDate(timeline.pfcDate))}</strong></div>` : ''}
         <div class="summary-row"><span>${escapeHtml(serviceEndLabel(branch))}일</span><strong class="is-accent">${dot(formatDate(timeline.dischargeDate))}</strong></div>
-        <div class="summary-row"><span>받을 휴가</span><strong>${Number(this.data.expectedTotal) || 0}일</strong></div>
+        <div class="summary-row"><span>받을 연가</span><strong>${Number(this.data.expectedTotal) || 0}일</strong></div>
         ${branch.hasOutingAccrual
           ? `<div class="summary-row"><span>크루제</span><strong>${crewOn ? `사용 · ${dot(this.data.crewStartDate || this.data.gradDate)}부터` : '사용 안 함'}</strong></div>`
           : ''}
@@ -14697,7 +14731,8 @@ class OnboardingWizard {
       } else if (e.target.id === 'onboardingCrewDateInput') {
         this.data.crewStartDate = e.target.value;
       } else if (e.target.id === 'onboardingExpectedInput') {
-        this.data.expectedTotal = Number(e.target.value) || 60;
+        this.data.expectedTotal = Number(e.target.value) || 0;
+        this.data.expectedTotalTouched = true;
       }
     };
     backdrop.oninput = onField;
@@ -14715,7 +14750,9 @@ class OnboardingWizard {
     const grad = new Date(enlist);
     grad.setDate(grad.getDate() + (branch.trainingWeeks * 7));
     this.data.gradDate = formatDate(grad);
-    this.data.expectedTotal = branch.hasOutingAccrual ? 60 : (branch.defaultLeaveDays + 15);
+    // 군을 바꾸면 규정 연가도 그 군 기준으로 다시 잡는다(사용자가 직접 고친 적은 없어진다)
+    this.data.expectedTotal = branch.defaultLeaveDays;
+    this.data.expectedTotalTouched = false;
 
     document.querySelectorAll('.branch-card').forEach((c) => {
       const on = c.dataset.branch === branchId;
@@ -14817,6 +14854,7 @@ class OnboardingWizard {
 
     const clean = sanitizeProfile({
       ...this.data,
+      expectedTotalSet: !!this.data.expectedTotalTouched,
       isCrewMode: crewOn,
       crewStartDate: crewOn ? this.data.crewStartDate : ''
     });
@@ -16478,7 +16516,7 @@ class VacationApp {
     const gradLabel = document.getElementById('settingsGradLabel');
     if (gradLabel) gradLabel.innerText = branch.gradLabel || '훈련소 수료일';
     if (gradInput) gradInput.value = p.gradDate;
-    if (expInput) expInput.value = p.expectedTotal || 60;
+    if (expInput) expInput.value = p.expectedTotalSet ? p.expectedTotal : branch.defaultLeaveDays;
     if (crewToggle) crewToggle.checked = !!p.isCrewMode;
     if (crewDateInput) crewDateInput.value = p.crewStartDate || p.gradDate || '';
     if (crewDiv) crewDiv.style.display = p.isCrewMode ? 'flex' : 'none';
@@ -17253,6 +17291,7 @@ class VacationApp {
     const timeline = getAppTimeline(this.profile);
     return aggregateLeaveStats(leaves, this.earnedLeaves, {
       expectedTotal: this.profile.expectedTotal,
+      expectedTotalSet: this.profile.expectedTotalSet === true,
       branchId: this.profile.branchId,
       gradDate: this.profile.gradDate,
       dischargeDate: formatDate(timeline.dischargeDate),
@@ -18817,7 +18856,9 @@ class VacationApp {
       this.render();
     };
     if (expEl) expEl.onchange = () => {
-      this.profile.expectedTotal = Number(expEl.value) || 60;
+      // 56차 — 직접 고친 순간부터 이 값이 연가 총일수가 된다(고치지 않으면 군 규정 연가 그대로)
+      this.profile.expectedTotal = Number(expEl.value) || (MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force).defaultLeaveDays;
+      this.profile.expectedTotalSet = true;
       saveProfile(this.profile);
       this.render();
     };
@@ -19473,6 +19514,7 @@ class VacationApp {
     const others = (this.leaves || []).filter(l => l.id !== this.editingLeaveId);
     const stats = aggregateLeaveStats(others, this.earnedLeaves, {
       expectedTotal: this.profile.expectedTotal,
+      expectedTotalSet: this.profile.expectedTotalSet === true,
       branchId: this.profile.branchId,
       gradDate: this.profile.gradDate,
       dischargeDate: formatDate(timeline.dischargeDate),
@@ -19649,6 +19691,7 @@ class VacationApp {
       const others = (this.leaves || []).filter(l => l.id !== this.editingLeaveId);
       const stats = aggregateLeaveStats(others, this.earnedLeaves, {
         expectedTotal: this.profile.expectedTotal,
+        expectedTotalSet: this.profile.expectedTotalSet === true,
         branchId: this.profile.branchId,
         gradDate: this.profile.gradDate,
         dischargeDate: dischargeStr,
@@ -19783,9 +19826,11 @@ class VacationApp {
     // 한 개의 입력칸을 그 모드의 자리로 옮긴다 — id 를 두 번 쓰지 않으면서
     // 백업은 '내용 보기'(접힘), 복구는 '예전 코드 붙여넣기'에 그대로 쓴다.
     const more = document.getElementById('backupMore');
-    const legacy = document.getElementById('backupLegacy');
+    const legacySlot = document.getElementById('backupLegacySlot');
+    // 56차 — '복구 실행'은 예전 코드 칸 바로 아래에 두고 보조 버튼으로 낮춘다.
+    //   화면의 주 동선은 위의 '백업 파일 불러오기' 하나뿐이다(검은 주버튼 두 개가 경쟁하던 문제).
     if (mode === 'export' && more) { more.appendChild(textarea); textarea.rows = 6; }
-    if (mode !== 'export' && legacy) { legacy.appendChild(textarea); textarea.rows = 4; }
+    if (mode !== 'export' && legacySlot) { legacySlot.appendChild(textarea); textarea.rows = 4; }
     // 같은 파일을 다시 고를 수 있게 매번 비운다(파일 고르기 창은 value 가 비어야 다시 뜬다)
     if (fileInput) fileInput.value = '';
     if (autoNote) autoNote.hidden = !this.native.isCapacitor;
@@ -19796,13 +19841,13 @@ class VacationApp {
       if (hint) hint.textContent = `휴가판-백업-${this.backupFileStamp()}.json`;
       textarea.value = exportBackupJson();
       textarea.readOnly = true;
-      if (actions) actions.innerHTML = '<button class="btn-sub" style="flex:1;" onclick="window.vacationApp.execCopyText()">복사하기</button>';
+      if (actions) actions.innerHTML = '<button class="btn-sub" style="flex:1;" onclick="window.vacationApp.execCopyText()">백업 코드 복사</button>';
     } else {
       if (title) title.innerText = '복구';
-      if (desc) desc.innerText = '백업 파일을 고르면 내용을 확인한 뒤 복구해요. 복구하면 지금 기기 기록을 덮어써요';
+      if (desc) desc.innerText = '복구하면 지금 기기 기록을 덮어써요';
       textarea.value = '';
       textarea.readOnly = false;
-      if (actions) actions.innerHTML = '<button class="btn-add" style="flex:1;" onclick="window.vacationApp.execImportText()">복구 실행</button>';
+      if (actions) actions.innerHTML = '';   // 주 동선은 위의 파일 불러오기 — 아래 검은 버튼을 두지 않는다
     }
   }
 
@@ -20126,7 +20171,7 @@ class VacationApp {
       return;
     }
     const summary = this.backupCountsText(probe.counts);
-    this.native.hapticSelection();
+    // 56차 — 일상 진동은 폐기했다(hapticSelection 은 빈 함수). 결과 진동 3종만 남긴다.
     this.showConfirm(
       `이 백업 파일로 복구할까요?\n\n${file.name}\n${summary}\n\n지금 기기 기록을 덮어써요.`,
       () => this.applyBackupImport(text),
