@@ -4,15 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="외출·휴가판">
-  <meta name="application-name" content="외출·휴가판">
-  <meta name="theme-color" content="#030A1A">
-  <meta name="description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <meta name="theme-color" content="#F7F5F0">
+  <!-- single-file build: manifest.json (PWA/Capacitor 전용) -->
   <title>외출·휴가판 — 복무 기록</title>
   <!-- Pretendard (SIL OFL 1.1) — KS X 1001 서브셋 3굵기 로컬 번들. build.py 가 인라인한다. -->
   <!-- 토큰이 가장 먼저 — 모든 CSS 는 여기의 값만 참조한다 -->
@@ -3510,6 +3504,537 @@ body {
 .dex-detail-no .chip.is-fresh { color: var(--gold); border-color: rgba(190,145,50,0.5); background: rgba(206,158,74,0.14); }
 
 </style>
+  <style>
+/* ══════════════════════════════════════════════════════════════
+   editorial.css — 58차 라이트 에디토리얼 (2026-12-06)
+
+   구글 스티치 디자인 시스템 + 주스 달력 시안의 '헤어라인 격자'를 우리 앱에 이식한 층.
+   · 웜 페이퍼 #F7F5F0 · 잉크 #0A1220 · 에메랄드 #0F7A63 한 색
+   · 무거운 흰 둥근 카드 → 1px 헤어라인(#D9D6CE) + 24px 리듬
+   · 화면당 큰 숫자 하나(tabular-nums), 나머지는 두세 단계 작게
+   · 글꼴은 Pretendard 그대로(스티치는 Noto Sans KR 로 대체했지만 우리는 원래 글꼴을 쓴다)
+   · 그림자·유리효과 0. 시트(모달)만 흰 면을 유지한다 — 떠 있는 층은 떠 있어야 한다.
+
+   이 파일은 glass-theme.css · dex-theme.css 뒤에 로드된다.
+   기존 규칙의 선택자·DOM 은 그대로 두고 '보이는 방식'만 바꾼다.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 토큰 ─────────────────────────────────────────────────────
+   tokens.css 의 값만 갈아 끼운다. 새 색 이름은 만들지 않는다. */
+:root {
+  --paper:        #F7F5F0;
+  --card:         #FFFFFF;   /* 시트·입력 면 (화면 본문은 투명해진다) */
+  --sunken:       #EFECE4;
+  --ink:          #0A1220;
+  --ink-2:        #3E4754;
+  --sub:          #4A5260;   /* 보조 본문 — 종이 위 7.2:1 */
+  --muted:        #6B7280;   /* 비활성·잠김 — 장식이 아닌 곳엔 쓰지 않는다 */
+  --line:         #D9D6CE;   /* 1px 헤어라인 (스티치 outline-variant) */
+  --line-soft:    #E4E1D8;
+  --accent:       #0F7A63;
+  --accent-soft:  #E7F2EF;
+  --danger:       #A33A2E;
+
+  --ink-rgb:      10 18 32;
+  --ink-2-rgb:    62 71 84;
+  --sub-rgb:      74 82 96;
+  --muted-rgb:    107 114 128;
+  --accent-rgb:   15 122 99;
+
+  /* 타입 — 에디토리얼은 큰 숫자 하나와 작은 라벨의 낙차로 읽힌다 */
+  --fs-display: 3.25rem;   /* 52 — 홈 D-day · 월급 받은 금액 */
+  --fs-h1:      1.75rem;   /* 28 */
+  --fs-h2:      1.375rem;  /* 22 — 파트너 이름 · 남음 */
+  --fs-title:   1.0625rem; /* 17 */
+  --fs-body:    0.9375rem; /* 15 */
+  --fs-label:   0.8125rem; /* 13 */
+  --fs-caption: 0.75rem;   /* 12 */
+
+  --page-x: 24px;
+  --section-gap: 24px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+}
+
+@media (max-width: 379px) {
+  :root { --page-x: 20px; --fs-display: 3rem; }
+}
+
+/* ── 화면 바탕과 여백 ───────────────────────────────────────── */
+.screen-scroll { padding-left: var(--page-x); padding-right: var(--page-x); }
+#appShell .app-header { padding-left: var(--page-x); padding-right: var(--page-x); }
+.screen .container { padding-top: 0; }
+
+/* ── 헤더 ─────────────────────────────────────────────────────
+   제목은 22px, 오른쪽은 설정 하나. 스크롤하면 아래에 헤어라인. */
+.app-header { height: calc(58px + var(--safe-area-inset-top, 0px)); }
+.app-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; }
+.app-header::after { background: var(--line); }
+.icon-btn { color: var(--ink-2); }
+
+/* 켜짐 상태는 브랜드 한 색 — 잉크 검정은 '누를 수 있는 것'의 색이지 '켜짐'의 색이 아니다 */
+.ios-toggle:checked { background-color: var(--accent); }
+
+/* 에메랄드 글자가 종이 위에서 4.5:1 을 지키도록 — 눌린 면(sunken)을 종이로 되돌린다 */
+.cycle-box { background: transparent; border: 1px solid var(--line); }
+.timeline-preview-card, .summary-card { background: transparent; border: 1px solid var(--line); }
+.ob-preview-discharge b, .summary-row strong.is-accent { color: var(--accent); }
+
+/* ── 하단 탭 — 플랫 바 ────────────────────────────────────────
+   떠 있는 알약 금지. 종이 바탕 위 1px 선 하나, 활성 탭만 잉크+에메랄드 점. */
+.app-tabbar {
+  height: calc(56px + var(--safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.tab { gap: 3px; color: var(--sub); font-size: var(--fs-caption); font-weight: 500; }
+.tab .tab-ico { width: 21px; height: 21px; stroke-width: 1.6; }
+.tab.is-active { color: var(--ink); font-weight: 600; }
+.tab.is-active .tab-ico { stroke-width: 1.9; color: var(--accent); }
+.tab.has-alert::after { top: 7px; box-shadow: 0 0 0 2px var(--paper); }
+
+/* ── 섹션 공통 ───────────────────────────────────────────────
+   카드 상자를 걷고, 섹션은 헤어라인과 여백으로만 나뉜다. */
+.glass-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 24px 0;
+}
+.glass-card + .glass-card { border-top: 1px solid var(--line); }
+
+.card-title {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--sub);
+  letter-spacing: 0.01em;
+}
+.card-head { min-height: 28px; }
+.card-sub { font-size: var(--fs-caption); }
+.card-link { color: var(--sub); font-size: var(--fs-caption); font-weight: 500; }
+.card-link .ico { width: 14px; height: 14px; }
+
+/* 진행 바 — 2.5px 실선 트랙. 굵은 막대는 카드식 잔재다. */
+.progress-bar-bg { background: var(--line); border-radius: 999px; }
+.progress-bar-fill { background: var(--accent); border-radius: 999px; }
+.hero-bar, .pay-bar, .hp-bar { height: 3px; }
+
+/* ══════════════════════════════════════════════════════════════
+   홈 — 복무 → 파트너 → 다음 일정 → 월급
+   ══════════════════════════════════════════════════════════════ */
+
+#homeStack { gap: 0; min-height: 100%; }
+/* 세로가 짧은 기기(360×660~800)에서 홈 내용이 탭바에 뚝 잘리지 않게,
+   화면 아래 22px을 종이색으로 옅게 덮는다 — '더 있다'는 스크롤 신호이자 잘린 글자의 완충.
+   390×844 이상에서는 월급 카드까지 한 화면에 들어오므로 덮지 않는다(값이 흐려 보이면 안 된다). */
+@media (max-height: 820px) {
+  #screen-home::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+    background: linear-gradient(to bottom, rgba(247, 245, 240, 0), var(--paper) 82%);
+    pointer-events: none; z-index: 4;
+  }
+}
+#homeStack > .glass-card {
+  flex: 0 0 auto;
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+#homeStack > .glass-card:first-child { border-top: 0; padding-top: 4px; }
+#homeStack > .hero-card { flex: 0 0 auto; display: flex; flex-direction: column; padding-bottom: 12px; }
+#homeStack > .hero-card .hero-facts { flex: 0 0 auto; }
+#homeStack > .hero-card .hero-fact { flex: 0 0 auto; }
+
+/* 복무 — 화면에서 가장 큰 숫자 하나 */
+#homeStack > .hero-card { padding-left: 0; padding-right: 0; }
+.hero-top { min-height: 20px; }
+.hero-kicker {
+  font-size: var(--fs-label); font-weight: 600; color: var(--sub);
+  letter-spacing: 0.01em;
+}
+.hero-dday-row { align-items: baseline; margin-top: 8px; }
+.hero-dday {
+  font-size: var(--fs-display); font-weight: 700;
+  letter-spacing: -0.045em; line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+.hero-pct { font-size: var(--fs-body); font-weight: 600; padding-bottom: 4px; }
+.hero-bar { margin-top: 14px; }
+.hero-meta { margin-top: 8px; font-size: var(--fs-caption); color: var(--sub); }
+.hero-meta b { color: var(--ink); font-weight: 600; }
+
+.hero-facts { margin-top: 14px; border-top: 1px solid var(--line); border-bottom: 0; }
+.hero-fact {
+  min-height: 38px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.hero-fact:last-child { border-bottom: 0; }
+.fact-label { width: 66px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.fact-value { font-size: var(--fs-body); font-weight: 600; letter-spacing: -0.01em; }
+.fact-dday { font-size: var(--fs-label); color: var(--accent); }
+.fact-meta { font-size: var(--fs-caption); color: var(--sub); }
+
+/* 파트너 — 서식지 한 장. 흰 카드가 아니라 옅은 하늘 그라데이션 프레임(16px)이다.
+   멘트(말풍선)는 쓰지 않는다 — 이름·지질시대·계급·바꾸기만. */
+#homeStack > .partner-card {
+  position: relative; overflow: hidden;
+  margin: 12px 0;
+  padding: 0;
+  min-height: 132px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #E6F1F4 0%, #F2F6EE 100%);
+  box-shadow: none;
+}
+.partner-biome { object-position: 50% 5%; }
+.partner-scene::after {
+  background: linear-gradient(90deg, #F6F4EE 0%, rgba(246,244,238,0.94) 34%, rgba(246,244,238,0.62) 50%, rgba(246,244,238,0.10) 68%, rgba(246,244,238,0) 78%);
+}
+.partner-info { width: 52%; padding: 12px 0; gap: 1px; justify-content: center; }
+.partner-eyebrow { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); letter-spacing: 0.01em; }
+.partner-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+.partner-meta { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.partner-change {
+  margin-top: 2px; min-height: 44px; padding: 0;
+  font-size: var(--fs-caption); font-weight: 600; color: var(--accent);
+}
+.partner-change .ico { width: 15px; height: 15px; }
+.partner-stage { width: 54%; }
+.partner-art { height: 88%; }
+/* 탭했을 때 말풍선은 띄우지 않는다(58차 지시: 세련되지 않은 멘트 제거). 몸짓만 남긴다. */
+.partner-bubble { display: none !important; }
+
+/* 다음 일정 */
+#homeStack > .next-card { padding: 14px 0 2px; }
+#homeStack .card-head { margin: 0 0 10px; }
+#homeStack > .next-card .next-row { min-height: 46px; }
+.next-row { gap: 14px; border-top: 1px solid var(--line-soft); }
+.next-row:first-child { border-top: 1px solid var(--line-soft); }
+.next-badge {
+  min-width: 48px; height: 24px; padding: 0 7px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: var(--ink-2);
+  font-size: var(--fs-caption); font-weight: 600;
+}
+.next-badge.is-accent { border-color: rgb(var(--accent-rgb) / 45%); background: transparent; color: var(--accent); }
+.next-badge.is-quiet { border-color: var(--line); background: transparent; color: var(--ink-2); }
+.next-title { font-size: var(--fs-title); font-weight: 600; }
+.next-meta { font-size: var(--fs-caption); }
+.next-chev { color: var(--muted); }
+
+/* 월급 */
+.home-pay { padding: 24px 0 10px; }
+#homeStack > .home-pay { padding: 12px 0 4px; }
+.hp-grid { margin-top: 10px; }
+.hp-label { font-size: var(--fs-caption); }
+.hp-received b { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.035em; }
+.hp-received i { font-size: var(--fs-label); color: var(--sub); font-weight: 500; }
+.hp-next b { font-size: var(--fs-body); }
+.hp-next i { font-size: var(--fs-body); }
+.hp-foot { padding-top: 8px; }
+.hp-meta { font-size: var(--fs-caption); }
+.hp-meta b { color: var(--ink); }
+.hp-head-match { color: var(--accent); }
+
+/* ══════════════════════════════════════════════════════════════
+   휴가 — 잔여 현황 → 종류별 → 목록
+   ══════════════════════════════════════════════════════════════ */
+
+.leave-card { padding: 6px 0 20px; }
+.leave-card .card-title { margin-bottom: 4px; }
+
+/* 네 숫자 — 회색 띠 대신 헤어라인 두 줄 사이에 */
+.kpi-grid {
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-top: 10px !important;
+  padding: 14px 0 12px;
+}
+.kpi-card { padding: 0 2px; text-align: left; }
+.kpi-card .label { font-size: var(--fs-caption); margin-bottom: 6px; }
+.kpi-card .value { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
+.kpi-card:last-child .value { font-size: 1.625rem; font-weight: 700; color: var(--accent); letter-spacing: -0.03em; }
+.kpi-over { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--danger); white-space: nowrap; }
+
+.stats-container { margin-top: 4px; }
+.stat-row { padding: 16px 0; border-top: 1px solid var(--line-soft); }
+.stat-row:first-child { border-top: 0; padding-top: 14px; }
+.stat-header { margin-bottom: 10px; }
+.stat-title { font-size: var(--fs-body); font-weight: 600; }
+.stat-numbers { font-size: var(--fs-body); }
+.stat-numbers span { font-size: var(--fs-caption); }
+.stat-bar-bg { height: 2.5px; }
+.sub-stats { margin-top: 10px; font-size: var(--fs-caption); }
+
+.leave-accrual-btn, .leave-register-btn {
+  border-radius: 10px; font-size: var(--fs-label); font-weight: 600;
+}
+.leave-accrual-btn { border-color: var(--line); background: transparent; }
+.leave-register-btn { background: var(--accent); border-color: var(--accent); color: #fff; }
+.leave-register-btn .ico { color: #fff; }
+.leave-list-head { margin: 16px 0 18px; }
+
+/* 예정/다녀옴 — 회색 알약 대신 밑줄 탭 */
+.segment { background: transparent; border-radius: 0; padding: 0; gap: 22px; border-bottom: 0; width: 100%; }
+.segment-btn {
+  position: relative; min-width: 44px; min-height: 44px; padding: 0 4px; border-radius: 0;
+  color: var(--sub); font-weight: 500; font-size: var(--fs-label);
+}
+.segment-btn.is-on { background: transparent; color: var(--ink); font-weight: 700; }
+/* 밑줄은 글자 바로 아래에 — 44px 표적의 바닥까지 내리면 글자와 20px 떨어져 따로 논다 */
+.segment-btn.is-on::after {
+  content: ''; position: absolute; left: 4px; right: 4px; bottom: 9px; height: 2px; background: var(--ink);
+}
+
+.leave-list-card { padding: 0; }
+.leave-table tr[data-seg] { padding: 16px 0; border-top: 1px solid var(--line-soft); }
+.leave-table tr[data-seg]:first-child { border-top: 0; }
+.leave-period { font-size: var(--fs-body); font-weight: 600; }
+.leave-kind { font-size: var(--fs-caption); color: var(--sub); }
+.row-open { color: var(--muted); }
+.leave-register-btn { margin-top: 20px; min-height: 50px; }
+.empty-state { padding: 28px 0; }
+
+/* ══════════════════════════════════════════════════════════════
+   달력 — 헤어라인 격자 · 큰 숫자 없음(달 자체가 주인공)
+   ══════════════════════════════════════════════════════════════ */
+
+.cal-nav {
+  margin: 0 calc(var(--page-x) * -1) 6px;
+  padding: 8px var(--page-x) 10px;
+  gap: 8px;
+}
+.cal-nav-label { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; }
+#screen-calendar.is-annual .cal-nav-label { font-size: 1.0625rem; text-align: left; }
+#screen-calendar.is-annual .cal-nav-month { flex: 1; }
+.cal-nav-label .cal-nav-span { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-top: 1px; }
+.cal-nav-btn { width: 40px; height: 40px; border: 0; background: transparent; color: var(--ink-2); }
+.cal-nav-btn .ico { width: 20px; height: 20px; }
+.cal-nav-btn:disabled { opacity: 0.3; }
+.cal-today-btn {
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  background: transparent; border: 1px solid var(--line); color: var(--ink-2);
+  font-size: var(--fs-caption); font-weight: 600;
+}
+.cal-segment { background: transparent; border-radius: 0; padding: 0; gap: 14px; }
+.cal-seg-btn {
+  min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 0;
+  color: var(--sub); font-weight: 500; position: relative;
+}
+.cal-seg-btn.is-on { background: transparent; color: var(--ink); font-weight: 700; }
+.cal-seg-btn.is-on::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: 10px; height: 2px; background: var(--accent);
+}
+
+.cal-legend {
+  margin: 2px calc(var(--page-x) * -1) 4px;
+  padding: 6px var(--page-x) 10px;
+  gap: 10px 14px;
+  font-size: var(--fs-caption); color: var(--sub);
+  border-bottom: 1px solid var(--line);
+}
+.cal-legend .lg-row { gap: 10px 14px; }
+#screen-calendar.is-annual #calLegend { margin: 0 calc(var(--page-x) * -1) 4px; padding-left: var(--page-x); padding-right: var(--page-x); }
+
+.cal-header { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); padding: 10px 0 6px; }
+.cal-header.is-sun { color: var(--danger); }
+.cal-day { border-bottom: 1px solid var(--line); }
+.cal-day.empty { border-bottom: 1px solid var(--line); }
+.cal-num { font-size: var(--fs-label); font-weight: 500; color: var(--ink-2); }
+.cal-day.is-today .cal-num { background: var(--ink); color: #fff; }
+.cal-day.is-leave-sched .cal-num { color: var(--ink); font-weight: 600; }
+.cal-day.is-leave-ongoing .cal-num { color: var(--accent); }
+.cal-band.is-past { background: rgb(var(--accent-rgb) / 10%); }
+.cal-band.is-sched { background: rgb(var(--accent-rgb) / 16%); border-color: rgb(var(--accent-rgb) / 45%); }
+.cal-band.is-ongoing { background: var(--accent); }
+.cal-day.out-of-service .cal-num { color: var(--muted); }
+/* +3/+1 적립 표식 — 날짜 숫자(가운데)와 같은 줄에 있으면 '4+3'처럼 붙어 읽힌다.
+   칸의 오른쪽 아래(점 표식 줄)로 내려 숫자와 분리한다. */
+/* +3/+1 적립 표식 — 날짜 숫자와 같은 줄에 두면 '4+3'으로 붙고, 숫자를 밀면 요일 축이 어긋난다.
+   숫자는 제자리에 두고, 표식은 칸의 오른쪽 아래(점 표식 줄)로 내린다. 종이 바탕을 깔아
+   휴가 띠 끝과 겹쳐도 한 조각으로 읽히게 한다. */
+.accrual-badge {
+  top: auto; bottom: 0; right: 1px;
+  font-size: var(--fs-caption); line-height: 1.1;
+  background: var(--paper); padding: 0 1px;
+}
+
+.cal-records { margin-top: 26px; }
+.cal-records-head { padding: 0 0 10px; border-bottom: 1px solid var(--ink); }
+.cal-records-head h3 { font-size: var(--fs-label); font-weight: 700; }
+.cal-records-head span { font-size: var(--fs-caption); color: var(--sub); }
+.cal-records-list { background: transparent; border-radius: 0; padding: 0; box-shadow: none; }
+.record-row { min-height: 50px; border-top: 1px solid var(--line-soft); }
+.record-row:first-child { border-top: 0; }
+.record-date { font-size: var(--fs-caption); color: var(--ink-2); }
+.record-tag { border-radius: 4px; padding: 2px 7px; font-size: var(--fs-caption); }
+.record-text { font-size: var(--fs-label); }
+
+/* 연간 — 흰 카드 대신 종이 위 격자. 3열은 57차 그대로. */
+.cal-annual { gap: 18px 14px; padding-bottom: 16px; }
+.mini-month {
+  background: transparent; border-radius: 0;
+  padding: 0 0 10px; gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.mini-month:active { background: transparent; opacity: 0.6; }
+.mini-month .month-title { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); text-align: left; }
+.mini-month.is-current .month-title { color: var(--accent); font-weight: 700; }
+.mini-grid { gap: 2px; }
+.mini-day { border-radius: 2px; background: var(--line-soft); }
+.mini-day.empty { background: transparent; }
+.mini-day.is-out { background: transparent; border: 1px solid var(--line-soft); }
+.mini-day.is-today { background: var(--ink); }
+/* 연간 범례의 '오늘'도 칸과 같은 잉크색 — 금색은 옛 색이고, 실제 칸은 잉크다 */
+.cal-legend .lg-swatch.is-today { background: var(--ink); }
+.mini-day.is-leave { background: var(--accent); }
+.mini-day.is-leave-past { background: rgb(var(--accent-rgb) / 40%); }
+
+/* ══════════════════════════════════════════════════════════════
+   월급 — 받은 월급 하나를 크게
+   ══════════════════════════════════════════════════════════════ */
+
+.pay-hero { padding: 8px 0 26px; }
+.pay-kicker { font-size: var(--fs-label); font-weight: 600; color: var(--sub); }
+.pay-amount { margin-top: 8px; gap: 4px; }
+.pay-amount b { font-size: 3rem; font-weight: 700; letter-spacing: -0.045em; }
+.pay-amount span { font-size: var(--fs-title); font-weight: 500; color: var(--sub); }
+.pay-bar { margin-top: 20px; }
+.pay-hero-row { font-size: var(--fs-caption); margin-top: 10px; }
+.pay-hero-row b { color: var(--ink); }
+.pay-facts { margin-top: 22px; padding-top: 0; border-top: 1px solid var(--line); gap: 0; }
+.pay-fact { padding: 14px 0; }
+.pay-fact + .pay-fact { border-left: 1px solid var(--line); padding-left: 18px; }
+.pay-fact-label { font-size: var(--fs-caption); }
+.pay-fact-value { font-size: var(--fs-h2); font-weight: 700; }
+.pay-fact-meta { font-size: var(--fs-caption); }
+
+.pay-savings { padding: 20px 0; }
+.pay-savings[data-on="0"] { padding: 14px 0; }
+.pay-savings .card-head { min-height: 0; }
+.pay-savings[data-on="1"] {
+  background: transparent;
+  box-shadow: none;
+  border-left: 0;
+}
+.pay-savings .card-title { color: var(--ink); }
+.pay-savings[data-on="1"] .pay-combined-total b { color: var(--ink); }
+.pay-savings-range, .pay-savings-foot { font-size: var(--fs-caption); }
+
+.pay-ranks { padding: 22px 0 6px; }
+.pay-rank-row { min-height: 48px; border-top: 1px solid var(--line-soft); }
+.pay-rank-row:first-child { border-top: 0; }
+.pay-rank-name { font-size: var(--fs-label); }
+.pay-rank-period { font-size: var(--fs-caption); }
+.pay-rank-amount { font-size: var(--fs-label); }
+.pay-rank-now { font-size: var(--fs-caption); }
+.pay-rank-pill { font-size: var(--fs-caption); }
+
+.pay-timeline { padding: 22px 0 6px; }
+.pay-year-head { font-size: var(--fs-caption); border-top: 1px solid var(--line); padding: 14px 0 6px; margin-top: 4px; }
+.pay-year-note { margin-left: 6px; font-style: normal; font-weight: 500; color: var(--sub); }
+.pay-year-head:first-child { border-top: 0; }
+.pay-month-row { min-height: 46px; border-top: 1px solid var(--line-soft); }
+.pay-month-name { font-size: var(--fs-label); }
+.pay-month-amt { font-size: var(--fs-label); }
+
+
+.pay-note { padding: 22px 0 4px; border-top: 1px solid var(--line); }
+.pay-note-line { font-size: var(--fs-caption); color: var(--sub); }
+.pay-unsupported { padding: 22px 0; }
+
+/* 적금 토글·스테퍼는 손가락 표적을 지킨다 */
+.pay-step-btn { width: 40px; height: 40px; border: 1px solid var(--line); background: transparent; }
+.pay-step-btn:active { background: var(--sunken); }
+.pay-savings-pick { background: transparent; border: 1px solid var(--line); }
+
+/* ══════════════════════════════════════════════════════════════
+   도감 — 수집 화면의 정체성은 지키고, 머리·칩·타일만 같은 종이 위로
+   ══════════════════════════════════════════════════════════════ */
+
+.dex-bar-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; }
+.dex-chip-action {
+  background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--ink-2); font-size: var(--fs-caption); font-weight: 600; padding: 0 12px;
+}
+.dex-hero-title { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.03em; }
+.dex-hero-links button { background: transparent; border: 1px solid var(--line); border-radius: 10px; }
+.dex-hero-next { background: transparent; border: 1px solid var(--line); border-radius: 12px; }
+.dex-erachips .dex-era-chip, .dex-era-chip { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+.dex-era-chip.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* 도감 카드 — 다른 탭과 같은 종이 위로. 그림 타일(10px)만 남기고 흰 상자·그림자를 걷는다. */
+.dex-card {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  border-bottom: 1px solid var(--line-soft); padding-bottom: 10px;
+}
+.dex-card-art { border-radius: 10px; }
+.dex-card-name { padding: 8px 2px 0 2px; }
+.dex-card-sub { padding: 2px 2px 0 2px; }
+.dex-grid { gap: 16px 12px; }
+.dex-card.is-today { border-color: var(--line-soft); box-shadow: none; }
+.dex-card:active { transform: none; opacity: 0.7; }
+
+/* ══════════════════════════════════════════════════════════════
+   시트·모달 — 떠 있는 층은 흰 면 그대로. 모서리·제목만 다듬는다.
+   ══════════════════════════════════════════════════════════════ */
+.modal-box { border-radius: 20px 20px 0 0; border-top: 0; box-shadow: 0 -1px 0 var(--line); }
+.modal-header h4 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
+.modal-handle { background: var(--line); }
+.modal-summary { font-size: var(--fs-label); color: var(--sub); }
+label, .form-label { font-size: var(--fs-caption); color: var(--sub); }
+input, select, textarea { border-radius: 8px; }
+button.btn-add { background: var(--accent); border-color: var(--accent); border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
+button.btn-sub { background: transparent; border-color: var(--line); border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
+.setting-group { background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0 4px; margin-bottom: 4px; }
+.setting-group-title { font-size: var(--fs-caption); color: var(--sub); letter-spacing: 0.02em; }
+.setting-link { border-bottom: 1px solid var(--line-soft); }
+.dex-sheet { border-radius: 20px 20px 0 0; }
+.dex-sheet-head h3 { font-size: 1.125rem; font-weight: 700; }
+
+/* 축하 팝업 · 다이얼로그 — 흰 면 유지, 라운드만 낮춘다 */
+.celebration-box { border-radius: 16px; }
+.app-dialog-box { border-radius: 16px; }
+
+/* 설정의 백업·복구 등 보조 버튼은 헤어라인 아웃라인 */
+.btn-quiet-danger { border-color: rgb(var(--danger-rgb) / 30%) !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   온보딩 — 종이 위 한 화면. 카드 대신 문장과 헤어라인.
+   ══════════════════════════════════════════════════════════════ */
+.onboarding-backdrop { background: var(--paper); }
+.onboarding-card, .onboarding-box { background: transparent; box-shadow: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   좁은 화면(360) 보정 — 글자 크기는 지키고 여백만 조인다
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 379px) {
+  #homeStack > .glass-card { padding: 18px 0; }
+  #homeStack > .hero-card { padding-bottom: 12px; }
+  #homeStack > .hero-card .hero-fact { min-height: 36px; }
+  #homeStack > .hero-card .hero-facts { margin-top: 12px; }
+  #homeStack > .partner-card { min-height: 122px; margin: 14px 0; }
+  #homeStack > .partner-info { padding: 14px 0 12px 18px; }
+  #homeStack > .next-card { padding: 14px 0 2px; }
+  #homeStack > .next-card .next-row { min-height: 44px; }
+  #homeStack > .home-pay { padding: 12px 0 6px; }
+  .partner-info { padding: 14px 0 12px 18px; }
+  .partner-name { font-size: 1.25rem; }
+  .hero-dday { font-size: 3rem; }
+  .hero-bar { margin-top: 12px; }
+  .hero-meta { margin-top: 6px; }
+  .pay-amount b { font-size: 2.75rem; }
+  .cal-nav-label { font-size: 1.125rem; }
+}
+
+</style>
 </head>
 <body>
   <!-- ══════════════════════════════════════════════════════════════
@@ -3699,6 +4224,7 @@ body {
               <div class="kpi-card">
                 <span class="label">남음</span>
                 <span id="kpiRemain" class="value">0일</span>
+                <span id="kpiOver" class="kpi-over" style="display:none;"></span>
               </div>
             </div>
             <div id="statsContainer" class="stats-container">
@@ -4245,7 +4771,7 @@ body {
               <span class="slot-card-state" id="slotState-lunch">비어 있음</span>
             </div>
             <div class="slot-card-field">
-              <input type="text" class="slot-input" id="slotInput-lunch" maxlength="60" autocomplete="off" placeholder="예: 12시, 민수랑 국밥" aria-labelledby="slotLabel-lunch">
+              <input type="text" class="slot-input" id="slotInput-lunch" maxlength="60" autocomplete="off" placeholder="예: 12시, 만날 곳" aria-labelledby="slotLabel-lunch">
               <button type="button" class="slot-clear" id="slotClear-lunch" style="display:none;" aria-label="점심 약속 지우기"><span data-icon="close"></span></button>
             </div>
           </div>
@@ -4256,7 +4782,7 @@ body {
               <span class="slot-card-state" id="slotState-dinner">비어 있음</span>
             </div>
             <div class="slot-card-field">
-              <input type="text" class="slot-input" id="slotInput-dinner" maxlength="60" autocomplete="off" placeholder="예: 7시, 중대 동기 모임" aria-labelledby="slotLabel-dinner">
+              <input type="text" class="slot-input" id="slotInput-dinner" maxlength="60" autocomplete="off" placeholder="예: 7시, 만날 곳" aria-labelledby="slotLabel-dinner">
               <button type="button" class="slot-clear" id="slotClear-dinner" style="display:none;" aria-label="저녁 약속 지우기"><span data-icon="close"></span></button>
             </div>
           </div>
@@ -5339,7 +5865,9 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     const over = used - (Number(earnedByType[k]) || 0);
     if (over > 0) overByType[k] = over;
   });
-  const overTotal = Math.max(0, totalConsumed - grandEarnedTotal);
+  // 58차 — 초과는 '순합계'가 아니라 '종류별로 넘은 날의 합'이다.
+  //   다른 종류에 잔여가 남아 있어도 포상 1일 초과는 사라지지 않는다(화면의 초과 배지와 같은 기준).
+  const overTotal = Object.values(overByType).reduce((a, n) => a + (Number(n) || 0), 0);
 
   return {
     expectedTotal: Number(expectedTotal) || grandEarnedTotal,
@@ -14295,7 +14823,7 @@ const PayScreen = {
       if (mo.year !== lastYear) {
         lastYear = mo.year;
         const yearTotal = s.months.filter((x) => x.year === mo.year).reduce((a, x) => a + x.amount, 0);
-        html += `<div class="pay-year-head"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원</span></div>`;
+        html += `<div class="pay-year-head"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원<i class="pay-year-note">예정 포함</i></span></div>`;
       }
       const paid = mo.depositDate <= s.todayStr;
       const note = mo.merged ? `${Number(mo.depositDate.slice(5, 7))}.${mo.depositDate.slice(8, 10)} 함께` : '';
@@ -17301,11 +17829,19 @@ class VacationApp {
     const kpiUsed = document.getElementById('kpiUsed');
     const kpiSched = document.getElementById('kpiScheduled');
     const kpiRemain = document.getElementById('kpiRemain');
+    const kpiOver = document.getElementById('kpiOver');
 
     if (kpiEarned) kpiEarned.innerText = `${stats.grandEarnedTotal}일`;
     if (kpiUsed) kpiUsed.innerText = `${stats.usedTotal}일`;
     if (kpiSched) kpiSched.innerText = `${stats.schedTotal}일`;
     if (kpiRemain) kpiRemain.innerText = `${stats.remainingTotal}일`;
+    // 58차 — '남음'은 전체−사용−예정이고, 종류별 잔여는 0일에서 멈춘다. 초과분이 있으면
+    //   두 숫자가 1일 어긋나 보이므로, 그 1일이 어디서 왔는지 이 칸에서 바로 말한다.
+    if (kpiOver) {
+      const over = Number(stats.overTotal) || 0;
+      kpiOver.innerText = over > 0 ? `초과 ${over}일` : '';
+      kpiOver.style.display = over > 0 ? '' : 'none';
+    }
 
     this.renderStatsUI(stats);
     this.syncLeaveAlert(stats);
@@ -20448,13 +20984,5 @@ if (document.readyState === 'loading') {
   window.vacationApp.init();
 }
 </script>
-<script>
-  /* PWA 오프라인 캐시 — GitHub Pages 공유본에서만 동작(https 필요) */
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
-    });
-  }
-  </script>
 </body>
 </html>
