@@ -10552,7 +10552,6 @@ const NEUTRAL_PROFILE = {
   enlistDate: '2026-01-05',
   gradDate: '2026-02-05',
   expectedTotal: 28,          // 화면에 보이는 기본값은 군별 규정 연가(28·24·27)다 — 실제 계산은 expectedTotalSet 이 true 일 때만 이 값을 쓴다
-  expectedTotalSet: false,    // 사용자가 '받을 휴가'를 직접 고쳤는가 (56차)
   isCrewMode: false,
   crewStartDate: '',
   calendarSync: false
@@ -10619,7 +10618,8 @@ function sanitizeProfile(raw) {
   p.expectedTotal = Number.isFinite(exp) && exp > 0 ? Math.min(200, Math.round(exp)) : base.expectedTotal;
   // 56차 — 이 값은 사용자가 직접 고쳤을 때만 연가 총일수를 대신한다.
   //   예전 프로필(플래그 없음)은 규정 연가를 그대로 쓴다: 값이 100 이어도 화면 숫자가 갑자기 바뀌지 않는다.
-  p.expectedTotalSet = p.expectedTotalSet === true;
+  //   false 일 때는 키를 만들지 않는다 — 저장 모양이 바뀌면 백업 JSON 비교·데이터 보존 검사가 흔들린다.
+  if (p.expectedTotalSet === true) p.expectedTotalSet = true; else delete p.expectedTotalSet;
   p.isCrewMode = !!p.isCrewMode;
   // 기기 캘린더 자동 연동 설정은 참/거짓만 허용
   p.calendarSync = p.calendarSync === true;
