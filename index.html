@@ -763,6 +763,30 @@ body.keyboard-open .dex-sheet { scroll-behavior: auto; }
 .modal-handle { width: 36px; height: 4px; background: var(--line); border-radius: var(--r-pill); margin: 0 auto 16px auto; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
 .modal-header h4 { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+
+/* ── 날짜 시트 — 이전/다음 날 (56차) ───────────────────────────
+   제목을 가운데 두고 양옆에 44px 화살표. 닫기는 오른쪽 위에 그대로 둔다.
+   쓸기는 .modal-box 의 touch-action: pan-y 로 세로 스크롤과 분리한다. */
+.day-modal-header { position: relative; justify-content: center; gap: 2px; }
+.day-modal-header #modalDateTitle { flex: 0 1 auto; text-align: center; }
+.day-modal-header .btn-close { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.day-nav-btn {
+  width: 44px; height: 44px; flex: none; border: none; background: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: var(--ink-2);
+  border-radius: var(--r-circle);
+}
+.day-nav-btn .ico { width: 20px; height: 20px; }
+.day-nav-btn:active { background: var(--card-sunk); }
+.day-nav-btn[disabled] { color: var(--line); cursor: default; background: none; }
+#modalBackdrop .modal-box { touch-action: pan-y; }
+/* 날짜가 바뀐 방향으로 제목이 살짝 밀려 와 '넘어갔다'는 것을 손끝 없이도 알린다 */
+#modalDateTitle.day-flip-next { animation: dayFlipNext 200ms var(--ease-out); }
+#modalDateTitle.day-flip-prev { animation: dayFlipPrev 200ms var(--ease-out); }
+@keyframes dayFlipNext { from { opacity: 0.4; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@keyframes dayFlipPrev { from { opacity: 0.4; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #modalDateTitle.day-flip-next, #modalDateTitle.day-flip-prev { animation: none; }
+}
 .btn-close {
   background: var(--card-sunk); border: none; color: var(--ink-2);
   font-size: var(--fs-body); cursor: pointer; width: 44px; height: 44px; border-radius: var(--r-circle);
@@ -2208,10 +2232,6 @@ body {
   background: repeating-linear-gradient(-45deg, var(--sunken) 0 5px, var(--line) 5px 10px);
   border-color: var(--line); color: var(--muted);
 }
-/* 자리 없음 — 복귀일 저녁. 테두리도 링도 없이 가로선 하나만 남긴다 */
-.slot-meal.is-closed { background: var(--sunken); border-color: transparent; }
-.slot-dash { width: 14px; height: 2px; border-radius: var(--r-pill); background: var(--muted); }
-
 /* 스토리 카드 — 표를 9:16 한 장으로 내보낸다 */
 .slots-story {
   width: 100%; min-height: 48px; margin-top: var(--sp-5);
@@ -4197,8 +4217,12 @@ body {
   <div id="modalBackdrop" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-handle"></div>
-      <div class="modal-header">
-        <h4 id="modalDateTitle">날짜</h4>
+      <div class="modal-header day-modal-header">
+        <!-- 56차 — 날짜를 좌우로 쓸거나 화살표로 넘긴다. 휴가 중 연속 날짜를 보려고
+             시트를 닫고 다시 여는 동작을 없앤다. -->
+        <button class="day-nav-btn" type="button" id="dayPrevBtn" aria-label="이전 날" onclick="window.vacationApp.shiftDayModal(-1)"><span data-icon="chevron-left" data-icon-class="ico"></span></button>
+        <h4 id="modalDateTitle" aria-live="polite">날짜</h4>
+        <button class="day-nav-btn" type="button" id="dayNextBtn" aria-label="다음 날" onclick="window.vacationApp.shiftDayModal(1)"><span data-icon="chevron-right" data-icon-class="ico"></span></button>
         <button class="btn-close" onclick="window.vacationApp.closeDayModal()" aria-label="닫기"><span data-icon="close"></span></button>
       </div>
 
@@ -13625,7 +13649,7 @@ const CalendarScreen = {
     const { y, m } = all[idx];
     track.appendChild(this.createMonthBlock(y, m, today, timeline));
     host.appendChild(track);
-    host.dataset.month = `${y}-${m}`;
+    host.dataset.month = `${y}-${String(m + 1).padStart(2, '0')}`;   // 56차 — 달력 블록과 같은 1-based 표기
   },
 
   /** 연간 — 3열 미니 캘린더. 22개월이 스크롤 한 화면에 6개월씩 들어온다 */
@@ -15254,7 +15278,8 @@ class CelebrationUI {
  * 세 화면, 세 규칙
  *   ① 휴가 요약(openForLeave) — 날짜마다 점심·저녁 두 칸의 **유무만** 보여 준다.
  *      예매 좌석표(37차 시안 B): 빈 칸 = 흰 면 + 초록 테두리 + 가운데 초록 링(○),
- *      약속 있는 칸 = 베이지 사선 빗금 + 사람 아이콘, 복귀일 저녁 = 회색 면 + 가로선(자리 없음).
+ *      약속 있는 칸 = 베이지 사선 빗금 + 사람 아이콘, 빈 칸 = 초록 링(○).
+ *      (56차 — 복귀일 저녁도 다른 날과 똑같이 연다. 부대로 돌아가는 날에도 저녁 약속을 잡을 수 있다.)
  *      내용은 DOM 에도 넣지 않는다. 범례·안내 문구 없이 표만 남긴다(37차 지시).
  *   ② 날짜 시트(renderDayBlock) — 그날 두 칸의 **내용**을 카드에서 바로 보고 넣고 고친다.
  *   ③ 스토리 카드(openStory) — ①의 표를 1080×1920 한 장으로 그린다(39차).
@@ -15279,14 +15304,10 @@ const MEET_SLOT_DEFS = Object.freeze([
   { id: 'dinner', label: '저녁', glyph: 'moon' }
 ]);
 
-/** 복귀일(휴가 마지막 날)에는 이 칸을 '자리 없음'으로 둔다 — 부대로 돌아가는 날 저녁이다 */
-const MEET_RETURN_CLOSED = Object.freeze(['dinner']);
-
 const MEET_SLOT_MAX = 60;
 const MEET_PLACE_MAX = 24;
 const MEET_SLOT_FILLED = '약속 있음';
 const MEET_SLOT_EMPTY = '비어 있음';
-const MEET_SLOT_CLOSED = '복귀일이라 자리 없음';
 
 /**
  * 날짜 시트 카드의 표식 — 해(점심)·달(저녁).
@@ -15311,14 +15332,10 @@ function slotIcon(name) {
  * 요약 한 칸의 속 — 예매 좌석표.
  *   empty  : 가운데 초록 링(○)만 — '앉을 수 있는 자리'
  *   filled : 흐린 사람 아이콘 — '이미 누가 앉은 자리'
- *   closed : 가로선 하나 — '자리 자체가 없는 시간'(복귀일 저녁)
- * 세 모양은 면이 아니라 형태가 달라 색각이상·흑백 캡처에서도 구분된다.
+ * 두 모양은 면이 아니라 형태가 달라 색각이상·흑백 캡처에서도 구분된다.
  * 약속 글자는 넣지 않고, 상태는 화면 낭독기용 글자로만 남긴다.
  */
 function slotCellHtml(def, state) {
-  if (state === 'closed') {
-    return `<span class="slot-dash" aria-hidden="true"></span><span class="sr-only">${def.label} ${MEET_SLOT_CLOSED}</span>`;
-  }
   if (state === 'filled') {
     let icon = '';
     try {
@@ -15355,7 +15372,7 @@ function slotText(slots, date, id) {
 }
 
 /**
- * 요약 모델 — 날짜별 '있음/없음/자리 없음'만 담는다.
+ * 요약 모델 — 날짜별 '있음/없음'만 담는다.
  * 이 객체에는 약속 내용이 절대 들어가지 않는다(요약 화면의 프라이버시는 모델에서부터 지킨다).
  */
 function slotSummary(leave, slots, todayStr) {
@@ -15373,20 +15390,15 @@ function slotSummary(leave, slots, todayStr) {
       filled: {}
     };
     MEET_SLOT_DEFS.forEach((def) => { row.filled[def.id] = slotText(slots, date, def.id) !== ''; });
-    // 복귀일 저녁은 비어 있어도 '자리 없음' — 부대로 돌아가는 날이다(약속을 적어 두었으면 그 약속이 이긴다)
-    row.closed = {};
-    MEET_SLOT_DEFS.forEach((def) => {
-      row.closed[def.id] = !!row.returnDay && MEET_RETURN_CLOSED.indexOf(def.id) >= 0 && !row.filled[def.id];
-    });
+    // 56차 — 복귀일 저녁도 다른 날과 같이 '비어 있음/약속 있음' 두 상태뿐이다.
     return row;
   });
 }
 
-/** 한 칸의 화면 상태 — 'filled' | 'closed' | 'empty' */
+/** 한 칸의 화면 상태 — 'filled' | 'empty' */
 function slotState(row, id) {
   if (!row) return 'empty';
   if (row.filled && row.filled[id]) return 'filled';
-  if (row.closed && row.closed[id]) return 'closed';
   return 'empty';
 }
 
@@ -15538,7 +15550,7 @@ function meetHatch(ctx, x, y, w, h, r) {
   ctx.restore();
 }
 
-/** 한 칸 그리기 — 빈 자리(○) · 찬 자리(빗금+사람) · 자리 없음(가로선) */
+/** 한 칸 그리기 — 빈 자리(○) · 찬 자리(빗금+사람) */
 function meetDrawCell(ctx, x, y, w, h, state) {
   const r = Math.min(22, h * 0.3);
   if (state === 'filled') {
@@ -15548,19 +15560,6 @@ function meetDrawCell(ctx, x, y, w, h, state) {
     ctx.lineWidth = 3;
     ctx.stroke();
     meetDrawPeople(ctx, x + w / 2, y + h / 2 + h * 0.04, h * 0.52, MEET_CARD.muted);
-    return;
-  }
-  if (state === 'closed') {
-    meetRoundRect(ctx, x, y, w, h, r);
-    ctx.fillStyle = MEET_CARD.sunken;
-    ctx.fill();
-    ctx.strokeStyle = MEET_CARD.muted;
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + w / 2 - Math.min(20, w * 0.1), y + h / 2);
-    ctx.lineTo(x + w / 2 + Math.min(20, w * 0.1), y + h / 2);
-    ctx.stroke();
     return;
   }
   meetRoundRect(ctx, x, y, w, h, r);
@@ -15800,7 +15799,7 @@ async function renderMeetStoryCard(canvas, model) {
 
   // 한 줄 범례 — 이 카드는 앱을 모르는 사람이 스토리에서 처음 보는 화면이다(43차).
   // 표보다 눈에 덜 띄게, 카드 아래 여백에만 둔다.
-  const legend = '○ 자리 있음  ·  빗금 약속 있음  ·  — 자리 없음';
+  const legend = '○ 자리 있음  ·  빗금 약속 있음';
   ctx.font = meetFont(500, 26);
   ctx.fillStyle = C.muted;
   ctx.textAlign = 'center';
@@ -15932,7 +15931,7 @@ const SlotUI = {
         <span class="slots-place-label">만날 곳</span>
         <span class="slots-place-mark" aria-hidden="true">${slotIcon('edit')}</span>
         <input type="text" class="slots-place" id="slotsPlace" maxlength="${MEET_PLACE_MAX}" autocomplete="off"
-          value="${escapeHtml(this.place(leave.id))}" placeholder="만날 곳" aria-label="만날 곳">
+          value="${escapeHtml(this.place(leave.id))}" placeholder="예: 서울 · 수원" aria-label="만날 곳">
       </div>
       <div class="slots-grid">
         ${head}
@@ -16406,6 +16405,7 @@ class VacationApp {
       onLeave: (tab) => this.onTabLeave(tab)
     });
     this.bindStickyHeader();
+    this.initDaySwipe();
 
     const firstRun = isStoreFirstRun();
     this.profile = loadProfile();
@@ -18015,6 +18015,7 @@ class VacationApp {
         return;
       }
     }
+    const wasOpen = this.activeModalDate && document.getElementById('modalBackdrop')?.classList.contains('active');
     this.activeModalDate = dateStr;
     const titleEl = document.getElementById('modalDateTitle');
     if (titleEl) {
@@ -18024,6 +18025,15 @@ class VacationApp {
         : dateStr.replace(/-/g, '.');
     }
     this.setModalActive('modalBackdrop', true);
+    // 56차 — 날짜를 넘겨 볼 수 있게 됐으니, 복무 첫날·마지막 날에서는 화살표를 잠근다.
+    this.syncDayNavButtons(dateStr);
+    // 달력 탭 위에서 열린 시트라면, 달이 바뀔 때 배경 달력도 그 달로 따라간다
+    this.syncDayCalendarMonth(dateStr);
+    // 다른 날로 넘어왔으면 시트를 맨 위부터 보여 준다(아래를 보던 자리가 남아 있으면 어색하다)
+    if (wasOpen) {
+      const box = document.querySelector('#modalBackdrop .modal-box');
+      if (box) box.scrollTop = 0;
+    }
 
     this.updateDayLeaveInfo(dateStr);
     // 휴가 날이면 점심·저녁 두 칸을 이 시트 안에 펼친다 (43차부터 두 빌드 공통)
@@ -18097,6 +18107,121 @@ class VacationApp {
     if (!Number.isFinite(id)) return;
     this.closeDayModal();
     this.openLeaveSheet(id);
+  }
+
+  /** 날짜 시트에서 하루 앞/뒤로 — 쓸기와 화살표가 같은 함수를 쓴다 */
+  shiftDayModal(delta) {
+    const cur = this.activeModalDate;
+    const step = Number(delta) > 0 ? 1 : -1;
+    if (!cur || !step) return false;
+    const d = parseDate(cur);
+    if (!d) return false;
+    d.setDate(d.getDate() + step);
+    const next = formatDate(d);
+    if (next === cur) return false;
+    // 복무 기간 밖으로는 넘어가지 않는다(화살표는 잠겨 있지만 쓸기 경로도 막는다)
+    if (this.profile) {
+      const timeline = getAppTimeline(this.profile);
+      const enlistStr = formatDate(timeline.enlistDate);
+      const dischargeStr = formatDate(timeline.dischargeDate);
+      if (next < enlistStr || next > dischargeStr) {
+        this.native.hapticWarning();
+        this.native.showToast(next < enlistStr ? '입대 전 날짜예요' : '전역 후 날짜예요', 'warning');
+        return false;
+      }
+    }
+    this.openDayModal(next);
+    const title = document.getElementById('modalDateTitle');
+    if (title) {
+      title.classList.remove('day-flip-next', 'day-flip-prev');
+      void title.offsetWidth;   // 같은 애니메이션을 연속으로 다시 재생하려면 리플로우가 필요하다
+      title.classList.add(step > 0 ? 'day-flip-next' : 'day-flip-prev');
+      setTimeout(() => title.classList.remove('day-flip-next', 'day-flip-prev'), 260);
+    }
+    return true;
+  }
+
+  /** 복무 첫날·마지막 날에서는 그 방향 화살표를 잠근다 */
+  syncDayNavButtons(dateStr) {
+    const prev = document.getElementById('dayPrevBtn');
+    const next = document.getElementById('dayNextBtn');
+    if (!prev || !next) return;
+    let enlistStr = '';
+    let dischargeStr = '';
+    if (this.profile) {
+      try {
+        const tl = getAppTimeline(this.profile);
+        enlistStr = formatDate(tl.enlistDate);
+        dischargeStr = formatDate(tl.dischargeDate);
+      } catch (e) { /* 프로필 없이도 시트는 열린다 */ }
+    }
+    prev.disabled = !!(enlistStr && dateStr <= enlistStr);
+    next.disabled = !!(dischargeStr && dateStr >= dischargeStr);
+  }
+
+  /** 달력 탭을 보고 있을 때만 — 시트에서 고른 날짜의 달로 배경 달력을 맞춘다 */
+  syncDayCalendarMonth(dateStr) {
+    if (!this.profile || typeof AppNav === 'undefined' || AppNav.current !== 'calendar') return;
+    const d = parseDate(dateStr);
+    if (!d) return;
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const today = nowKst();
+    const view = this.calView || { y: today.getFullYear(), m: today.getMonth() };
+    if (view.y === y && view.m === m) return;
+    this.calView = { y, m };
+    if (typeof CalendarScreen !== 'undefined' && CalendarScreen.render) CalendarScreen.render();
+  }
+
+  /**
+   * 날짜 시트 좌우 쓸기 (56차) — 왼쪽으로 밀면 다음 날, 오른쪽으로 밀면 이전 날.
+   *   · 글자를 치는 칸(input·textarea·contenteditable)에서 시작한 제스처는 무시한다
+   *     (커서 이동·선택 핸들이 쓸기로 오해받지 않게)
+   *   · |dx| > 56px 이고 |dx| > |dy| * 1.4 일 때만 '가로 쓸기'로 인정한다(세로 스크롤 보호)
+   *   · 짧게 튕겨도(24px 이상 · 0.35px/ms 이상) 넘어간다
+   *   · 시트 위에 다른 시트(약속 전체·스토리·확인창)가 떠 있으면 동작하지 않는다
+   */
+  initDaySwipe() {
+    const backdrop = document.getElementById('modalBackdrop');
+    if (!backdrop || backdrop.dataset.swipeBound === '1') return;
+    backdrop.dataset.swipeBound = '1';
+    const box = backdrop.querySelector('.modal-box');
+    if (!box) return;
+    const NESTED = ['leaveSlotsBackdrop', 'meetStoryBackdrop', 'appDialogBackdrop', 'accrualModalBackdrop', 'leaveSheetBackdrop', 'backupModalBackdrop', 'onboardingModalBackdrop'];
+    const nestedOpen = () => NESTED.some((id) => {
+      const el = document.getElementById(id);
+      return !!el && el.classList.contains('active');
+    });
+    const isEditable = (t) => !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]'));
+    let start = null;
+    box.addEventListener('pointerdown', (e) => {
+      start = null;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (isEditable(e.target) || nestedOpen()) return;
+      start = { x: e.clientX, y: e.clientY, t: Date.now(), horiz: false, id: e.pointerId };
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!start.horiz && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.6) start.horiz = true;
+    });
+    const finish = (e, cancelled) => {
+      const st = start;
+      start = null;
+      if (!st || e.pointerId !== st.id || cancelled) return;
+      const dx = e.clientX - st.x;
+      const dy = e.clientY - st.y;
+      if (!st.horiz) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const dt = Math.max(1, Date.now() - st.t);
+      const fast = Math.abs(dx) >= 24 && Math.abs(dx) / dt >= 0.35;
+      if (Math.abs(dx) < 56 && !fast) return;
+      this.shiftDayModal(dx < 0 ? 1 : -1);
+    };
+    box.addEventListener('pointerup', (e) => finish(e, false));
+    box.addEventListener('pointercancel', (e) => finish(e, true));
+    box.addEventListener('lostpointercapture', () => { start = null; });
   }
 
   closeDayModal() {
@@ -20040,33 +20165,58 @@ class VacationApp {
     this.setModalActive('infoSheetBackdrop', false);
   }
 
+  /**
+   * 백업 코드 복사 — 화면에 보이는 글상자는 절대 건드리지 않는다.
+   *   56차: 예전에는 보이는 textarea 를 select() 한 뒤 execCommand('copy') 를 썼다. 안드로이드
+   *   웹뷰에서 그 순간 선택 영역(파란 사각형·선택 핸들)이 화면에 번쩍여 "사각형이 뜬다"로 보였다.
+   *   그래서 ① navigator.clipboard 를 먼저 쓰고 ② 폴백은 화면 밖 1px·투명·포인터없음 임시 상자에서만 한다.
+   */
   execCopyText() {
     const t = document.getElementById('backupTextArea');
     if (!t) return;
-    t.select();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(t.value).then(() => {
-        this.native.hapticSuccess();
-        this.markBackupDone();
-        this.native.showToast('클립보드에 복사했어요', 'success');
-
-        this.closeBackupModal();
-      }).catch(() => {
-        document.execCommand('copy');
-        this.native.hapticSuccess();
-        this.markBackupDone();
-        this.native.showToast('클립보드에 복사했어요', 'success');
-
-        this.closeBackupModal();
-      });
-    } else {
-      document.execCommand('copy');
+    this.copyTextSilently(t.value).then((ok) => {
+      if (!ok) {
+        this.native.hapticWarning();
+        this.showAlert('복사하지 못했어요. 글상자를 길게 눌러 직접 복사해 주세요.', '복사');
+        return;
+      }
       this.native.hapticSuccess();
       this.markBackupDone();
       this.native.showToast('클립보드에 복사했어요', 'success');
-
       this.closeBackupModal();
+    });
+  }
+
+  /** 글자를 클립보드에 넣는다 — 화면에 아무것도 그리지 않는다(성공 여부를 돌려준다) */
+  copyTextSilently(text) {
+    const value = String(text == null ? '' : text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(value).then(() => true).catch(() => this.copyTextFallback(value));
     }
+    return Promise.resolve(this.copyTextFallback(value));
+  }
+
+  /** execCommand 폴백 — 보이지 않는 임시 상자에서만 선택·복사한다 */
+  copyTextFallback(value) {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', 'readonly');
+    ta.setAttribute('aria-hidden', 'true');
+    ta.tabIndex = -1;
+    // 화면 밖 + 투명 + 1px: 선택 영역·포커스 링이 그려질 자리가 없다
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;margin:0;'
+      + 'opacity:0;pointer-events:none;z-index:-1;outline:none;';
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+      ta.focus({ preventScroll: true });
+      ta.select();
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
   }
 
   /**
