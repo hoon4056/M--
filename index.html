@@ -4034,6 +4034,11 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   .cal-nav-label { font-size: 1.125rem; }
 }
 
+
+/* 58차 — 홈 '다음 일정' 머리의 기한 칩: 섹션 이름과 한 문장으로 붙지 않게 구분점 */
+.home-expiry-chip { color: var(--gold); font-weight: 600; }
+.home-expiry-chip::before { content: '·'; margin-right: 6px; color: var(--muted); font-weight: 400; }
+
 </style>
 </head>
 <body>
@@ -18262,7 +18267,7 @@ class VacationApp {
       chip.innerText = '';
       return;
     }
-    chip.innerText = `${near.item.kind} 기한 ${near.dday === 0 ? '오늘' : `D-${near.dday}`}`;
+    chip.innerText = `${near.item.kind} 사용기한 ${near.dday === 0 ? '오늘' : `D-${near.dday}`}`;
     chip.dataset.tone = this.expiryTone(near.dday);
     chip.style.display = '';
   }
