@@ -392,17 +392,7 @@ body {
 }
 .header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
-.header-chip {
-  height: 32px; min-width: 44px; padding: 0 12px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--card); border: none; border-radius: var(--r-pill);
-  box-shadow: 0 1px 0 rgb(var(--ink-rgb) / 5%);
-  color: var(--ink); font-size: var(--fs-caption); font-weight: 600; letter-spacing: -0.01em;
-  cursor: pointer; position: relative;
-}
-/* 보이는 칩은 32px 이지만 손가락이 닿는 면적은 46px 로 넓힌다 (테두리 1px 고려) */
-.header-chip::after { content: ''; position: absolute; inset: -8px -6px; }
-.header-chip:active { background: var(--card-sunk); }
+/* 57차 — 홈 헤더의 '+ 휴가' 칩을 걷었다(등록은 휴가 탭이 맡는다). 칩의 규칙도 함께 지운다. */
 
 .icon-btn {
   width: 44px; height: 44px; border-radius: var(--r-circle);
@@ -510,6 +500,8 @@ body {
   color: var(--accent); background: var(--accent-soft);
   padding: 2px 7px; border-radius: var(--r-sm); letter-spacing: -0.01em;
 }
+/* 57차 — 부여 일수보다 많이 쓴 종류. 잔여는 0일로 멈추지만, 초과분은 숨기지 않고 빨간 배지로 말한다. */
+.stat-badge.is-over { color: var(--danger); background: rgb(var(--danger-rgb) / 12%); }
 .stat-numbers { font-size: var(--fs-label); font-weight: 600; color: var(--ink); white-space: nowrap; }
 .stat-numbers span { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-left: 2px; }
 /* 줄을 누르면 하위 팝업이 열린다 — 숫자 오른쪽에 작은 꺾쇠로 '누를 수 있음'을 알린다 */
@@ -519,6 +511,8 @@ body {
 .stat-bar-bg { background: var(--line); height: 4px; border-radius: var(--r-pill); overflow: hidden; display: flex; }
 /* 56차 — '변해 가는 값 = 그린' 토큰 규칙에 맞춘다. 사용분이 검정이면 막대가 '죽은 줄'처럼 읽혔다 */
 .stat-bar-used { background: var(--accent); height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+/* 초과 사용은 진행(그린)이 아니라 경고다 — 막대 색으로도 한 번 더 말한다 */
+.stat-bar-used.is-over { background: var(--danger); }
 /* '예정'은 그린이 아니라 옅은 잉크 — 그린은 진행·상태 한 가지 뜻만 갖는다 */
 .stat-bar-sched { background: var(--accent); opacity: 0.26; height: 100%; transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .sub-stats { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-top: 12px; }
@@ -794,6 +788,8 @@ body.keyboard-open .dex-sheet { scroll-behavior: auto; }
 }
 .btn-close .ico { width: 18px; height: 18px; }
 .modal-summary { font-size: var(--fs-label); color: var(--sub); margin-bottom: 12px; line-height: 1.5; }
+/* 57차 — 부여보다 많이 쓴 일수는 보조색에 묻히지 않게 빨간 글자로 */
+.modal-summary .sum-over { color: var(--danger); font-weight: 600; }
 .detail-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px 0; max-height: 350px; overflow-y: auto; }
 #accrualModalList.is-crew { border-top: 1px solid var(--line-soft); padding-top: 16px; margin-top: 4px; }
 .detail-item {
@@ -1269,6 +1265,14 @@ body {
   font-weight: 500;
   letter-spacing: -0.01em;
   cursor: pointer;
+  position: relative;
+}
+/* 57차 — 부여보다 많이 쓴 휴가가 있으면 '휴가' 탭 아이콘에 빨간 점.
+   휴가 탭을 열지 않아도 초과 상태를 놓치지 않게 한다(안쪽 배지가 어느 항목인지 말한다). */
+.tab.has-alert::after {
+  content: ''; position: absolute; top: 6px; left: calc(50% + 5px);
+  width: 7px; height: 7px; border-radius: var(--r-circle);
+  background: var(--danger); box-shadow: 0 0 0 2px var(--paper);
 }
 .tab .tab-ico { width: 22px; height: 22px; }
 .tab.is-active { color: var(--ink); font-weight: 600; }
@@ -1446,8 +1450,10 @@ body {
 }
 .calendar-body:not(.is-annual) .cal-day { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-/* 연간 — 3열 미니 캘린더 히트맵 (한 화면에 6개월) */
-.cal-annual { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 12px; }
+/* 연간 — 3열 미니 캘린더 히트맵 (한 화면에 6개월)
+   57차 — .calendar-body 가 display:flex 라, 격자가 flex 아이템으로 서면 폭이 내용만큼(278px) 줄어
+   왼쪽에 붙고 오른쪽에 빈 종이가 남았다. 격자가 부모 폭을 그대로 쓰도록 width:100% 를 준다. */
+.cal-annual { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 12px; width: 100%; min-width: 0; }
 .mini-month {
   display: flex; flex-direction: column; gap: 6px;
   padding: 10px 8px 12px; border-radius: var(--r-md);
@@ -1475,7 +1481,6 @@ body {
 .form-total-badge.is-danger { color: var(--danger); }
 
 @media (max-width: 359px) {
-  .header-chip { padding: 0 10px; }
   .app-title { font-size: var(--fs-title); }
 }
 
@@ -3519,11 +3524,8 @@ body {
       <header class="app-header">
         <h1 class="app-title">외출·휴가판</h1>
         <div class="header-actions">
-          <!-- 44차 — 하단 '휴가' 탭과 이름이 같아 헷갈린다는 지적이 있었지만, 홈에서 한 번에 등록으로 가는
-               빠른 진입은 남긴다(테스트·사용 습관 모두 이 버튼을 쓴다). 아래 휴가 탭의 큰 버튼에는
-               '휴가 등록'이라는 글자를 붙여, 두 곳이 같은 일을 한다는 것을 분명히 했다. -->
-          <button class="header-chip" type="button" onclick="window.vacationApp.startNewLeave()" aria-label="휴가 등록 열기"><span data-icon="plus" data-icon-class="ico ico-inline"></span>휴가</button>
-          <!-- 46차 — 45차의 '편집'(홈 구성) 칩은 걷었다. 홈 구성은 앱이 정해 둔다(2026-12-03 지시). -->
+          <!-- 57차 — 44차부터 두었던 '+ 휴가' 칩은 걷었다. 휴가·일정 등록은 각 탭의 버튼이 이미 맡고 있고,
+               홈에서까지 자리를 차지할 이유가 없다(2026-12-06 지시). 홈 헤더는 제목과 설정뿐이다. -->
           <button class="icon-btn" type="button" onclick="openSettingsModal()" aria-label="설정">
             <span data-icon="settings"></span>
           </button>
@@ -5328,6 +5330,17 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
   const accrualUsed = (usedByType['성과제'] || 0) + (schedByType['성과제'] || 0);
   const accrualLeft = Math.max(0, accrualTotal - accrualUsed);
 
+  // 57차 — 부여 일수보다 많이 쓴 종류를 숨기지 않는다. 잔여는 0일에서 멈추지만(위의 Math.max),
+  //   '얼마나 넘었는지'는 따로 세어 화면이 경고 배지를 띄울 수 있게 한다.
+  //   (부여 내역을 지웠거나 옛 백업을 복원하면 실제로 생기는 상태다.)
+  const overByType = {};
+  Object.keys(earnedByType).forEach((k) => {
+    const used = (usedByType[k] || 0) + (schedByType[k] || 0);
+    const over = used - (Number(earnedByType[k]) || 0);
+    if (over > 0) overByType[k] = over;
+  });
+  const overTotal = Math.max(0, totalConsumed - grandEarnedTotal);
+
   return {
     expectedTotal: Number(expectedTotal) || grandEarnedTotal,
     grandEarnedTotal,
@@ -5335,6 +5348,8 @@ function aggregateLeaveStats(leaves = [], earnedLeaves = [], options = {}) {
     schedTotal,
     totalConsumed,
     remainingTotal,
+    overTotal,
+    overByType,
     annual: { total: annualTotal, used: annualUsed, left: annualLeft },
     accrual: { total: accrualTotal, used: accrualUsed, left: accrualLeft },
     earnedByType,
@@ -13663,14 +13678,22 @@ const CalendarScreen = {
 
   /**
    * 오늘 위치가 보이도록 연간을 연다.
-   * (오늘: 그 달이 화면 가운데 오게 / 아니면 그 달이 있는 줄로)
+   * 그 달을 화면 위쪽(붙어 있는 위 줄·범례 바로 아래)에 맞춘다. 가운데 정렬하면
+   * 위에 걸린 앞 줄 카드가 절반만 잘려 '깨진 화면'처럼 보였다(57차).
    */
   scrollToMonth(year, month) {
     const grid = document.querySelector('#calendarBody .cal-annual');
     if (!grid) return;
     const key = `${year}-${String(month + 1).padStart(2, '0')}`;
     const cell = grid.querySelector(`[data-mini-month="${key}"]`);
-    if (cell) cell.scrollIntoView({ block: 'center', behavior: 'auto' });
+    if (!cell) return;
+    const sc = document.getElementById('calendarScroll');
+    if (!sc) { cell.scrollIntoView({ block: 'center', behavior: 'auto' }); return; }
+    const nav = document.getElementById('calNav');
+    const legend = document.getElementById('calLegend');
+    const stickyH = (nav ? nav.offsetHeight : 0) + (legend ? legend.offsetHeight : 0) + 8;
+    const top = cell.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - stickyH;
+    sc.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
   },
 
   createMonthBlock(year, month, today, timeline) {
@@ -17285,6 +17308,21 @@ class VacationApp {
     if (kpiRemain) kpiRemain.innerText = `${stats.remainingTotal}일`;
 
     this.renderStatsUI(stats);
+    this.syncLeaveAlert(stats);
+  }
+
+  /**
+   * 57차 — 부여 일수보다 많이 쓴 종류가 하나라도 있으면 '휴가' 탭 아이콘에 빨간 점을 띄운다.
+   * 휴가 탭을 열지 않아도 초과 상태를 놓치지 않게 하는 것이 목적이고, 어느 항목인지는
+   * 탭 안의 줄 배지('N일 초과')가 말한다.
+   */
+  syncLeaveAlert(stats) {
+    const btn = document.querySelector('#tabbar [data-tab="leave"]');
+    if (!btn) return;
+    const over = Object.values((stats && stats.overByType) || {}).some((n) => Number(n) > 0);
+    btn.classList.toggle('has-alert', over);
+    if (over) btn.setAttribute('aria-label', '휴가 — 부여보다 많이 쓴 휴가가 있어요');
+    else btn.removeAttribute('aria-label');
   }
 
   /** 이 화면이 쓰는 휴가 통계 — 프로필·휴가 목록이 바뀌면 이 한 곳에서 다시 계산한다 */
@@ -17313,13 +17351,16 @@ class VacationApp {
      * 28일·10일·18일이 한 줄에 전부 나오면 어느 숫자가 무엇인지 읽히지 않는다.
      * 막대 아래에서 '28일 중 10일 사용'으로 한 번만 설명한다.
      */
-    const row = ({ title, used, usedOnly, sched, total, left, note, kind, badge, expiry }) => {
+    const row = ({ title, used, usedOnly, sched, total, left, note, kind, badge, expiry, over }) => {
       const pct = (n) => (total > 0 ? Math.min(100, (n / total) * 100) : 0);
       // 'used'는 예정분까지 포함한다 — 다가올 휴가를 '사용'이라고 쓰면 아직 안 쓴 일수가 소진된 것처럼 읽힌다
       const subLine = () => (sched > 0
         ? `${total}일 중 사용 ${Math.max(0, used - sched)}일 · 예정 ${sched}일`
         : `${total}일 중 ${used}일 사용`);
+      const overDays = Math.max(0, Number(over) || 0);
       const badgeHtml = badge ? `<span class="stat-badge">${escapeHtml(badge)}</span>` : '';
+      // 57차 — 부여보다 많이 쓴 종류는 조용히 '0일'로 넘기지 않는다. 제목 옆에 'N일 초과' 배지.
+      const overHtml = overDays > 0 ? `<span class="stat-badge is-over">${overDays}일 초과</span>` : '';
       // 46차 — 사용기한이 30일 안으로 다가온 포상·위로만 배지 하나 (짧게: '기한 D-14')
       const expiryHtml = expiry
         ? `<span class="stat-expiry is-${this.expiryTone(expiry.dday)}">기한 ${expiry.dday === 0 ? '오늘' : `D-${expiry.dday}`}</span>`
@@ -17327,11 +17368,11 @@ class VacationApp {
       return `
       <div class="stat-row" role="button" tabindex="0" onclick="window.vacationApp.openAccrualModal('${kind}')">
         <div class="stat-header">
-          <div class="stat-title">${escapeHtml(title)}${badgeHtml}${expiryHtml}</div>
+          <div class="stat-title">${escapeHtml(title)}${badgeHtml}${overHtml}${expiryHtml}</div>
           <div class="stat-numbers">${left}일<i class="stat-chev" aria-hidden="true">${APP_ICONS.right}</i></div>
         </div>
         <div class="stat-bar-bg">
-          <div class="stat-bar-used" style="width:${pct(usedOnly)}%;"></div>
+          <div class="stat-bar-used${overDays > 0 ? ' is-over' : ''}" style="width:${pct(usedOnly)}%;"></div>
           <div class="stat-bar-sched" style="width:${pct(sched)}%;"></div>
         </div>
         <div class="sub-stats">
@@ -17345,7 +17386,7 @@ class VacationApp {
     c.innerHTML += row({
       title: '연가', used: stats.annual.used, usedOnly: stats.usedByType['연가'] || 0,
       sched: stats.schedByType['연가'] || 0, total: stats.annual.total, left: stats.annual.left,
-      note: '', kind: '연가'
+      note: '', kind: '연가', over: stats.overByType['연가'] || 0
     });
 
     // 2. 공군 성과외박 (공군에서만) — 다음 적립은 이 줄 오른쪽 한 줄로, 사이클 설명은 탭해서 연 하위 팝업으로
@@ -17354,7 +17395,7 @@ class VacationApp {
       c.innerHTML += row({
         title: '성과외박', used: stats.accrual.used, usedOnly: stats.usedByType['성과제'] || 0,
         sched: stats.schedByType['성과제'] || 0, total: stats.accrual.total, left: stats.accrual.left,
-        note: this.cycleRowNote(cyc), kind: '성과제'
+        note: this.cycleRowNote(cyc), kind: '성과제', over: stats.overByType['성과제'] || 0
       });
     }
 
@@ -17375,7 +17416,8 @@ class VacationApp {
         title: '위로휴가',
         used: wUsed, usedOnly: stats.usedByType['위로'] || 0, sched: stats.schedByType['위로'] || 0,
         total: wEarned, left: Math.max(0, wEarned - wUsed), note: crewNote, kind: '위로',
-        expiry: wNear && wNear.dday <= 30 ? wNear : null
+        expiry: wNear && wNear.dday <= 30 ? wNear : null,
+        over: Math.max(0, wUsed - wEarned)
       });
     }
 
@@ -17390,7 +17432,8 @@ class VacationApp {
       c.innerHTML += row({
         title: `${k}휴가`, used, usedOnly: stats.usedByType[k] || 0, sched: stats.schedByType[k] || 0,
         total: earned, left, note: '', kind: k,
-        expiry: near && near.dday <= 30 ? near : null
+        expiry: near && near.dday <= 30 ? near : null,
+        over: Math.max(0, used - earned)
       });
     });
   }
@@ -18637,15 +18680,22 @@ class VacationApp {
       const earned = stats.earnedByType[kind] || 0;
       const used = (stats.usedByType[kind] || 0) + (stats.schedByType[kind] || 0);
       const left = Math.max(0, earned - used);
+      const over = Math.max(0, used - earned);
       // 53차 — 교대위로도 위로휴가라, 크루제 사용자면 위로휴가 팝업 머리에 다음 적립을 함께 보인다.
       const crew = kind === '위로' ? stats.crew : null;
 
       this._accrualModalKind = kind;
       if (mTitle) mTitle.innerText = `${kind}휴가`;
       if (mSum) {
-        const sumLine = earned > 0
-          ? `${earned}일 중 ${used}일 사용 · ${left}일 남음`
-          : '아직 받은 내역이 없어요.';
+        // 57차 — 초과분은 보조색 문장에 묻지 않고 빨간 'N일 초과'로 세운다. 아래에 할 일 한 줄.
+        const sumLine = over > 0
+          ? `${escapeHtml(`${earned}일 중 ${used}일 사용 · `)}<span class="sum-over">${over}일 초과</span>`
+          : escapeHtml(earned > 0
+            ? `${earned}일 중 ${used}일 사용 · ${left}일 남음`
+            : '아직 받은 내역이 없어요.');
+        const overHelp = over > 0
+          ? '<br><span class="modal-summary-sub">받은 휴가를 추가하거나 쓴 일수를 고쳐 주세요</span>'
+          : '';
         let crewLine = '';
         if (crew) {
           const nextLine = crew.nextDate
@@ -18654,7 +18704,7 @@ class VacationApp {
           const totalLine = crew.totalExpected !== null ? ` · 전역까지 ${crew.totalExpected}일` : '';
           crewLine = `<span class="modal-summary-sub">${escapeHtml(nextLine + totalLine)}</span>`;
         }
-        mSum.innerHTML = escapeHtml(sumLine) + (crewLine ? `<br>${crewLine}` : '');
+        mSum.innerHTML = sumLine + overHelp + (crewLine ? `<br>${crewLine}` : '');
       }
 
       // 52차 — 사유(부여 건)별로 총·사용·잔여를 보여 준다. 다 쓴 건은 아래로 내리고 흐리게.
