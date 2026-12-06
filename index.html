@@ -18691,8 +18691,11 @@ class VacationApp {
       if (mTitle) mTitle.innerText = `${kind}휴가`;
       if (mSum) {
         // 57차 — 초과분은 보조색 문장에 묻지 않고 빨간 'N일 초과'로 세운다. 아래에 할 일 한 줄.
+        //   부여가 0일이면 '0일 중 3일 사용' 대신 줄과 같은 '3일 사용'으로 읽힌다.
         const sumLine = over > 0
-          ? `${escapeHtml(`${earned}일 중 ${used}일 사용 · `)}<span class="sum-over">${over}일 초과</span>`
+          ? (earned > 0
+            ? `${escapeHtml(`${earned}일 중 ${used}일 사용 · `)}<span class="sum-over">${over}일 초과</span>`
+            : `${escapeHtml(`${used}일 사용 · `)}<span class="sum-over">${over}일 초과</span>`)
           : escapeHtml(earned > 0
             ? `${earned}일 중 ${used}일 사용 · ${left}일 남음`
             : '아직 받은 내역이 없어요.');
