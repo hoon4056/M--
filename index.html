@@ -4,9 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#F7F5F0">
-  <!-- single-file build: manifest.json (PWA/Capacitor 전용) -->
+  <meta name="apple-mobile-web-app-title" content="외출·휴가판">
+  <meta name="application-name" content="외출·휴가판">
+  <meta name="theme-color" content="#030A1A">
+  <meta name="description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <title>외출·휴가판 — 복무 기록</title>
   <!-- Pretendard (SIL OFL 1.1) — KS X 1001 서브셋 3굵기 로컬 번들. build.py 가 인라인한다. -->
   <!-- 토큰이 가장 먼저 — 모든 CSS 는 여기의 값만 참조한다 -->
@@ -5636,6 +5642,26 @@ function sortGrants(list, todayStr) {
   });
 }
 
+/**
+ * 59차 — 이미 기록된 사용일을 다시 배정할 때 쓰는 '고정 순서'.
+ *
+ * 기한(expiresOn)은 나중에 붙였다 뺄 수 있는 표시인데, 배정 순서가 기한을 보면
+ * 기한을 거는 순간 그 건이 맨 앞으로 올라가 **이미 쓴 날이 그 건으로 옮겨 붙는다**.
+ * 그러면 쓰지도 않은 건이 '사용 완료'로 흐려지고, 실제로 쓴 건은 '남음'으로 뒤집혔다(59차 지적).
+ * 그래서 과거 사용분의 자동 배정만은 기한을 보지 않는다 — ① 직접 받은 사유 ② 교대위로 자동,
+ * 각각 받은 날 순. 기한을 넣고 빼도 어느 건이 몇 일 남았는지가 그대로다.
+ * (새 휴가를 등록할 때의 기본 배분은 기한 급한 순 그대로다 — allocateGrants 가 맡는다.)
+ */
+function stableGrantOrder(list) {
+  return (list || []).slice().sort((a, b) => {
+    if (!!a.auto !== !!b.auto) return a.auto ? 1 : -1;
+    const da = a.date || '9999-12-31';
+    const db = b.date || '9999-12-31';
+    if (da !== db) return da < db ? -1 : 1;
+    return (Number(a.id) || 0) - (Number(b.id) || 0);
+  });
+}
+
 /** 남은 양 안에서 기한 급한 순으로 want일을 채우는 기본 배정 */
 function allocateGrants(pool, want) {
   let need = Math.max(0, Math.round(Number(want) || 0));
@@ -5699,6 +5725,9 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
 
   const byKind = {};
   GRANT_KINDS.forEach((k) => { byKind[k] = sortGrants(grants.filter((g) => g.kind === k), todayStr); });
+  // 59차 — 과거 사용분의 자동 배정은 기한과 무관한 고정 순서로(기한을 걸어도 잔여가 뒤집히지 않게)
+  const stableByKind = {};
+  GRANT_KINDS.forEach((k) => { stableByKind[k] = stableGrantOrder(byKind[k]); });
 
   const skipId = excludeLeaveId == null ? null : String(excludeLeaveId);
   const ordered = (leaves || [])
@@ -5717,7 +5746,7 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
     types.forEach((t) => {
       const kind = grantKindOf(t && t.kind);
       if (!kind || !GRANT_KINDS.includes(kind)) { perType.push(null); return; }
-      const pool = byKind[kind] || [];
+      const pool = stableByKind[kind] || byKind[kind] || [];
       let need = Math.round(Number(t.days) || 0);
       if (need <= 0) { perType.push([]); return; }
 
@@ -5742,7 +5771,7 @@ function buildGrantLedger(earnedLeaves, leaves, options = {}) {
         need -= give;
       });
 
-      // 2) 모자란 만큼은 기한 급한 순으로 자동 배정
+      // 2) 모자란 만큼은 고정 순서(기한 무관)로 자동 배정 — 기한을 걸어도 주인이 바뀌지 않는다
       pool.forEach((g) => {
         if (need <= 0) return;
         const room = Math.max(0, g.days - g.used);
@@ -18170,13 +18199,14 @@ class VacationApp {
     return 'quiet';
   }
 
-  /** 배지 글자 — ~2027.05.10 · D-14 (오늘·지남은 말로) */
+  /** 배지 글자 — '기한 2027.05.10 (D-14)' · 지난 기한은 '기한 지남 · 2026.12.01' (59차) */
   expiryBadgeText(iso, withDate) {
     const dday = this.expiryDday(iso);
     if (dday === null) return '';
-    const head = withDate ? `~${String(iso).replace(/-/g, '.')}` : '';
+    const day = String(iso).replace(/-/g, '.');
     const tail = dday < 0 ? '기한 지남' : (dday === 0 ? '오늘까지' : `D-${dday}`);
-    return head ? `${head} · ${tail}` : tail;
+    if (!withDate) return tail;
+    return dday < 0 ? `${tail} · ${day}` : `기한 ${day} (${tail})`;
   }
 
   /** 그 종류(없으면 포상·위로 전체)에서 가장 급한 기한 — 이미 지난 기한은 빼고 */
@@ -19283,13 +19313,16 @@ class VacationApp {
           const autoChip = item.auto ? '<span class="accrual-auto">자동</span>' : '';
           const delBtn = item.auto ? ''
             : `<button class="btn-del" onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>`;
-          const usedPart = item.used > 0 ? `${item.used}일 사용` : '';
-          const leftPart = item.left > 0 ? `${item.left}일 남음` : '';
-          // 다 쓴 건은 제목의 '사용 완료' 배지가 말한다 — '0일 남음'은 한 번 더 말하지 않는다(좁은 화면에서 줄이 넘쳤다)
+          const usedPart = item.used > 0
+            ? (item.left > 0 ? `${item.days}일 중 ${item.used}일 사용` : `${item.used}일 사용`)
+            : '';
+          // 59차 — '· N일 남음'은 목록에서 없앴다. 제목의 '(+1일)' 바로 아래 '1일 남음'이
+          //   사용기한 D-1처럼 읽혔다(2026-12-08 지적). 남은 일수는 배지와 '사용 완료'가 말하고,
+          //   이 줄에는 받은 날과 쓴 양만 적는다(일부 사용은 '2일 중 1일 사용'으로 총량과 함께).
           // 날짜는 올해면 MM.DD 만 (좁은 화면에서 기한 배지·삭제 버튼과 한 줄에 서야 한다)
           const iso = String(item.date || '');
           const dateText = iso.slice(0, 4) === String(nowKst().getFullYear()) ? iso.slice(5).replace('-', '.') : iso.replace(/-/g, '.');
-          const subText = [dateText, usedPart, leftPart].filter(Boolean).join(' · ');
+          const subText = [dateText, usedPart].filter(Boolean).join(' · ');
           div.innerHTML = `
             <div class="accrual-item-title">${escapeHtml(item.reason || '사유 없음')} <span>(+${item.days}일)</span>${doneChip}${autoChip}</div>
             <div class="accrual-item-foot">
@@ -20989,5 +21022,13 @@ if (document.readyState === 'loading') {
   window.vacationApp.init();
 }
 </script>
+<script>
+  /* PWA 오프라인 캐시 — GitHub Pages 공유본에서만 동작(https 필요) */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+  </script>
 </body>
 </html>
