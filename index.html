@@ -3637,7 +3637,7 @@ body {
    화면 아래 22px을 종이색으로 옅게 덮는다 — '더 있다'는 스크롤 신호이자 잘린 글자의 완충.
    390×844 이상에서는 월급 카드까지 한 화면에 들어오므로 덮지 않는다(값이 흐려 보이면 안 된다). */
 @media (max-height: 820px) {
-  #screen-home::after {
+  #screen-home.is-overflow::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
     background: linear-gradient(to bottom, rgba(247, 245, 240, 0), var(--paper) 82%);
     pointer-events: none; z-index: 4;
@@ -4045,6 +4045,92 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .home-expiry-chip { color: var(--gold); font-weight: 600; }
 .home-expiry-chip::before { content: '·'; margin-right: 6px; color: var(--muted); font-weight: 400; }
 
+/* ══════════════════════════════════════════════════════════════
+   60차 — 홈 세 장(복무 · 파트너 · 다음 일정) (2026-12-10)
+
+   사용자 지시
+     "밑에 월급탭이 짤려서 나오지? 저 상태로 스토리 올리고 싶니?"
+     "월급관련된 걸 애초에 스토리에 올리고 싶지도 않을거야."
+     "파트너 부분을 숨기기 할 수 있는 버튼도 만들어줘."
+     "다음 일정 3개까지 표출되면 좋을 거 같은데."
+
+   · 월급 카드는 홈에서 걷었다 — 하단 '월급' 탭이 이미 그 일을 한다.
+   · 남은 세 장은 자기 높이를 지키고, 남는 자리는 아래 여백으로 둔다(스토리 캡처 시 깔끔).
+   ══════════════════════════════════════════════════════════════ */
+
+/* 복무 카드 머리 오른쪽 — '공군 · 일병' 한 조각. 스토리에 남는 정체성 */
+.hero-branch {
+  font-size: var(--fs-caption); font-weight: 600; color: var(--sub);
+  letter-spacing: 0.01em; white-space: nowrap;
+}
+
+/* 파트너 감추기 — 카드 모서리의 눈 아이콘. 글자 없이 아이콘만, 손가락 표적은 40px */
+.partner-hide {
+  position: absolute; top: 2px; right: 2px; z-index: 3;
+  width: 40px; height: 40px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--ink); opacity: 0.30; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.partner-hide .ico { width: 17px; height: 17px; }
+.partner-hide:active { opacity: 0.62; background: rgba(10, 18, 32, 0.05); }
+
+/* 감춘 뒤 다시 보기 — 카드 밖 한 줄. 스택 맨 아래에 조용히 앉는다 */
+.home-partner-restore {
+  flex: 0 0 auto; margin: auto auto 6px; min-height: 44px; padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: transparent; color: var(--sub);
+  font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
+}
+.home-partner-restore .ico { width: 15px; height: 15px; }
+.home-partner-restore:active { color: var(--ink); }
+
+/* 다음 일정 — 세 줄이 들어와도 카드가 화면을 넘지 않게 줄 높이를 조인다.
+   마지막 줄 아래에는 4px 만 두고, 탭바까지 깨끗한 종이 여백을 남긴다(9:16 크롭 대비). */
+#homeStack > .next-card { padding: 14px 0 4px; }
+#homeStack > .next-card .next-row { min-height: 54px; }
+#homeStack > .next-card .next-row.is-empty { cursor: pointer; }
+
+/* ══════════════════════════════════════════════════════════════
+   60차 — 복무 상세 시트 (2026-12-10)
+
+   사용자: "이 상세보기 칸에서는 좀 신선하게 복무 퍼센티지 있잖아, 그걸 뭐 원형의 모양으로?
+           혹은 다른 너랑 제미나이가 생각하는 좀 색다른 모양으로 그려줄래?"
+   → 복무율을 하루 24시간으로 옮겨 읽는 '군생활 시계'. 제미나이 Pro 스펙을 그대로 옮겼다.
+   ══════════════════════════════════════════════════════════════ */
+
+/* 홈 복무 영역 — 누를 수 있다는 것을 은은하게만 알린다(퍼센트 옆 화살표 + 누름 반응) */
+#heroMain { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#heroMain:active { opacity: 0.62; }
+#heroMain:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.hero-pct-wrap { display: inline-flex; align-items: center; gap: 1px; padding-bottom: 4px; }
+.hero-more { display: inline-flex; align-items: center; color: var(--muted); }
+.hero-more .ico { width: 14px; height: 14px; }
+
+/* 시트 — 다이얼 하나, 그 아래 숫자 줄 */
+.service-sheet { padding-bottom: 26px; }
+.service-dial { display: flex; justify-content: center; margin: 4px 0 0; }
+.service-dial-svg { width: 208px; height: 208px; }
+/* 차오르는 연출 — 시트가 올라온 뒤 150ms 뒤에 시작한다(app.js) */
+.service-arc { transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .service-arc { transition: none; } }
+.service-dial-caption {
+  margin: 4px 0 18px; text-align: center;
+  font-size: var(--fs-caption); font-weight: 500; color: var(--sub);
+}
+.service-rows { border-top: 1px solid var(--line); }
+.service-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  min-height: 44px; padding: 11px 0; border-bottom: 1px solid var(--line-soft);
+}
+.service-row-label { flex: none; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.service-row-body { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; }
+.service-row-value { font-size: var(--fs-label); font-weight: 600; color: var(--ink); text-align: right; letter-spacing: -0.01em; }
+.service-row-sub { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); text-align: right; }
+.service-row.is-accent .service-row-value { color: var(--accent); }
+.service-note { margin-top: 14px; font-size: var(--fs-caption); font-weight: 500; color: var(--muted); line-height: 1.55; }
+
 </style>
 </head>
 <body>
@@ -4071,21 +4157,31 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
       <div class="screen-scroll" id="homeScroll">
         <div class="container" id="homeContent">
 
-          <!-- 첫 화면 — 카드 네 장(복무·파트너·다음 일정·월급)이 헤더와 탭바 사이를 여백 없이 채운다.
-               47차: 홈의 '도감 한 줄'을 걷고 '월급' 카드를 더했다. 카드 간격 12px, 남는 자리는 카드가 나눠 갖는다.
-               50차: '다음 일정'과 '월급' 자리를 맞바꿨다 — 휴가·외출이 월급보다 자주 확인하는 정보다. -->
+          <!-- 첫 화면 — 카드 세 장(복무 · 파트너 · 다음 일정). (60차)
+               홈은 '인스타 스토리에 캡처해 올리는 화면'이다. 보통 '전역 D-n'을 올리므로
+               월급은 홈에서 걷고 하단 '월급' 탭이 맡는다 — 맨 아래에서 탭바에 반쯤 가려지던 카드도 사라졌다.
+               파트너(공룡)는 올리고 싶지 않은 사람이 있어 카드 모서리의 눈 아이콘으로 감출 수 있다. -->
           <div class="home-stack" id="homeStack">
 
           <!-- 복무 — 전역 D-day 하나를 크게, 그 아래 두 줄(전역일·다음 진급)로 사실을 붙인다.
                숫자와 라벨의 축을 왼쪽 하나로 모아, 카드 안에서 눈이 좌우로 흔들리지 않게 한다. -->
           <section class="glass-card hero-card" id="heroCard" data-branch="공군">
-            <div class="hero-main">
+            <div class="hero-main" id="heroMain" role="button" tabindex="0"
+                 aria-label="복무 상세 보기" aria-haspopup="dialog"
+                 onclick="window.vacationApp.openServiceSheet()"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.vacationApp.openServiceSheet()}">
               <div class="hero-top">
                 <span class="hero-kicker" id="heroKicker">전역까지</span>
+                <!-- 60차 — 스토리 캡처에 남는 정체성 한 조각(공군 · 일병). 계급이 없는 군종은 비운다 -->
+                <span class="hero-branch" id="heroBranchChip"></span>
               </div>
               <div class="hero-dday-row">
                 <span id="heroDischargeDday" class="hero-dday">D-0</span>
-                <span id="heroDischargePct" class="hero-pct">0%</span>
+                <span class="hero-pct-wrap">
+                  <span id="heroDischargePct" class="hero-pct">0%</span>
+                  <!-- 60차 — 이 숫자가 눌리는 자리라는 것을 알리는 유일한 표시 -->
+                  <span class="hero-more" data-icon="chevron-right" aria-hidden="true"></span>
+                </span>
               </div>
               <div class="progress-bar-bg hero-bar">
                 <div id="heroDischargeBar" class="progress-bar-fill" style="width:0%;"></div>
@@ -4132,6 +4228,13 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
               <span class="partner-ground" aria-hidden="true"></span>
               <div class="partner-art" id="partnerArt"></div>
             </div>
+            <!-- 60차 — 공룡을 스토리에 올리고 싶지 않은 사람을 위한 눈 아이콘. 카드 모서리에만 두고
+                 글자('숨기기')는 쓰지 않는다 — '바꾸기'와 시선이 부딪힌다. -->
+            <button class="partner-hide" id="partnerHideBtn" type="button"
+                    onclick="window.vacationApp.hidePartnerCard()"
+                    aria-label="파트너 카드 숨기기" title="파트너 숨기기">
+              <span data-icon="eye-off" data-icon-class="ico"></span>
+            </button>
           </section>
 
           <!-- 다음 일정 — 가장 가까운 휴가·외출을 한 줄씩. 누르면 그 날짜로 간다.
@@ -4149,47 +4252,17 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
               </div>
               <button class="card-link" type="button" onclick="window.vacationApp.goTab('calendar')">달력<span data-icon="chevron-right" data-icon-class="ico"></span></button>
             </div>
-            <div class="next-list" id="homeNextList">
-              <div class="next-row" id="nextLeaveRow" role="button" tabindex="0" onclick="window.vacationApp.jumpToNextLeave()">
-                <span class="next-badge" id="gridNextLeave">-</span>
-                <span class="next-body"><b class="next-title" id="nextLeaveTitle">다음 휴가</b><span class="next-meta" id="nextLeaveMeta"></span></span>
-                <span data-icon="chevron-right" data-icon-class="ico next-chev"></span>
-              </div>
-              <div class="next-row" id="nextOutingRow" role="button" tabindex="0" onclick="window.vacationApp.jumpToNextOuting()">
-                <span class="next-badge is-quiet" id="nextOutingBadge">-</span>
-                <span class="next-body"><b class="next-title" id="nextOutingTitle">외출·면회</b><span class="next-meta" id="nextOutingMeta"></span></span>
-                <span data-icon="chevron-right" data-icon-class="ico next-chev"></span>
-              </div>
-            </div>
+            <!-- 60차 — 휴가·외출·면회를 한 줄기로 날짜 순으로 최대 3개. app.js renderHomeSchedule 이 그린다 -->
+            <div class="next-list" id="homeNextList"></div>
           </section>
 
-          <!-- 월급 — 얼마 받았고 전역까지 얼마가 더 들어오는지를 홈에서 한눈에.
-               47차: 복무 카드에 있던 '다음 월급' 줄을 이 카드가 이어받았다 — 같은 사실을 두 카드가 말하지 않는다.
-               병 봉급이 없는 군종(사회복무요원)에서는 app.js 가 카드 자체를 숨긴다. -->
-          <section class="glass-card home-pay" id="homePayCard">
-            <div class="card-head">
-              <div class="card-head-left">
-                <h2 class="card-title">월급</h2>
-                <!-- 적금 토글이 켜졌을 때만 — 본봉에 매칭지원금을 더한 전역까지 실질 총액 -->
-                <span class="card-sub hp-head-match" id="homePayMatch" style="display:none;"></span>
-              </div>
-              <button class="card-link" type="button" onclick="window.vacationApp.goTab('pay')">전체<span data-icon="chevron-right" data-icon-class="ico"></span></button>
-            </div>
-            <div class="hp-grid">
-              <div class="hp-col">
-                <span class="hp-label">받은 월급</span>
-                <span class="hp-received"><b id="homePayReceived">0</b><i>원</i></span>
-              </div>
-              <div class="hp-col is-next">
-                <span class="hp-label" id="homePayNextLabel">다음 월급 <em id="homePayNextDate"></em></span>
-                <span class="hp-next"><b id="homePayDday">D-0</b><i id="homePayNextAmt">0원</i></span>
-              </div>
-            </div>
-            <div class="hp-foot">
-              <div class="progress-bar-bg hp-bar"><div class="progress-bar-fill" id="homePayBar" style="width:0%;"></div></div>
-              <div class="hp-meta"><span><em id="homePayTotalLabel">전역까지</em> <b id="homePayTotal">0원</b></span><span class="hp-pct" id="homePayPct">0%</span></div>
-            </div>
-          </section>
+          <!-- 60차 — 파트너를 감춘 상태에서만 나타나는 한 줄. 카드 밖(스택의 마지막 자식)에 두어
+               그린 모양을 건드리지 않고, 스택이 화면 높이를 채우므로 맨 아래에 조용히 앉는다.
+               스토리 캡처 때 하단 탭바와 함께 잘려 나가는 자리다. 다시 보이게 하는 길은 설정에도 있다. -->
+          <button class="home-partner-restore" id="homePartnerRestore" type="button"
+                  onclick="window.vacationApp.showPartnerCard()" style="display:none;">
+            <span data-icon="eye" data-icon-class="ico"></span>파트너 다시 보기
+          </button>
 
           </div><!-- /home-stack -->
 
@@ -4522,6 +4595,15 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </div>
         <div class="setting-desc" id="leaveAlertDesc">출발일 아침 · 복귀 전날 저녁</div>
         <div id="leaveAlertStatus" class="setting-desc"></div>
+      </div>
+
+      <div class="setting-group" data-settings-group="화면">
+        <div class="setting-group-title">화면</div>
+        <div class="setting-row">
+          <label class="setting-label" for="partnerVisibleToggle">홈에 파트너 표시</label>
+          <input type="checkbox" id="partnerVisibleToggle" class="ios-toggle" checked onchange="window.vacationApp.setPartnerVisible(this.checked)">
+        </div>
+        <div class="setting-desc" id="partnerVisibleDesc">끄면 홈에서 공룡 카드를 감춰요 · 기록은 그대로예요</div>
       </div>
 
       <div class="setting-group" data-settings-group="도감">
@@ -4972,6 +5054,22 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
       </div>
       <p class="modal-summary" id="partnerSheetSummary">발견한 생물 중에서 고를 수 있어요</p>
       <div class="partner-grid" id="partnerGrid"></div>
+    </div>
+  </div>
+  <!-- 복무 상세 — 홈의 D-day 영역을 누르면 열린다 (60차)
+       사용자: "이 상세보기 칸에서는 좀 신선하게 복무 퍼센티지 있잖아, 그걸 뭐 원형의 모양으로?"
+       → 하루 24시간을 복무 전체로 보는 '군생활 시계' 다이얼. 제미나이 Pro 스펙. -->
+  <div id="serviceSheetBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-box service-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h4>복무 상세</h4>
+        <button class="btn-close" type="button" onclick="window.vacationApp.closeServiceSheet()" aria-label="닫기"><span data-icon="close"></span></button>
+      </div>
+      <div class="service-dial" id="serviceDial"></div>
+      <p class="service-dial-caption" id="serviceDialCaption"></p>
+      <div class="service-rows" id="serviceRows"></div>
+      <p class="service-note" id="serviceNote"></p>
     </div>
   </div>
 
@@ -6278,6 +6376,9 @@ const ICON_PATHS = {
   'to-top': '<path d="M12 20V7"/><path d="M6.5 12.5L12 7l5.5 5.5"/><path d="M5 4h16"/>',
   'swap': '<path d="M4 8.5h13M13.6 5.1L17 8.5l-3.4 3.4"/><path d="M20 15.5H7M10.4 12.1L7 15.5l3.4 3.4"/>',
   'lock': '<rect x="5" y="10.5" width="14" height="9.5" rx="2.6"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>',
+  // 60차 — 홈 파트너 카드 감추기/다시 보기 (눈 + 사선)
+  'eye': '<path d="M2.9 12S6.3 5.9 12 5.9 21.1 12 21.1 12 17.7 18.1 12 18.1 2.9 12 2.9 12z"/><circle cx="12" cy="12" r="2.7"/>',
+  'eye-off': '<path d="M2.9 12S6.3 5.9 12 5.9c1.7 0 3.2.5 4.5 1.3M21.1 12s-3.4 6.1-9.1 6.1c-1.6 0-3-.4-4.3-1.2"/><path d="M9.6 9.7a3.4 3.4 0 0 0 4.8 4.8"/><path d="M4.6 4.6l14.8 14.8"/>',
   // 점심·저녁 (36차) — 해와 달. 같은 그리드의 선 아이콘
   'sun': '<circle cx="12" cy="12" r="4.1"/><path d="M12 2.7v2.2M12 19.1v2.2M2.7 12h2.2M19.1 12h2.2M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5L17 7M7 17l-1.5 1.5"/>',
   'moon': '<path d="M20.6 13.2A8.6 8.6 0 1 1 10.8 3.4a6.7 6.7 0 0 0 9.8 9.8z"/>',
@@ -10919,7 +11020,9 @@ const STORAGE_KEYS = {
   // 홈에 띄우는 파트너 생물 id (화면 취향 — 없으면 마지막으로 발견한 생물)
   PARTNER: 'spck_af_partner',
   // 장병내일준비적금 매칭지원금 설정 — 본봉과 분리해 계산한다
-  PAY_SAVINGS: 'spck_af_pay_savings'
+  PAY_SAVINGS: 'spck_af_pay_savings',
+  // 60차 — 홈 화면 표시 선택(파트너 카드 숨김). 기록이 아니라 '보기 방식'이라 백업 JSON 에는 싣지 않는다
+  HOME_UI: 'spck_af_home_ui'
 };
 
 /** 발견 연출 상태 기본값 — 기존 저장본에 이 키가 없어도 그대로 동작한다 */
@@ -10972,6 +11075,34 @@ function loadPartnerId() {
 function savePartnerId(id) {
   safeStorageSet(STORAGE_KEYS.PARTNER, JSON.stringify({ id: String(id || '') }));
   return String(id || '');
+}
+
+/* ── 홈 화면 표시 선택 (60차) ─────────────────────────────────
+ * 파트너(공룡) 카드를 홈에서 감출 수 있다 — 스토리에 올리고 싶지 않은 사람이 있다.
+ * 감춤은 화면 설정일 뿐이라 복무 기록·백업 JSON 은 건드리지 않는다.
+ * 기기 사본(CapacitorStorage)에는 다른 spck_af_* 값과 함께 미러된다.
+ */
+const DEFAULT_HOME_UI = { hidePartner: false };
+
+function loadHomeUi() {
+  const out = { ...DEFAULT_HOME_UI };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.HOME_UI);
+    if (!raw) return out;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return out;
+    out.hidePartner = parsed.hidePartner === true;
+  } catch (e) {
+    // 읽기 실패 = 기본값(보임)
+  }
+  return out;
+}
+
+function saveHomeUi(patch) {
+  const next = { ...loadHomeUi(), ...(patch || {}) };
+  next.hidePartner = next.hidePartner === true;
+  safeStorageSet(STORAGE_KEYS.HOME_UI, JSON.stringify(next));
+  return next;
 }
 
 /* ── 장병내일준비적금 설정 ─────────────────────────────────────
@@ -12061,9 +12192,11 @@ class NativeBridge {
     try {
       if (this.isCapacitor && window.Capacitor.Plugins?.StatusBar) {
         const StatusBar = window.Capacitor.Plugins.StatusBar;
-        // 라이트 종이 배경 → 아이콘은 어두운 색(Style.DARK).
-        // Android 15+ 엣지투엣지에서는 배경색 지정이 무시되므로 웹 배경을 그대로 비춘다.
-        StatusBar.setStyle({ style: 'DARK' });
+        // 라이트 종이 배경 → 아이콘은 어두운 색. Capacitor 의 Style 은 '아이콘 색'이 아니라
+        // '글자색' 이름이다: Dark = 어두운 배경용 밝은 글자, Light = 밝은 배경용 어두운 글자.
+        // 60차 — DARK 로 두었더니 종이 배경 위에서 시계·배터리가 흰색이라 거의 보이지 않았다
+        // (사용자 홈 캡처에서 확인). LIGHT 로 바로잡는다.
+        StatusBar.setStyle({ style: 'LIGHT' });
         StatusBar.setBackgroundColor({ color: '#F7F5F0' });
         StatusBar.setOverlaysWebView({ overlay: true });
       }
@@ -16873,6 +17006,8 @@ class VacationApp {
     this.meetSlots = {};
     this.meetPlaces = {};
     this.partnerId = loadPartnerId();   // 홈 파트너 생물 (spck_af_partner)
+    // 60차 — 홈 화면 표시 선택(파트너 카드 감춤). 기본은 보임 — 기록이 아니라 보기 방식이다.
+    this.homeUi = (typeof loadHomeUi === 'function') ? loadHomeUi() : { hidePartner: false };
     this._partnerTimer = null;
     this._partnerBubbleTimer = null;
     this._partnerTap = 0;
@@ -17111,6 +17246,9 @@ class VacationApp {
 
     const calToggle = document.getElementById('calendarSyncToggle');
     if (calToggle) calToggle.checked = p.calendarSync === true;
+    // 60차 — 홈 파트너 표시 스위치. 감춤은 기록이 아니라 보기 방식이라 프로필이 아닌 spck_af_home_ui 에 있다.
+    const partnerToggle = document.getElementById('partnerVisibleToggle');
+    if (partnerToggle) partnerToggle.checked = !(this.homeUi && this.homeUi.hidePartner);
     this.updateCalendarSyncStatus();
     this.updateLastBackupStatus();
     this.syncDexSoundToggle();
@@ -17233,118 +17371,23 @@ class VacationApp {
     // 남은 평일 — 30차 제거. 교대·당직 근무자에게는 맞지 않는 숫자이고,
     // '총 641일 중 195일째'·복무율과 같은 것을 세 번 말하고 있었다(2026-11-28 사용자 지시).
 
-    // 다음 일정 두 줄 — 휴가와 진급. 둘 다 그 자리(달력)로 가는 입구다.
-    const todayStr = formatDate(now);
-    const todayAnchor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
-    const md = (iso) => {
-      const d = parseDate(iso);
-      if (!d) return '';
-      return `${d.getMonth() + 1}.${d.getDate()}`;
-    };
-    const span = (l) => {
-      const a = md(l.start);
-      const b = md(l.end);
-      return a === b ? a : `${a}–${b}`;
-    };
+    // ── 스토리용 정체성 한 조각 — '공군 · 일병' (60차)
+    // 인스타 스토리에 캡처해 올릴 때 앱 정체성과 지금 계급이 함께 남는다.
+    // 계급이 없는 군종(사회복무)은 군종 이름만, 전역한 뒤에는 군종만 적는다.
+    const branchChip = document.getElementById('heroBranchChip');
+    if (branchChip) {
+      const rankNow = branchHasRanks(branch) && !sinceDischarge ? String(rankProg.currentRank || '') : '';
+      branchChip.innerText = rankNow ? `${branch.shortName} · ${rankNow}` : branch.shortName;
+    }
 
+    const todayStr = formatDate(now);
     const daysLeftEl = document.getElementById('gridRemDaysA11y');
     if (daysLeftEl) daysLeftEl.innerText = disProg.daysLeft;
 
-    const currentLeave = (this.leaves || []).find(l => l.start && l.end && l.start <= todayStr && todayStr <= l.end);
+    // ── 다음 일정 — 휴가·외출·면회를 한 줄기로 날짜 순 최대 3개 (60차)
+    this.renderHomeSchedule();
 
-    // ── 다음 월급 — 47차에 홈 '월급' 카드(#homePayCard)로 옮겼다.
-    // 복무 카드는 복무(전역·진급)만 말하고, 돈은 월급 카드가 말한다(2026-12-03 지시).
-
-    // ── 오늘의 상태 칩 — 30차에 제거했다.
-    // '영내 복무'는 병사에게 대부분의 날을 말하는 당연한 라벨이었다(사용자 지시 2026-11-28).
-    // 휴가·외출 중이라는 사실은 바로 아래 '다음 일정' 카드가 이미 첫 줄에서 말하므로 중복이었다.
-
-    // ── 이번 달 요약 — 44차에 걷었다. 바로 아래 두 줄이 같은 내용을 말했고,
-    // 그 숫자가 '이번 달 전체'인지 '남은 것'인지 알 수 없었다(처음 보는 친구 기준).
-    const nextLeaveEl = document.getElementById('gridNextLeave');
-    const nextLeaveMeta = document.getElementById('nextLeaveMeta');
-
-    if (nextLeaveEl) {
-      const nextLeaveTitle = document.getElementById('nextLeaveTitle');
-      nextLeaveEl.classList.remove('is-accent', 'is-sub');
-      if (currentLeave) {
-        const curDay = getDaysDiff(currentLeave.start, todayStr);
-        nextLeaveEl.innerText = '휴가 중';
-        nextLeaveEl.className = 'next-badge is-accent';
-        if (nextLeaveTitle) nextLeaveTitle.innerText = (currentLeave.memo && currentLeave.memo.trim()) ? currentLeave.memo.trim() : '휴가 중';
-        if (nextLeaveMeta) nextLeaveMeta.innerText = `${curDay}일차 · ${span(currentLeave)}`;
-      } else {
-        const upcomingLeaves = (this.leaves || [])
-          .filter(l => l.start && l.start > todayStr)
-          .sort((a, b) => a.start.localeCompare(b.start));
-
-        if (upcomingLeaves.length > 0) {
-          const nextStartAnchor = parseDate(upcomingLeaves[0].start);
-          const diffDays = Math.round((nextStartAnchor - todayAnchor) / 86400000);
-          nextLeaveEl.innerText = diffDays === 0 ? '오늘' : `D-${diffDays}`;
-          if (diffDays <= 7) nextLeaveEl.classList.add('is-accent');
-          const kinds = upcomingLeaves[0].types
-            ? upcomingLeaves[0].types.map(t => `${kindLabel(t.kind)} ${Number(t.days) || 0}일`).join(' · ')
-            : `${kindLabel(upcomingLeaves[0].kind || '')} ${Number(upcomingLeaves[0].days) || 0}일`;
-          if (nextLeaveTitle) {
-            const nm = (upcomingLeaves[0].memo && upcomingLeaves[0].memo.trim()) ? upcomingLeaves[0].memo.trim() : '다음 휴가';
-            nextLeaveTitle.innerText = nm;
-          }
-          if (nextLeaveMeta) nextLeaveMeta.innerText = `${span(upcomingLeaves[0])}${kinds ? ` · ${kinds}` : ''}`;
-        } else {
-          nextLeaveEl.innerText = '-';
-          nextLeaveEl.classList.add('is-sub');
-          if (nextLeaveTitle) nextLeaveTitle.innerText = '예정된 휴가가 없어요';
-          if (nextLeaveMeta) nextLeaveMeta.innerText = '휴가 탭에서 등록할 수 있어요';
-        }
-      }
-    }
-
-    // 다음 외출·면회 — 가장 가까운 날 하루만. 없으면 줄을 접는다(빈 줄보다 없는 편이 낫다).
-    const outingRow = document.getElementById('nextOutingRow');
-    if (outingRow) {
-      const nextOuting = Object.keys(this.outings || {})
-        .filter(d => d >= todayStr)
-        .sort()[0];
-      if (nextOuting) {
-        // 오늘 일정이 'D-1'로 하루 밀리던 버그(38차) — getDaysDiff 는 기간(양끝 포함)용이라
-        // 오늘→오늘이 1이 된다. 배지는 '오늘까지 며칠 남았나'이므로 날짜 차이를 쓴다.
-        const diff = diffCalendarDays(todayStr, nextOuting);
-        const badge = document.getElementById('nextOutingBadge');
-        const title = document.getElementById('nextOutingTitle');
-        const meta = document.getElementById('nextOutingMeta');
-        if (badge) badge.innerText = diff === 0 ? '오늘' : `D-${diff}`;
-        if (title) title.innerText = this.outings[nextOuting] === '영외면회' ? '영외면회' : '평일외출';
-        if (meta) {
-          const d = parseDate(nextOuting);
-          const dow = '일월화수목금토'[d.getDay()];
-          meta.innerText = `${d.getMonth() + 1}.${d.getDate()} (${dow})`;
-        }
-        outingRow.style.display = '';
-      } else {
-        outingRow.style.display = 'none';
-      }
-    }
-
-    // ── 두 줄의 순서는 날짜 순 — 휴가가 3주 뒤인데 외출이 내일이면 외출이 먼저다.
-    // (29차부터 휴가·외출을 따로 그려 늘 '휴가 → 외출' 순서였다. 38차 제미나이 비평 반영)
-    const nextList = document.getElementById('homeNextList');
-    const nextOutingRow = document.getElementById('nextOutingRow');
-    const nextLeaveRow = document.getElementById('nextLeaveRow');
-    if (nextList && nextOutingRow) {
-      const outingVisible = nextOutingRow.style.display !== 'none';
-      const nextLeaveStart = currentLeave ? todayStr : ((this.leaves || [])
-        .filter(l => l.start && l.start > todayStr).sort((a, b) => a.start.localeCompare(b.start))[0] || {}).start;
-      const outingDate = Object.keys(this.outings || {}).filter(d => d >= todayStr).sort()[0];
-      if (outingVisible && nextLeaveRow && nextLeaveStart && outingDate && outingDate < nextLeaveStart) {
-        nextList.insertBefore(nextOutingRow, nextLeaveRow);
-      } else if (nextLeaveRow && nextLeaveRow.nextElementSibling !== nextOutingRow) {
-        nextList.insertBefore(nextLeaveRow, nextOutingRow || null);
-      }
-    }
-
-    // 포상·위로 사용기한 — 30일 안에 끝나는 기한이 있을 때만 세 번째 줄로 (46차).
-    // 날짜 순서가 아니라 '기한'이라 늘 맨 아래에 둔다.
+    // 포상·위로 사용기한 — 30일 안에 끝나는 기한이 있을 때만 제목 옆 한 조각 (46차).
     this.renderHomeExpiryChip();
 
     const rankMeta = document.getElementById('nextRankMeta');
@@ -17472,10 +17515,6 @@ class VacationApp {
     try {
       PayScreen.render();
     } catch (e) { console.warn('월급 탭 렌더 실패:', e); }
-    // 홈 월급 카드 — 월급 탭과 같은 계산을 쓴다(47차)
-    try {
-      this.renderHomePayCard();
-    } catch (e) { console.warn('홈 월급 카드 렌더 실패:', e); }
     this.renderLeaveStats(stats);
     this.renderLeaveTable();
     CalendarScreen.render();
@@ -17508,7 +17547,12 @@ class VacationApp {
     const stack = document.getElementById('homeStack');
     if (!sc || !stack) return;
     stack.classList.remove('is-overflow');
-    if (sc.scrollHeight - sc.clientHeight > 1) stack.classList.add('is-overflow');
+    const over = sc.scrollHeight - sc.clientHeight > 1;
+    if (over) stack.classList.add('is-overflow');
+    // 60차 — 홈이 화면보다 길 때만 아래를 종이색으로 옅게 덮는다(더 있다는 신호).
+    // 내용이 다 들어오는 화면에서는 덮지 않는다 — 마지막 카드의 헤어라인이 흐려진다.
+    const screen = document.getElementById('screen-home');
+    if (screen) screen.classList.toggle('is-overflow', over);
   }
 
   /**
@@ -17529,7 +17573,7 @@ class VacationApp {
     // 카드 안쪽에 큰 빈 띠가 생겼다(48차 실측: 390에서 복무 카드 371px, 사실 줄 사이 90px 공백).
     const stack = document.getElementById('homeStack');
     if (stack) {
-      const shown = [...stack.children].filter((el) => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0);
+      const shown = [...stack.children].filter((el) => el.classList.contains('glass-card') && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0);
       stack.classList.toggle('is-sparse', shown.length < 3);
     }
   }
@@ -17576,62 +17620,6 @@ class VacationApp {
 
     // 히어로의 '남은 휴가' 줄은 2026-11-28 에 '다음 월급'으로 바뀌었다(히어로는 calculateStaticDashboards 가 그린다).
     // 휴가 잔여는 '총 28일 중 15일 사용 → 13일 남음'처럼 총량과 함께 보여 주는 이 탭의 줄이 맡는다.
-  }
-
-  /**
-   * 홈 월급 카드 (47차) — 받은 월급 · 전역까지 진행률 · 다음 월급 한 줄.
-   * 숫자는 월급 탭과 같은 곳(calculator.js)에서 가져온다 — 여기서 다시 계산하지 않는다.
-   *  · 병 봉급이 없는 군종(사회복무요원)은 카드를 숨긴다 — 홈은 앱이 정한 카드만 남는다.
-   *  · 장병내일준비적금 토글이 켜져 있으면 매칭지원금을 본봉과 다른 줄로 덧붙인다.
-   */
-  renderHomePayCard() {
-    const card = document.getElementById('homePayCard');
-    if (!card || !this.profile) return;
-    const s = (typeof PayScreen !== 'undefined') ? PayScreen.summary() : null;
-    if (!s) { card.style.display = 'none'; return; }
-    card.style.display = '';
-
-    const set = (id, text) => {
-      const el = document.getElementById(id);
-      if (el) el.innerText = text;
-    };
-    set('homePayReceived', formatWon(s.received));
-    set('homePayTotal', `${formatWon(s.total)}원`);
-    set('homePayPct', `${s.pct.toFixed(1)}%`);
-    const bar = document.getElementById('homePayBar');
-    if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.pct))}%`;
-
-    const nextLabel = document.getElementById('homePayNextLabel');
-    if (s.nextDeposit) {
-      const d = s.nextDeposit.dateObj;
-      const diff = diffCalendarDays(startOfDay(nowKst()), startOfDay(d));
-      if (nextLabel && nextLabel.firstChild) nextLabel.firstChild.nodeValue = '다음 월급 ';
-      set('homePayDday', diff === 0 ? '오늘' : `D-${diff}`);
-      set('homePayNextDate', `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})`);
-      set('homePayNextAmt', `${formatWon(s.nextDeposit.amount)}원`);
-    } else {
-      // 다 받은 뒤에는 '다음 월급 완료 다 받았어요'가 세 번 말한다 — 라벨을 '월급'으로 두고 한 번만 적는다
-      if (nextLabel && nextLabel.firstChild) nextLabel.firstChild.nodeValue = '월급 ';
-      set('homePayDday', '');
-      set('homePayNextDate', '');
-      set('homePayNextAmt', '다 받았어요');
-    }
-
-    const match = document.getElementById('homePayMatch');
-    const totalLabel = document.getElementById('homePayTotalLabel');
-    const plan = (typeof PayScreen !== 'undefined') ? PayScreen.savings() : null;
-    if (match) {
-      if (plan && plan.matching > 0) {
-        // 카드 머리 옆 한 조각 — 높이를 늘리지 않고 '본봉 + 매칭'의 합을 알린다
-        match.style.display = '';
-        match.innerText = `매칭 포함 ${formatWon(s.total + plan.matching)}원`;
-      } else {
-        match.style.display = 'none';
-        match.innerText = '';
-      }
-    }
-    // 같은 카드에 '전역까지' 총액이 둘이 되지 않게 — 켜짐이면 진행 바 기준 금액은 '본봉 총액'이라고 부른다
-    if (totalLabel) totalLabel.innerText = (plan && plan.matching > 0) ? '본봉 총액' : '전역까지';
   }
 
   /** 월급 탭의 '장병내일준비적금 매칭지원금' 토글 — 화면 인라인 핸들러가 부른다 */
@@ -17725,9 +17713,21 @@ class VacationApp {
     const stage = document.getElementById('partnerStage');
     const eyebrow = document.getElementById('partnerEyebrow');
     if (!card || !art) return;
+    const restoreBtn = document.getElementById('homePartnerRestore');
 
     // 도감이 없는 군종(사회복무 등)에서는 파트너도 없다 — 카드를 접는다
-    if (!this.dex || !this.dex.state) { card.style.display = 'none'; return; }
+    if (!this.dex || !this.dex.state) {
+      card.style.display = 'none';
+      if (restoreBtn) restoreBtn.style.display = 'none';
+      return;
+    }
+    // 60차 — 사용자가 감춘 파트너는 그리지 않는다. 대신 홈 맨 아래에 한 줄로 다시 보는 길을 둔다(want).
+    if (this.homeUi && this.homeUi.hidePartner) {
+      card.style.display = 'none';
+      if (restoreBtn) restoreBtn.style.display = '';
+      return;
+    }
+    if (restoreBtn) restoreBtn.style.display = 'none';
     card.style.display = '';
 
     const sp = this.partnerSpecies();
@@ -17855,6 +17855,135 @@ class VacationApp {
     }
     CalendarScreen.jumpTo(next);
     setTimeout(() => this.openDayModal(next), 320);
+  }
+
+  /* ══════════════ 홈 '다음 일정' (60차) ══════════════
+     휴가·외출·면회를 따로 두 줄로 그리던 것을 한 줄기로 합쳐 날짜 순 최대 3개를 보여 준다.
+     줄이 늘어나도 카드 높이는 세 줄(56px 안팎)로 고정 — 360×800 에서도 잘리지 않는다. */
+
+  homeScheduleItems(limit = 3) {
+    const todayStr = formatDate(nowKst());
+    const md = (iso) => { const d = parseDate(iso); return d ? `${d.getMonth() + 1}.${d.getDate()}` : ''; };
+    const spanOf = (l) => { const a = md(l.start); const b = md(l.end); return a === b ? a : `${a}–${b}`; };
+    const kindsOf = (l) => {
+      const t = (Array.isArray(l.types) && l.types.length) ? l.types : [{ kind: l.kind || '', days: l.days || 0 }];
+      return t.map((x) => `${kindLabel(x.kind)} ${Number(x.days) || 0}일`).join(' · ');
+    };
+    const titleOf = (l, fallback) => ((l.memo && String(l.memo).trim()) ? String(l.memo).trim() : fallback);
+
+    const items = [];
+    // 진행 중인 휴가 — 날짜보다 먼저다. '지금 휴가 중'이 홈에서 가장 급한 사실이다.
+    const current = (this.leaves || []).find((l) => l.start && l.end && l.start <= todayStr && todayStr <= l.end);
+    if (current) {
+      items.push({
+        kind: 'leave', date: current.start, sortDate: current.start, rank: 0,
+        badge: '휴가 중', tone: 'accent', title: titleOf(current, '휴가 중'),
+        meta: `${diffCalendarDays(current.start, todayStr) + 1}일차 · ${spanOf(current)}`
+      });
+    }
+    (this.leaves || []).filter((l) => l.start && l.start > todayStr).forEach((l) => {
+      const diff = diffCalendarDays(todayStr, l.start);
+      const kinds = kindsOf(l);
+      items.push({
+        kind: 'leave', date: l.start, sortDate: l.start, rank: 1,
+        badge: diff === 0 ? '오늘' : `D-${diff}`, tone: diff <= 7 ? 'accent' : '',
+        title: titleOf(l, '휴가'), meta: `${spanOf(l)}${kinds ? ` · ${kinds}` : ''}`
+      });
+    });
+    Object.keys(this.outings || {}).filter((d) => d >= todayStr).forEach((d) => {
+      const day = parseDate(d);
+      if (!day) return;
+      const diff = diffCalendarDays(todayStr, d);
+      items.push({
+        kind: 'outing', date: d, sortDate: d, rank: 2,
+        badge: diff === 0 ? '오늘' : `D-${diff}`, tone: diff <= 7 ? 'accent' : '',
+        title: this.outings[d] === '영외면회' ? '영외면회' : '평일외출',
+        meta: `${day.getMonth() + 1}.${day.getDate()} (${'일월화수목금토'[day.getDay()]})`
+      });
+    });
+    // 같은 날이면 휴가 → 외출 순. 그 밖에는 날짜 순.
+    items.sort((a, b) => a.sortDate.localeCompare(b.sortDate) || (a.rank - b.rank));
+    return { items: items.slice(0, limit), total: items.length };
+  }
+
+  /**
+   * 홈 '다음 일정' 그리기.
+   *  · 첫 휴가 줄·첫 외출 줄에는 예전 id를 그대로 붙인다(nextLeaveRow·nextOutingRow …) —
+   *    테스트·스크립트가 쓰던 이름이고, 화면에는 드러나지 않는다.
+   *  · 0개일 때는 빈 카드 대신 한 줄로 달력으로 보낸다.
+   */
+  renderHomeSchedule(limit = 3) {
+    const list = document.getElementById('homeNextList');
+    if (!list) return;
+    const { items } = this.homeScheduleItems(limit);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="next-row is-empty" role="button" tabindex="0"
+          onclick="window.vacationApp.goTab('calendar')"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.vacationApp.goTab('calendar')}">
+          <span class="next-badge is-sub">—</span>
+          <span class="next-body"><b class="next-title">예정된 일정이 없어요</b><span class="next-meta">달력에서 휴가·외출을 넣어 보세요</span></span>
+          ${Icon.svg('chevron-right', 'ico next-chev')}
+        </div>`;
+      return;
+    }
+
+    let leaveAnchor = false;
+    let outingAnchor = false;
+    list.innerHTML = items.map((it) => {
+      const ids = { row: '', badge: '', title: '', meta: '' };
+      if (it.kind === 'leave' && !leaveAnchor) {
+        leaveAnchor = true;
+        ids.row = 'nextLeaveRow'; ids.badge = 'gridNextLeave'; ids.title = 'nextLeaveTitle'; ids.meta = 'nextLeaveMeta';
+      }
+      if (it.kind === 'outing' && !outingAnchor) {
+        outingAnchor = true;
+        ids.row = 'nextOutingRow'; ids.badge = 'nextOutingBadge'; ids.title = 'nextOutingTitle'; ids.meta = 'nextOutingMeta';
+      }
+      const badgeCls = `next-badge${it.tone === 'accent' ? ' is-accent' : (it.kind === 'outing' ? ' is-quiet' : '')}`;
+      const jump = `window.vacationApp.jumpToSchedule('${it.kind}','${it.date}')`;
+      return `<div class="next-row"${ids.row ? ` id="${ids.row}"` : ''} data-kind="${it.kind}" data-date="${it.date}"
+          role="button" tabindex="0" onclick="${jump}"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();${jump}}">
+          <span class="${badgeCls}"${ids.badge ? ` id="${ids.badge}"` : ''}>${escapeHtml(it.badge)}</span>
+          <span class="next-body"><b class="next-title"${ids.title ? ` id="${ids.title}"` : ''}>${escapeHtml(it.title)}</b><span class="next-meta"${ids.meta ? ` id="${ids.meta}"` : ''}>${escapeHtml(it.meta)}</span></span>
+          ${Icon.svg('chevron-right', 'ico next-chev')}
+        </div>`;
+    }).join('');
+  }
+
+  /** 홈 일정 줄을 눌렀을 때 — 그 날짜의 달력으로. 외출·면회는 그날 하루 시트까지 연다 */
+  jumpToSchedule(kind, date) {
+    if (!date) return;
+    CalendarScreen.jumpTo(date);
+    if (kind === 'outing') setTimeout(() => this.openDayModal(date), 320);
+  }
+
+  /* ══════════════ 홈 파트너 카드 감추기 (60차) ══════════════
+     '공룡을 스토리에 올리고 싶지 않다'는 요구. 감춤은 화면 설정(spck_af_home_ui)일 뿐이라
+     도감 발견 기록과 고른 파트너는 그대로 남는다. 다시 보는 길은 두 곳 —
+     ① 홈 맨 아래 '파트너 다시 보기' ② 설정 > 화면 '홈에 파트너 표시'. */
+
+  hidePartnerCard() {
+    this.homeUi = (typeof saveHomeUi === 'function') ? saveHomeUi({ hidePartner: true }) : { hidePartner: true };
+    this.renderPartner();
+    this.syncTabs();
+    this.syncHomeOverflow();
+    this.native.showToast('파트너를 숨겼어요 · 홈 아래에서 다시 볼 수 있어요', 'info');
+  }
+
+  showPartnerCard() {
+    this.homeUi = (typeof saveHomeUi === 'function') ? saveHomeUi({ hidePartner: false }) : { hidePartner: false };
+    this.renderPartner();
+    this.syncTabs();
+    this.syncHomeOverflow();
+    this.native.showToast('파트너를 다시 불러왔어요', 'success');
+  }
+
+  /** 설정 스위치 — 화면은 window.vacationApp.setPartnerVisible(this.checked) 을 부른다 */
+  setPartnerVisible(on) {
+    if (on) this.showPartnerCard();
+    else this.hidePartnerCard();
   }
 
   /** 휴가 탭 — KPI 네 칸 + 종류별 줄 */
@@ -19966,6 +20095,218 @@ class VacationApp {
 
   closeSettingsModal() {
     this.setModalActive('settingsModalBackdrop', false);
+  }
+
+  /* ══════════════ 복무 상세 시트 (60차) ══════════════
+     홈의 D-day 영역을 누르면 열린다. 주인공은 '군생활 시계' — 복무율을 하루 24시간으로 옮겨 읽는다
+     (32.2% → 07시 43분). 그 아래에 숫자를 줄로 붙인다.
+     · 병은 호봉이 없다(공무원보수규정 별표 13 비고 6) — '다음 호봉' 대신 '다음 봉급'으로 보여 준다.
+       봉급이 오르는 길은 진급뿐이라, 다음 봉급일 = 다음 진급일이다.
+     · 사회복무요원은 병 봉급 체계가 아니다 — 봉급 줄을 안내 문구로 바꾼다. */
+
+  openServiceSheet() {
+    this.renderServiceSheet();
+    this.setModalActive('serviceSheetBackdrop', true);
+  }
+
+  closeServiceSheet() {
+    this.setModalActive('serviceSheetBackdrop', false);
+  }
+
+  /** 복무율 → 하루 24시간 시계(1440분). 32.2% → 463분 → 07시 43분 */
+  serviceClock(pct) {
+    const p = Math.min(100, Math.max(0, Number(pct) || 0));
+    // 사용자 예시(1440 × 0.322 = 463분 → 07시 43분)와 같은 규칙 — 분은 내림한다.
+    // 반올림하면 464분이 되어 07:44 로 보인다(32.168% → 463.2분).
+    let minutes = Math.floor((1440 * p) / 100);
+    if (minutes > 1440) minutes = 1440;
+    const hh = Math.floor(minutes / 60);
+    const mm = minutes % 60;
+    return {
+      pct: p,
+      minutes,
+      hm: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+      ko: minutes >= 1440 ? '24시 00분' : `${String(hh).padStart(2, '0')}시 ${String(mm).padStart(2, '0')}분`
+    };
+  }
+
+  /**
+   * 군생활 시계 다이얼 SVG — 제미나이 Pro 스펙(2026-12-10)
+   *   viewBox 220 · 진행 링 r70/8px 둥근 끝 · 24눈금(15°, 주요 0·6·12·18시) · 끝점 점(r5 + 종이 테두리)
+   *   중심 07:43(32px) / 32.2%(14px 에메랄드) · 차오르는 연출은 CSS(stroke-dashoffset)
+   */
+  serviceDialSvg(clock, milestones = []) {
+    const P = Math.min(100, Math.max(0, clock.pct));
+    const R = 70;
+    const C = 2 * Math.PI * R;
+    const dash = (C * P) / 100;
+    const rad = ((P / 100) * 360 - 90) * Math.PI / 180;
+    const dotX = (110 + R * Math.cos(rad)).toFixed(2);
+    const dotY = (110 + R * Math.sin(rad)).toFixed(2);
+    let ticks = '';
+    for (let i = 0; i < 24; i += 1) {
+      const a = (i * 15 - 90) * Math.PI / 180;
+      const major = i % 6 === 0;
+      const r1 = 88;
+      const r2 = major ? 80 : 83;
+      const x1 = (110 + r1 * Math.cos(a)).toFixed(2);
+      const y1 = (110 + r1 * Math.sin(a)).toFixed(2);
+      const x2 = (110 + r2 * Math.cos(a)).toFixed(2);
+      const y2 = (110 + r2 * Math.sin(a)).toFixed(2);
+      ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? 'rgba(10,18,32,0.35)' : '#D9D6CE'}" stroke-width="${major ? 1.5 : 1}" stroke-linecap="round"/>`;
+    }
+    const labels = [[0, '00'], [6, '06'], [12, '12'], [18, '18']].map(([h, txt]) => {
+      const a = (h * 15 - 90) * Math.PI / 180;
+      const x = (110 + 100 * Math.cos(a)).toFixed(2);
+      const y = (110 + 100 * Math.sin(a)).toFixed(2);
+      return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#8A9099">${txt}</text>`;
+    }).join('');
+    // 진급 시점 — 트랙 위 작은 점. '지금 7시 43분이고, 9시 반쯤 상병'이 눈으로 읽힌다.
+    const dots = milestones.filter((m) => m.pct > 0 && m.pct < 100).map((m) => {
+      const a = ((m.pct / 100) * 360 - 90) * Math.PI / 180;
+      // 진행 아크 위에 놓이는 점도 읽히도록 종이색 테두리를 두른다
+      return `<circle cx="${(110 + R * Math.cos(a)).toFixed(2)}" cy="${(110 + R * Math.sin(a)).toFixed(2)}" r="2.6" fill="#0A1220" opacity="0.5" stroke="#F7F5F0" stroke-width="1.4"/>`;
+    }).join('');
+    const label = `복무율 ${P.toFixed(1)}%, 24시간 환산 ${clock.ko}`;
+    return `<svg class="service-dial-svg" viewBox="0 0 220 220" role="img" aria-label="${label}">
+      <g aria-hidden="true">
+        ${ticks}${labels}
+        <circle cx="110" cy="110" r="${R}" fill="none" stroke="#D9D6CE" stroke-width="8" opacity="0.6"/>
+        <circle class="service-arc" cx="110" cy="110" r="${R}" fill="none" stroke="#0F7A63" stroke-width="8"
+                stroke-linecap="round" transform="rotate(-90 110 110)"
+                stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C - dash).toFixed(2)}"
+                style="--arc-from:${C.toFixed(2)};--arc-to:${(C - dash).toFixed(2)}"/>
+        ${dots}
+        <circle class="service-dot" cx="${dotX}" cy="${dotY}" r="5" fill="#0F7A63" stroke="#F7F5F0" stroke-width="2"/>
+        <text x="110" y="106" text-anchor="middle" font-size="32" font-weight="700" fill="#0A1220"
+              style="font-variant-numeric: tabular-nums; letter-spacing: -0.02em">${clock.hm}</text>
+        <text x="110" y="130" text-anchor="middle" font-size="14" font-weight="600" fill="#0F7A63">${P.toFixed(1)}%</text>
+      </g>
+    </svg>`;
+  }
+
+  renderServiceSheet() {
+    const dial = document.getElementById('serviceDial');
+    const rowsHost = document.getElementById('serviceRows');
+    const caption = document.getElementById('serviceDialCaption');
+    const note = document.getElementById('serviceNote');
+    if (!dial || !rowsHost || !this.profile) return;
+
+    const timeline = getAppTimeline(this.profile);
+    const now = nowKst();
+    const branch = MILITARY_BRANCHES[this.profile.branchId] || MILITARY_BRANCHES.air_force;
+    const disProg = calculateDischargeProgress(now, timeline);
+    const rankProg = calculateRankProgress(now, timeline);
+    const today = startOfDay(now);
+    const beforeEnlist = today.getTime() < startOfDay(timeline.enlistDate).getTime();
+    const sinceDischarge = today.getTime() > startOfDay(timeline.dischargeDate).getTime();
+    // 화면에 보이는 퍼센트(소수 한 자리)를 그대로 시계로 옮긴다 — '32.2% = 07:43'이 한 문장으로 읽히게.
+    // (원값 32.226%로 계산하면 07:44가 되어, 보이는 숫자와 시계가 어긋난다.)
+    const clock = this.serviceClock(Math.round(disProg.pct * 10) / 10);
+
+    // 진급 시점을 하루 시계의 위치(%)로 — 입대 0%, 전역 100%
+    const spanMs = startOfDay(timeline.dischargeDate).getTime() - startOfDay(timeline.enlistDate).getTime();
+    const pctOf = (d) => (spanMs > 0 ? ((startOfDay(d).getTime() - startOfDay(timeline.enlistDate).getTime()) / spanMs) * 100 : 0);
+    const milestones = branchHasRanks(branch)
+      ? [{ rank: '일병', pct: pctOf(timeline.pfcDate) }, { rank: '상병', pct: pctOf(timeline.cplDate) }, { rank: '병장', pct: pctOf(timeline.sgtDate) }]
+      : [];
+    dial.innerHTML = this.serviceDialSvg(clock, milestones);
+    if (caption) {
+      caption.innerText = beforeEnlist
+        ? '입대 전이에요 — 복무가 시작되면 시계가 움직여요'
+        : (sinceDischarge
+          ? '하루로 치면 24시 00분 — 복무를 다 마쳤어요'
+          : `인생의 군생활 시계 — 복무를 하루로 보면 지금은 ${clock.ko}`);
+    }
+
+    const fmtDate = (d) => (d ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})` : '-');
+    const md = (iso) => { const d = parseDate(iso); return d ? `${d.getMonth() + 1}.${d.getDate()}` : ''; };
+
+    const rows = [];
+    const push = (label, value, opts = {}) => rows.push({ label, value, sub: opts.sub || '', accent: opts.accent });
+
+    if (beforeEnlist) push('입대까지', `D-${diffCalendarDays(today, startOfDay(timeline.enlistDate))}`, { accent: true });
+    else if (sinceDischarge) push('복무', '전역했어요', { accent: true });
+    else push('남은 복무', `${disProg.daysLeft}일`, { accent: true });
+
+    push('복무 진행', `${Math.min(disProg.daysServed, disProg.totalDays)}일 / ${disProg.totalDays}일`);
+    push(`${serviceEndLabel(branch)}일`, fmtDate(timeline.dischargeDate));
+
+    // 다음 진급 — 계급이 있는 군종만
+    const rankDone = String(rankProg.targetRank || '').indexOf('전역') === 0;
+    if (!branchHasRanks(branch)) {
+      push('다음 진급', '계급이 없는 군종이에요');
+    } else if (sinceDischarge) {
+      push('다음 진급', '복무를 마쳤어요');
+    } else if (rankDone) {
+      push('다음 진급', '병장 · 마지막 계급이에요');
+    } else {
+      const rd = parseDate(rankProg.nextRankDateString);
+      push('다음 진급', `${String(rankProg.targetRank).replace(/\s*진급$/, '')} · ${fmtDate(rd)} · ${rankProg.rankDDayString}`);
+    }
+
+    // 다음 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다
+    if (!branch.hasMilitaryPay) {
+      push('다음 봉급', '사회복무요원은 병 봉급 체계가 아니에요');
+    } else if (sinceDischarge) {
+      push('다음 봉급', '받을 봉급을 다 받았어요');
+    } else if (rankDone) {
+      push('다음 봉급', `병장 ${formatWon(MILITARY_PAY_TABLE['병장'])}원 · 마지막 계급`);
+    } else {
+      const nextRank = String(rankProg.targetRank).replace(/\s*진급$/, '');
+      const curRank = String(rankProg.currentRank || '');
+      const up = (MILITARY_PAY_TABLE[nextRank] || 0) - (MILITARY_PAY_TABLE[curRank] || 0);
+      // 날짜·D-day 는 바로 위 '다음 진급' 줄이 이미 말한다 — 여기서는 오르는 금액만.
+      push('다음 봉급', `${nextRank} ${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
+        sub: up > 0 ? `진급하면 +${formatWon(up)}원` : ''
+      });
+    }
+
+    // 다음 휴가 · 다음 외출·면회
+    const todayStr = formatDate(now);
+    const upcoming = (this.leaves || []).filter((l) => l.start && l.end >= todayStr).sort((a, b) => a.start.localeCompare(b.start))[0];
+    if (!upcoming) {
+      push('다음 휴가', '예정된 휴가가 없어요 · 휴가 탭에서 등록');
+    } else {
+      const ongoing = upcoming.start <= todayStr;
+      const diff = diffCalendarDays(todayStr, upcoming.start);
+      const name = (upcoming.memo && upcoming.memo.trim()) ? upcoming.memo.trim() : '휴가';
+      const when = ongoing
+        ? `휴가 중 · ${diffCalendarDays(upcoming.start, todayStr) + 1}일차`
+        : `${md(upcoming.start)} · ${diff === 0 ? '오늘' : `D-${diff}`}`;
+      push('다음 휴가', `${name} · ${when}`);
+    }
+    const nextOuting = Object.keys(this.outings || {}).filter((d) => d >= todayStr).sort()[0];
+    if (nextOuting) {
+      const diff = diffCalendarDays(todayStr, nextOuting);
+      push('다음 외출·면회', `${this.outings[nextOuting] === '영외면회' ? '영외면회' : '평일외출'} · ${md(nextOuting)} · ${diff === 0 ? '오늘' : `D-${diff}`}`);
+    }
+
+    rowsHost.innerHTML = rows.map((r) => `
+      <div class="service-row${r.accent ? ' is-accent' : ''}">
+        <span class="service-row-label">${escapeHtml(r.label)}</span>
+        <span class="service-row-body">
+          <span class="service-row-value">${escapeHtml(r.value)}</span>
+          ${r.sub ? `<span class="service-row-sub">${escapeHtml(r.sub)}</span>` : ''}
+        </span>
+      </div>`).join('');
+
+    if (note) {
+      note.innerText = branch.hasMilitaryPay
+        ? (branchHasRanks(branch) && !rankDone && !sinceDischarge && !beforeEnlist
+          ? '병은 호봉이 없어요 — 봉급은 진급할 때 한 단계 올라요 (공무원보수규정 별표 13 비고 6)'
+          : '')
+        : '';
+      note.style.display = note.innerText ? '' : 'none';
+    }
+    // 차오르는 연출 — 시트가 올라온 뒤에 시작한다(저사양 WebView 버벅임 방지).
+    //  prefers-reduced-motion 이면 처음부터 최종 상태다(CSS).
+    const arc = dial.querySelector('.service-arc');
+    if (arc) {
+      arc.style.strokeDashoffset = arc.style.getPropertyValue('--arc-from') || '0';
+      const to = arc.style.getPropertyValue('--arc-to') || '0';
+      requestAnimationFrame(() => setTimeout(() => { arc.style.strokeDashoffset = to; }, 150));
+    }
   }
 
   /* ==========================================================================
