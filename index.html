@@ -4157,6 +4157,11 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
 /* 시트 — 다이얼 하나, 그 아래 숫자 줄 */
 .service-sheet { padding-bottom: 26px; }
+/* 62차 제미나이 최종 검수: 하단 '다음 휴가' 줄이 360×800 경계에 붙어 스크롤이 답답했다.
+   핸들~시계 사이 여백을 8px 회수해 하단 호흡을 만든다. */
+.service-sheet .modal-handle { margin-bottom: 12px; }
+.service-sheet .modal-header { margin-bottom: 2px; }
+.service-sheet .service-dial-caption { margin: 2px 0 14px; }
 .service-dial { display: flex; justify-content: center; margin: 4px 0 0; }
 .service-dial-svg { width: 208px; height: 208px; }
 /* 차오르는 연출 — 시트가 올라온 뒤 150ms 뒤에 시작한다(app.js) */
@@ -14273,7 +14278,7 @@ const Pressable = {
  *   plan.cancel();   // 연타·뒤로가기로 중간에 끊길 때
  */
 const Motion = {
-  IN_MS: 360,      // 게이지 → 링
+  IN_MS: 300,      // 게이지 → 링
   OUT_MS: 280,     // 링 → 게이지
   FADE_MS: 150,    // 마지막 교대(오버레이 ↔ 진짜 다이얼)
 
