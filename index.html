@@ -3759,23 +3759,7 @@ body {
 }
 .g-caption { margin-left: auto; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); text-align: right; }
 
-/* ── 61차 — 전역까지 남은 주말: 한 줄 스트립 ───────────────────
-   복무 카드의 '며칠'을 군인이 세는 단위로 한 번 더. 위쪽 헤어라인 하나만 두어
-   바로 아래 '다음 일정'의 윗선과 함께 한 줄을 감싼다. */
-.home-strip {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; min-height: 46px; padding: 0;
-  border: 0; border-top: 1px solid var(--line);
-  background: transparent; color: inherit; font: inherit; text-align: left;
-}
-.strip-label { font-size: var(--fs-label); font-weight: 600; color: var(--sub); letter-spacing: 0.01em; }
-.strip-end { display: inline-flex; align-items: baseline; gap: 2px; }
-.strip-value { font-size: var(--fs-title); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-.strip-unit { font-size: var(--fs-body); font-weight: 600; color: var(--accent); }
-.strip-dot { margin: 0 2px 0 5px; font-size: var(--fs-caption); color: var(--muted); }
-.strip-sub { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
-
-/* ── 61차 — 360 폭 다이어트: 스트립 + 게이지가 들어오도록 여백·줄 높이만 조인다 */
+/* ── 61차 — 360 폭 다이어트: 게이지가 들어와도 홈이 넘치지 않게 여백·줄 높이만 조인다 */
 #homeStack > .partner-card { margin: 10px 0; }
 
 /* 다음 일정 */
@@ -4192,7 +4176,59 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .service-row-value { font-size: var(--fs-label); font-weight: 600; color: var(--ink); text-align: right; letter-spacing: -0.01em; }
 .service-row-sub { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); text-align: right; }
 .service-row.is-accent .service-row-value { color: var(--accent); }
-.service-note { margin-top: 14px; font-size: var(--fs-caption); font-weight: 500; color: var(--muted); line-height: 1.55; }
+
+/* ── 62차 — 게이지가 말려 시계가 되는 모션 ───────────────────────
+   조각의 위치는 ui/motion.js 가 매 프레임 계산해 transform 으로 넣는다(레이아웃을 건드리지 않는다).
+   여기서는 '조각 하나가 어떻게 생겼는가'만 정한다. */
+.motion-layer { display: none; position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
+/* 모션이 도는 동안에만 존재한다 — 늘 떠 있으면 시트 위를 덮는 층이 하나 더 생긴다 */
+.motion-layer.is-on { display: block; }
+.morph-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.morph-piece {
+  position: absolute; left: 0; top: 0; display: block;
+  background: var(--line); overflow: hidden;
+  will-change: transform, width, height;
+}
+.morph-piece b { display: block; height: 100%; background: var(--accent); }
+.morph-clone { position: absolute; transform-origin: 50% 50%; }
+
+/* 게이지가 말리는 동안 진짜 게이지는 숨는다(겁쳐 보이지 않게) */
+#heroGauge { transition: opacity 120ms ease-out; }
+#heroGauge.is-morphing { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #heroGauge { transition: none; } }
+
+/* 시트 — 링이 도착할 때까지 본문은 비어 있고, 박스는 늦게 옅게 나타난다 */
+.service-sheet .service-dial,
+.service-sheet .service-dial-caption,
+.service-sheet .service-rows { transition: opacity 160ms ease-out; }
+.service-sheet.is-morphing .service-dial,
+.service-sheet.is-morphing .service-dial-caption,
+.service-sheet.is-morphing .service-rows { opacity: 0; }
+.modal-backdrop.is-morphing { animation: scrimIn 200ms ease-out both; }
+.modal-backdrop.is-morphing .modal-box { animation: none; opacity: 0; }
+.modal-backdrop.is-landing .modal-box { animation: panelIn 180ms ease-out both; }
+/* 다이얼은 링이 앉은 자리에서 살짝 커지며 초점이 맞는다(제미나이 Pro: scale 0.92→1) */
+.modal-backdrop.is-landing .service-dial { animation: dialFocus 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.modal-backdrop.is-morphing-out { animation: scrimOut 220ms ease-in both; }
+.modal-backdrop.is-morphing-out .modal-box { animation: panelOut 200ms ease-in both; }
+@keyframes scrimIn { from { background: rgba(10, 18, 32, 0); } }
+@keyframes scrimOut { to { background: rgba(10, 18, 32, 0); } }
+@keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panelOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dialFocus { from { transform: scale(0.94); } to { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .service-sheet .service-dial,
+  .service-sheet .service-dial-caption,
+  .service-sheet .service-rows { transition: none; }
+  .modal-backdrop.is-morphing,
+  .modal-backdrop.is-morphing .modal-box,
+  .modal-backdrop.is-landing .modal-box,
+  .modal-backdrop.is-landing .service-dial,
+  .modal-backdrop.is-morphing-out,
+  .modal-backdrop.is-morphing-out .modal-box { animation: none; }
+  .modal-backdrop.is-morphing .modal-box { opacity: 1; }
+}
 
 /* ══════════════════════════════════════════════════════════════
    61차 — 스트립·게이지가 들어와도 360×800 한 화면 (2026-12-10)
@@ -4221,28 +4257,36 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .gauge-seg-labels, .gauge-blocks-labels { line-height: 1.25; }
 .gauge-seg-labels { margin-bottom: 4px; }
 
-/* 스트립 — 46 → 44px */
-.home-strip { min-height: 44px; }
+/* 스트립(61차)은 62차에 복무 상세로 내려갔다 — 홈은 복무·파트너·다음 일정 세 블록 */
 
 /* ══════════════════════════════════════════════════════════════
-   61차 — 탭 전환 모션 (2026-12-10)
+   62차 — 네 탭·홈 복귀의 통일 모션 (2026-12-10)
 
-   사용자: "홈화면에서 세부 탭으로 넘어갈 때 애니메이션 효과? 자연스럽게 넣어줄 수 있어?"
-   · 180ms · cubic-bezier(0.22, 1, 0.36, 1) — 빠르게 출발해 부드럽게 안착(토스 계열의 경쾌함)
-   · 탭 순서에 따라 오른쪽 탭은 오른쪽에서, 왼쪽 탭은 왼쪽에서 8px 들어온다
-   · opacity + transform 만 쓴다 — 레이아웃이 흔들리지 않고, 클릭을 막지 않는다(pointer-events 건드리지 않음)
+   사용자: "달력 휴가 월급 도감 들어갈때도 애니메이션 효과가 있으면 좋겠어.
+           복무일수 탭처럼 기존 화면 꼭 이어질 필요없어. 걍 저 4개 탭으로 들어갈 때는 통일된 애니메이션을 주자."
+   · 260ms · cubic-bezier(0.22, 1, 0.36, 1) — 61차의 180ms·8px 는 실기기에서 느껴지지 않았다
+   · 아래에서 14px 올라오며 opacity 0→1, 살짝 작게(0.994) 시작해 제자리 크기로
+   · 탭 순서에 따른 방향은 두지 않는다 — 다섯 화면이 모두 같은 문으로 들어온다
+   · opacity + transform 만 쓴다 — 레이아웃이 흔들리지 않고, 클릭을 막지 않는다
    · prefers-reduced-motion: reduce 에서는 모션을 끈다
    ══════════════════════════════════════════════════════════════ */
-.screen.is-entering { animation: tabIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity, transform; }
-.screen.is-entering .app-header { animation: none; }
-.screen[data-enter="right"].is-entering { --tab-in-x: 8px; }
-.screen[data-enter="left"].is-entering { --tab-in-x: -8px; }
+.screen.is-entering { animation: tabIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity, transform; }
 @keyframes tabIn {
-  from { opacity: 0; transform: translate3d(var(--tab-in-x, 0), 0, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); }
+  54%  { opacity: 1; }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+/* 탭바 아이콘 — 방금 고른 탭만 살짝 튀어오른다(제미나이 Pro: 1 → 0.88 → 1.06 → 1, 220ms) */
+#tabbar [data-tab].is-active [data-icon] { animation: tabPop 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes tabPop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(0.88); }
+  70%  { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .screen.is-entering { animation: none; }
+  #tabbar [data-tab].is-active [data-icon] { animation: none; }
 }
 
 </style>
@@ -4352,17 +4396,10 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
             </button>
           </section>
 
-          <!-- 61차 — 전역까지 남은 주말. 복무 카드가 말하는 '며칠'을 군인이 세는 단위(주말)로 바꾼
-               한 줄짜리 스트립이다. 휴가 탭으로 보낸다. (60차에 홈에서 걷은 '남은 휴가'와 다른 정보 —
-               휴가 잔여는 휴가 탭이 맡고, 여기서는 복무만 센다.) -->
-          <div class="home-strip" id="homeWeekendStrip">
-            <span class="strip-label">남은 주말</span>
-            <span class="strip-end">
-              <b class="strip-value" id="stripWeekendCount">0</b><span class="strip-unit">번</span>
-              <span class="strip-dot" aria-hidden="true">·</span>
-              <span class="strip-sub" id="stripWeekendSub"></span>
-            </span>
-          </div>
+          <!-- 62차 — 61차에 넣었던 '남은 주말' 한 줄은 홈에서 걷었다.
+               사용자: "홈화면에 갑자기 남은 주말이 왜 나와. 저 정보는 복무일수 세부탭에 넣어둬.
+                        저게 홈화면에 나올 만큼 중요한 정보도 아니고, 갑자기 파트너랑 달력 사이에 왜 끼는거야."
+               → 복무 상세 시트의 한 줄로 옮겼다(app.js renderServiceSheet). 홈은 복무 · 파트너 · 다음 일정 세 블록만. -->
 
           <!-- 다음 일정 — 가장 가까운 휴가·외출을 한 줄씩. 누르면 그 날짜로 간다.
                50차: 월급보다 자주 보는 카드라 '월급' 위로 올렸다(복무 → 파트너 → 다음 일정 → 월급). -->
@@ -5196,9 +5233,12 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
       <div class="service-dial" id="serviceDial"></div>
       <p class="service-dial-caption" id="serviceDialCaption"></p>
       <div class="service-rows" id="serviceRows"></div>
-      <p class="service-note" id="serviceNote"></p>
     </div>
   </div>
+
+  <!-- 62차 — 홈의 계급 4구간 게이지가 복무 상세의 원형 시계로 '둥글게 말려' 들어가는 동안만 쓰는 층.
+       모션이 끝나면 비운다. pointer-events: none 이라 이 층이 탭을 가로막지 않는다. -->
+  <div class="motion-layer" id="motionLayer" aria-hidden="true"></div>
 
 
   <!-- 날짜 시트 — 모든 날짜 입력(설정·온보딩·휴가 기간)이 이 한국어 달력으로 모인다 -->
@@ -5619,6 +5659,46 @@ function calculateRankProgress(nowInput, timeline) {
     rankDaysLeft,
     rankDDayString,
     nextRankDateString: formatDate(rankEndDate)
+  };
+}
+
+/**
+ * 복무 호봉 — 진급한 달을 1호봉으로 하고, 매월 1일 한 단계씩 (62차)
+ *
+ * 사용자(2026-12-10): "복무 정보 세부탭에 호봉 없다는 걸 누가 몰라. 그냥 멀리만 보고 있으면
+ *   시간이 안가니 넣는거지. 걍 일병 2호봉, 병장 4호봉 이런식으로 달마다 넣어줘."
+ *
+ * · 그 달에 진급했으면 1호봉이다 — 일병 2026-08-01 → 08월 1호봉, 09월 2호봉, 12월 5호봉.
+ * · 다음 호봉은 '다음 달 1일'이다. 그 날이 전역일 뒤면 다음 호봉이 없다(hasNext=false).
+ * · 계급은 calculateRankProgress 가 정한 현재 계급을 그대로 쓴다(진급일 당일 00:00 부터 새 계급).
+ *
+ * @param {Date} nowInput
+ * @param {object} timeline getRankTimeline() 결과
+ * @param {Date|string} rankStartInput 지금 계급이 시작된 날(이병=입대일, 일병=pfcDate …)
+ * @returns {{step:number, nextStep:number, nextDate:string, daysLeft:number, hasNext:boolean}|null}
+ */
+function calculateRankStep(nowInput, timeline, rankStartInput) {
+  const today = startOfDay(nowInput);
+  const rankStart = startOfDay(rankStartInput);
+  if (!today || !rankStart) return null;
+
+  // 지난 달 수 + 1 — 진급한 달이 1호봉
+  const months = (today.getFullYear() - rankStart.getFullYear()) * 12 + (today.getMonth() - rankStart.getMonth());
+  const step = Math.max(1, months + 1);
+
+  // 다음 호봉일 = 진급월 + step 의 1일
+  const nextDate = new Date(rankStart.getFullYear(), rankStart.getMonth() + step, 1, 12, 0, 0);
+  const daysLeft = Math.max(0, diffCalendarDays(today, nextDate));
+
+  const dischargeStart = timeline && timeline.dischargeDate ? startOfDay(timeline.dischargeDate) : null;
+  const hasNext = dischargeStart ? startOfDay(nextDate).getTime() <= dischargeStart.getTime() : true;
+
+  return {
+    step,
+    nextStep: step + 1,
+    nextDate: formatDate(nextDate),
+    daysLeft,
+    hasNext
   };
 }
 
@@ -14164,13 +14244,290 @@ const Pressable = {
 
 
 /**
+ * ui/motion.js — 화면을 '잇는' 모션 한 곳 (62차)
+ *
+ * 사용자(2026-12-10):
+ *   "홈에서 복무일수 세부탭으로 넘어갈 때, 애니메이션 넣어달라했는데 없어. 내 생각은 홈화면의
+ *    복무 퍼센티지 게이지 있잖아. 그걸 세부탭으로 들어가면서 둥글게 말면서 시계 화면을 구성하면 될 거 같은데."
+ *
+ * 그래서 여기서 하는 일은 하나다 — 홈의 게이지를 이루는 막대 조각들이 제자리에서 '말려'
+ * 원형 시계의 링이 되는 모션(rollUp). 시트는 그 뒤에서 조용히 자리를 잡고, 링이 도착하는 순간
+ * 본문이 나타난다. 닫을 때는 그 반대(링이 풀리며 게이지로 돌아간다).
+ *
+ * 왜 라이브러리를 넣지 않았나
+ *  · 이 앱은 오프라인 단일 HTML(모든 자산 인라인) + Capacitor WebView(구형 포함)에서 돈다.
+ *    GSAP(70KB+)·anime.js(17KB)를 넣어도 이 모션 하나 때문에 번들이 커지고, GSAP 은 SVG/transform
+ *    외 기능 대부분이 이 앱에서 쓰이지 않는다.
+ *  · 필요한 것은 '조각의 위치를 매 프레임 계산하는 일'뿐이라, requestAnimationFrame + transform
+ *    두 가지로 충분하다. Web Animations API 는 SVG path 의 d 보간을 WebView 에서 보장하지 않지만,
+ *    transform·opacity 는 어디서나 합성 레이어에서 돈다(레이아웃을 건드리지 않는다).
+ *
+ * 모션이 꺼지는 조건 (둘 다 '없음'으로 처리)
+ *  · prefers-reduced-motion: reduce
+ *  · 게이지 조각을 읽을 수 없거나(#heroGauge 없음) 대상이 화면에 없을 때
+ *
+ * 사용
+ *   const plan = Motion.rollUp({ source, target, layer, variant, segments });
+ *   plan.play('in').then(() => { … 본문 보이기 … plan.fadeOut(140); });
+ *   plan.play('out').then(() => { … 시트 닫기 … });
+ *   plan.cancel();   // 연타·뒤로가기로 중간에 끊길 때
+ */
+const Motion = {
+  IN_MS: 360,      // 게이지 → 링
+  OUT_MS: 280,     // 링 → 게이지
+  FADE_MS: 150,    // 마지막 교대(오버레이 ↔ 진짜 다이얼)
+
+  REDUCE: null,
+
+  /** prefers-reduced-motion — 한 번만 읽고 기억한다 */
+  reduces() {
+    if (this.REDUCE === null) {
+      try {
+        this.REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (e) { this.REDUCE = false; }
+    }
+    return this.REDUCE;
+  },
+
+  /** 이 기기·이 상태에서 말리는 모션을 쓸 수 있나 */
+  canMorph(source, target, layer) {
+    if (this.reduces()) return false;
+    if (typeof requestAnimationFrame !== 'function') return false;
+    if (!source || !target || !layer) return false;
+    if (!source.isConnected || !target.isConnected) return false;
+    return true;
+  },
+
+  /** 홈 게이지의 막대 조각들 — 위치·폭·채움 비율 */
+  readBars(source) {
+    const host = source.querySelector('.gauge-segs') || source.querySelector('.gauge-blocks');
+    if (!host) return null;
+    const box = host.getBoundingClientRect();
+    if (!box.width) return null;
+    const bars = [];
+    [...host.children].forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (!r.width) return;
+      const fillNode = node.firstElementChild;
+      const pct = fillNode ? parseFloat(fillNode.style.width) : 100;
+      bars.push({
+        x: r.left - box.left,
+        w: r.width,
+        h: r.height,
+        fill: Math.max(0, Math.min(1, (isFinite(pct) ? pct : 100) / 100))
+      });
+    });
+    if (!bars.length) return null;
+    return { box, bars, width: box.width };
+  },
+
+  /**
+   * 조각을 쪼갠다 — 링 위에서 15° 남짓의 현(chord)이 되도록.
+   * 조각이 4개면 링이 사각형처럼 보이고, 24개면 원으로 읽힌다.
+   * '빈틈(간격)'은 t=1 에서 0 이 되도록, 채움은 조각 안에서 잘라 옮긴다.
+   */
+  pieces(geom) {
+    const { bars, width: W } = geom;
+    const gaps = [];
+    let solid = 0;
+    bars.forEach((b, i) => { solid += b.w; if (i < bars.length - 1) gaps.push(0); });
+    // 간격 없이 이어 붙였을 때의 시작 위치(전체 비율) — 조각에서 뺄 값
+    let cursor = 0;
+    const out = [];
+    bars.forEach((b) => {
+      const n = Math.max(1, Math.round((b.w / W) * 24));
+      const rawU0 = b.x / W;
+      const rawU1 = (b.x + b.w) / W;
+      const closedU0 = cursor / solid;
+      cursor += b.w;
+      const closedU1 = cursor / solid;
+      const fillEndRaw = rawU0 + (rawU1 - rawU0) * b.fill;
+      for (let k = 0; k < n; k += 1) {
+        const a0 = k / n;
+        const a1 = (k + 1) / n;
+        const u0 = rawU0 + (rawU1 - rawU0) * a0;
+        const u1 = rawU0 + (rawU1 - rawU0) * a1;
+        const cu0 = closedU0 + (closedU1 - closedU0) * a0;
+        const cu1 = closedU0 + (closedU1 - closedU0) * a1;
+        const fill = fillEndRaw <= u0 ? 0 : (fillEndRaw >= u1 ? 1 : (fillEndRaw - u0) / (u1 - u0));
+        out.push({ u0, u1, cu0, cu1, fill, h: b.h });
+      }
+    });
+    return out;
+  },
+
+  /**
+   * 게이지 → 원형 시계 링.
+   * @param {{source:HTMLElement, target:HTMLElement, layer:HTMLElement, variant?:string}} opts
+   * @returns {{play:(dir:'in'|'out')=>Promise<void>, fadeOut:(ms?:number)=>void, cancel:()=>void}}
+   */
+  rollUp(opts) {
+    const { source, target, layer } = opts;
+    const variant = opts.variant || 'A';
+    const self = this;
+    let raf = 0;
+    let cancelled = false;
+    let nodes = null;
+    let geom = null;
+    let parts = null;
+    let ring = null;
+
+    const svg = target.querySelector('svg') || target;
+    const targetBox = svg.getBoundingClientRect();
+    if (!targetBox.width) return { play: () => Promise.resolve(), fadeOut: () => {}, cancel: () => {} };
+    // 다이얼 SVG: viewBox 220 안에서 진행 링의 반지름이 70 → 화면 픽셀 반지름
+    const ringR = (targetBox.width / 2) * (70 / 110);
+    const ringCx = targetBox.left + targetBox.width / 2;
+    const ringCy = targetBox.top + targetBox.height / 2;
+
+    /** 오버레이를 만든다 (한 번만) */
+    const build = () => {
+      if (nodes) return;
+      layer.innerHTML = '';
+      layer.classList.add('is-on');   // 모션 동안에만 화면 위에 존재한다(끝나면 display:none)
+      if (variant === 'C') {
+        // 홈이 이미 링이면 '말기'가 아니라 '옮겨 앉기' — 링을 도착지 크기로 키운다
+        const src = source.querySelector('.gauge-c') || source;
+        const r = src.getBoundingClientRect();
+        ring = document.createElement('div');
+        ring.className = 'morph-clone';
+        ring.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
+        ring.innerHTML = src.outerHTML;
+        layer.appendChild(ring);
+        nodes = [ring];
+        geom = { from: r, to: targetBox };
+        return;
+      }
+      geom = this.readBars(source);
+      if (!geom) return;
+      parts = this.pieces(geom);
+      ring = document.createElement('div');
+      ring.className = 'morph-ring';
+      nodes = parts.map((p) => {
+        const el = document.createElement('i');
+        el.className = 'morph-piece';
+        const fill = document.createElement('b');
+        fill.style.width = `${(p.fill * 100).toFixed(2)}%`;
+        el.appendChild(fill);
+        ring.appendChild(el);
+        return el;
+      });
+      layer.appendChild(ring);
+    };
+
+    /** t: 0 = 홈의 막대, 1 = 원형 링 */
+    const draw = (t) => {
+      cur = t;
+      if (variant === 'C') {
+        if (!nodes || !geom) return;
+        const { from, to } = geom;
+        const x = from.left + (to.left - from.left) * t;
+        const y = from.top + (to.top - from.top) * t;
+        const s = 1 + ((to.width / Math.max(1, from.width)) - 1) * t;
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        ring.style.transform = `scale(${s.toFixed(4)})`;
+        ring.style.opacity = t >= 1 ? '0.0' : '1';
+        return;
+      }
+      if (!parts || !nodes) return;
+      const { box } = geom;
+      const left = box.left;
+      const top = box.top + box.height / 2;
+      const W = box.width;
+      parts.forEach((p, i) => {
+        const el = nodes[i];
+        // 시작(막대) — 좌표계는 화면 그대로
+        const sx0 = left + p.u0 * W;
+        const sx1 = left + p.u1 * W;
+        // 끝(링) — 12시에서 시계 방향
+        const a0 = p.cu0 * Math.PI * 2;
+        const a1 = p.cu1 * Math.PI * 2;
+        const tx0 = ringCx + ringR * Math.sin(a0);
+        const ty0 = ringCy - ringR * Math.cos(a0);
+        const tx1 = ringCx + ringR * Math.sin(a1);
+        const ty1 = ringCy - ringR * Math.cos(a1);
+
+        const x0 = sx0 + (tx0 - sx0) * t;
+        const y0 = top + (ty0 - top) * t;
+        const x1 = sx1 + (tx1 - sx1) * t;
+        const y1 = top + (ty1 - top) * t;
+
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        // 조각은 서로 0.8px 씩 겹처 그린다 — 소수점 반올림으로 생기는 머리카락 틈을 가리고,
+        // 링이 되었을 때도 이음매가 보이지 않는다.
+        const len = Math.hypot(dx, dy) + 0.8 + t * t * 0.8;
+        const h = p.h + (8 - p.h) * t;
+        el.style.width = `${len.toFixed(2)}px`;
+        el.style.height = `${h.toFixed(2)}px`;
+        el.style.transformOrigin = '0 0';
+        el.style.transform = `translate3d(${x0.toFixed(2)}px, ${(y0 - h / 2).toFixed(2)}px, 0) rotate(${Math.atan2(dy, dx).toFixed(5)}rad)`;
+        el.style.borderRadius = `${(3 * (1 - t)).toFixed(2)}px`;
+      });
+    };
+
+    // 340ms 동안 조각이 말린다. 처음과 끝을 부드럽게(smoothstep) — easeOutCubic 만 쓰면
+    // 첫 100ms 에 대부분이 끝나 '순간이동'처럼 보인다(2026-12-10 실화면 확인).
+    const ease = (x) => x * x * (3 - 2 * x);
+    let cur = 0;   // 지금 그리고 있는 t — 연타로 방향을 바꿈 때 이 자리에서 되감는다
+
+    const play = (dir, from) => new Promise((resolve) => {
+      cancelled = false;
+      build();
+      if (!nodes) { resolve(); return; }
+      const dur = dir === 'in' ? self.IN_MS : self.OUT_MS;
+      const start = (typeof from === 'number') ? Math.max(0, Math.min(1, from)) : (dir === 'in' ? 0 : 1);
+      const end = dir === 'in' ? 1 : 0;
+      draw(start);
+      const t0 = performance.now();
+      const step = (now) => {
+        if (cancelled) { resolve(); return; }
+        const k = Math.min(1, (now - t0) / dur);
+        draw(start + (end - start) * ease(k));
+        if (k < 1) raf = requestAnimationFrame(step);
+        else resolve();
+      };
+      raf = requestAnimationFrame(step);
+    });
+
+    return {
+      play,
+      get t() { return cur; },
+      /** 도착한 오버레이를 진짜 다이얼로 넘긴다 */
+      fadeOut(ms = self.FADE_MS) {
+        if (!nodes) { this.cancel(); return; }
+        if (ring) {
+          ring.style.transition = `opacity ${ms}ms ease-out`;
+          ring.style.opacity = '0';
+        }
+        setTimeout(() => { if (!cancelled) this.cancel(); }, ms + 40);
+      },
+      cancel() {
+        cancelled = true;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        if (layer) { layer.innerHTML = ''; layer.classList.remove('is-on'); }
+        nodes = null;
+        parts = null;
+        geom = null;
+        ring = null;
+      }
+    };
+  }
+};
+
+try { window.Motion = Motion; } catch (e) { /* 무시 */ }
+
+
+/**
  * ui/nav.js — 하단 5탭 라우터 (Phase 2 · 45차에 월급 탭 추가)
  *
  * 이 앱은 이제 '다섯 화면짜리 긴 문서'가 아니라 다섯 개의 탭을 가진 앱이다.
  *   홈 · 달력 · 휴가 · 월급 · 도감
  *
  * nav 가 맡는 것
- *  · 탭 전환 — 화면을 갈아 끼우고 180ms 페이드 + 8px 미세 슬라이드(61차)
+ *  · 탭 전환 — 화면을 갈아 끼우고 260ms 상승 + 페이드(62차 통일)
  *  · 탭별 스크롤 위치 기억 — 돌아왔을 때 보던 자리에서 이어진다
  *  · 뒤로가기 스택 — 상세 → 탭 → 이전 탭 → 앱 종료
  *  · #appShell 높이 — 100dvh(+ 구 WebView 폴백 100vh, visualViewport 보정)
@@ -14351,17 +14708,16 @@ const AppNav = {
       prevPanel.classList.remove('is-active', 'is-entering');
       prevPanel.setAttribute('aria-hidden', 'true');
     }
-    // 61차 — 탭 순서에 따라 들어오는 쪽을 정한다(오른쪽 탭으로 가면 오른쪽에서 8px).
-    //   과하지 않은 180ms 페이드 + 미세 슬라이드. 레이아웃은 건드리지 않고 transform·opacity 만 쓴다.
-    const dir = this.TABS.indexOf(tab) >= this.TABS.indexOf(prev) ? 1 : -1;
-    panel.dataset.enter = dir > 0 ? 'right' : 'left';
+    // 62차 — 네 탭(달력·휴가·월급·도감)과 홈 복귀가 모두 같은 모션을 쓴다.
+    //   61차의 180ms·8px 는 실기기에서 눈에 안 들어왔다는 지적(2026-12-10) —
+    //   260ms 상승 + 페이드로 올리고, 탭 순서에 따른 방향 구분은 두지 않는다.
+    //   레이아웃은 건드리지 않고 transform·opacity 만 쓴다(클릭을 막지 않는다).
     panel.classList.add('is-active', 'is-entering');
     panel.setAttribute('aria-hidden', 'false');
     clearTimeout(panel._fadeTimer);
     panel._fadeTimer = setTimeout(() => {
       panel.classList.remove('is-entering');
-      delete panel.dataset.enter;
-    }, 240);
+    }, 340);
 
     this.current = tab;
     if (!opts.keepStack && !opts.fromBack && prev !== tab) {
@@ -17521,9 +17877,8 @@ class VacationApp {
     // ── 다음 일정 — 휴가·외출·면회를 한 줄기로 날짜 순 최대 3개 (60차)
     this.renderHomeSchedule();
 
-    // ── 복무율 게이지 · 전역까지 남은 주말 (61차)
+    // ── 복무율 게이지 (61차) — '남은 주말'은 62차에 복무 상세 시트로 옮겼다
     this.renderHeroGauge(disProg, timeline, branch, { beforeEnlist, sinceDischarge });
-    this.renderWeekendStrip(disProg, timeline, { beforeEnlist, sinceDischarge });
 
     // 포상·위로 사용기한 — 30일 안에 끝나는 기한이 있을 때만 제목 옆 한 조각 (46차).
     this.renderHomeExpiryChip();
@@ -18184,36 +18539,32 @@ class VacationApp {
     }
   }
 
-  /* ══════════════ 홈 — 전역까지 남은 주말 (61차) ══════════════
+  /* ══════════════ 전역까지 남은 주말 — 복무 상세 시트의 한 줄 (61차 → 62차 이동) ══════════════
      복무 카드가 '며칠'로 말하는 것을 군인이 실제로 세는 단위(주말)로 한 번 더.
-     60차에 홈에서 걷은 '남은 휴가'와 다른 정보다 — 휴가 잔여는 휴가 탭이 맡는다. */
-  renderWeekendStrip(disProg, timeline, opts = {}) {
-    const countEl = document.getElementById('stripWeekendCount');
-    const subEl = document.getElementById('stripWeekendSub');
-    const btn = document.getElementById('homeWeekendStrip');
-    if (!countEl || !subEl) return;
+     61차에는 홈의 파트너와 다음 일정 사이에 한 줄로 있었는데, 사용자가 "홈에 나올 만큼
+     중요한 정보가 아니다"라고 지적해(2026-12-10) 복무 상세 시트 안으로 옮겼다.
+     휴가 잔여는 휴가 탭이 맡고, 여기서는 복무만 센다. */
+  weekendPlan(timeline, opts = {}) {
     const today = startOfDay(nowKst());
     const start = opts.beforeEnlist ? startOfDay(timeline.enlistDate) : today;
     const end = startOfDay(timeline.dischargeDate);
-    let weekends = 0;
+    let count = 0;
     if (end.getTime() >= start.getTime()) {
       const d = new Date(start.getTime());
       while (d.getTime() <= end.getTime()) {
-        if (d.getDay() === 6) weekends += 1;
+        if (d.getDay() === 6) count += 1;
         d.setDate(d.getDate() + 1);
       }
     }
-    const months = end.getTime() > today.getTime() ? Math.max(1, Math.round(diffCalendarDays(today, end) / 30.44)) : 0;
+    const months = end.getTime() > today.getTime()
+      ? Math.max(1, Math.round(diffCalendarDays(today, end) / 30.44))
+      : 0;
     let sub;
     if (opts.sinceDischarge) sub = '복무를 마쳤어요';
-    else if (weekends === 0) sub = '남은 주말이 없어요';
-    else if (opts.beforeEnlist) sub = `입대하면 세기 시작해요`;
+    else if (count === 0) sub = '남은 주말이 없어요';
+    else if (opts.beforeEnlist) sub = '입대하면 세기 시작해요';
     else sub = `약 ${months}개월`;
-    countEl.innerText = String(weekends);
-    subEl.innerText = sub;
-    // 61차 — 이 줄은 읽는 정보라 누를 곳이 아니다(제미나이 비평: 전용 화면이 없으면 화살표를 두지 않는다).
-    // 스크린리더는 '남은 주말 62번 · 약 14개월'을 그대로 읽는다.
-    if (btn) btn.removeAttribute('aria-label');
+    return { count, months, sub };
   }
 
   /** 홈 일정 줄을 눌렀을 때 — 그 날짜의 달력으로. 외출·면회는 그날 하루 시트까지 연다 */
@@ -19879,6 +20230,8 @@ class VacationApp {
       leaveFormSheetBackdrop: () => this.closeLeaveFormSheet(),
       accrualSheetBackdrop: () => this.closeAccrualSheet(),
       allocSheetBackdrop: () => this.closeAllocSheet(),
+      // 62차 — 게이지→시계 모션을 되감으며 닫는다(배경 탭·끌어내리기·뒤로가기가 모두 이 길로 온다)
+      serviceSheetBackdrop: () => this.closeServiceSheet(),
       homeEditBackdrop: () => this.closeHomeEdit(),
       // 약속·스토리 시트 — 43차부터 두 빌드 모두에 있다
       ...(IS_PERSONAL ? { leaveSlotsBackdrop: () => this.closeLeaveSlots(), meetStoryBackdrop: () => this.closeMeetStory() } : {}),
@@ -20364,17 +20717,100 @@ class VacationApp {
   /* ══════════════ 복무 상세 시트 (60차) ══════════════
      홈의 D-day 영역을 누르면 열린다. 주인공은 '군생활 시계' — 복무율을 하루 24시간으로 옮겨 읽는다
      (32.2% → 07시 43분). 그 아래에 숫자를 줄로 붙인다.
-     · 병은 호봉이 없다(공무원보수규정 별표 13 비고 6) — '다음 호봉' 대신 '다음 봉급'으로 보여 준다.
-       봉급이 오르는 길은 진급뿐이라, 다음 봉급일 = 다음 진급일이다.
-     · 사회복무요원은 병 봉급 체계가 아니다 — 봉급 줄을 안내 문구로 바꾼다. */
+     · 62차: 병에게 호봉이 없다는 각주를 걷고, 달마다 오르는 'N호봉'을 넣었다 —
+       사용자: "걍 일병 2호봉, 병장 4호봉 이런식으로 달마다 넣어줘. 쓸데없는 말 붙이지 말고."
+     · 62차: 홈에 있던 '남은 주말'이 이 시트로 내려왔다 — 홈은 복무·파트너·다음 일정 세 블록만.
+     · 62차 모션: 홈의 계급 게이지가 둥글게 말려 이 시계가 된다(ui/motion.js rollUp). 시트는 그 동안
+       조용히 자리를 잡고, 링이 도착하는 순간 본문이 나타난다. 닫을 때는 그 반대로 돌아간다. */
 
   openServiceSheet() {
+    this._morphSeq = (this._morphSeq || 0) + 1;
+    const seq = this._morphSeq;
+    const backdrop = document.getElementById('serviceSheetBackdrop');
+    const panel = backdrop ? backdrop.querySelector('.service-sheet') : null;
+    const source = document.getElementById('heroGauge');
+    const dial = document.getElementById('serviceDial');
+    const layer = document.getElementById('motionLayer');
+
+    // 내용은 먼저 그린다 — 모션이 없거나 도중에 실패해도 화면은 이미 완성되어 있다
     this.renderServiceSheet();
+
+    const canMorph = !!(panel && dial && layer && window.Motion && Motion.canMorph(source, dial, layer));
+    if (!canMorph) {
+      if (panel) panel.classList.remove('is-morphing', 'is-morphing-out');
+      if (source) source.classList.remove('is-morphing');
+      if (backdrop) backdrop.classList.remove('is-morphing', 'is-morphing-out');
+      this.setModalActive('serviceSheetBackdrop', true);
+      return;
+    }
+
+    panel.classList.remove('is-morphing-out');
+    panel.classList.add('is-morphing');
+    backdrop.classList.add('is-morphing');
+    backdrop.classList.remove('is-landing');
+    source.classList.add('is-morphing');
     this.setModalActive('serviceSheetBackdrop', true);
+
+    const plan = Motion.rollUp({ source, target: dial, layer, variant: source.dataset.gauge });
+    this._serviceMorph = plan;
+    plan.play('in').then(() => {
+      if (seq !== this._morphSeq) { plan.cancel(); return; }
+      // 링이 자기 자리에 앉은 순간에서야 시트가 나타난다. 더 일찍 깔면 시트의 제목·닫기 버튼이
+      // 말리는 막대와 겹처 지저분해진다(2026-12-10 실화면 확인).
+      backdrop.classList.add('is-landing');
+      clearTimeout(this._serviceMorphTimer);
+      this._serviceMorphTimer = setTimeout(() => {
+        if (seq !== this._morphSeq) return;
+        panel.classList.remove('is-morphing');   // 본문이 옅게 켜진다
+        source.classList.remove('is-morphing');
+        plan.fadeOut(140);
+        this._serviceMorph = null;
+      }, 80);
+    });
   }
 
   closeServiceSheet() {
-    this.setModalActive('serviceSheetBackdrop', false);
+    this._morphSeq = (this._morphSeq || 0) + 1;
+    const seq = this._morphSeq;
+    const backdrop = document.getElementById('serviceSheetBackdrop');
+    const panel = backdrop ? backdrop.querySelector('.service-sheet') : null;
+    const source = document.getElementById('heroGauge');
+    const dial = document.getElementById('serviceDial');
+    const layer = document.getElementById('motionLayer');
+
+    // 열리는 중에 닫혔으면 그 자리에서 되감는다 — 링을 t=1로 튀기지 않고 지금 각도에서 푼다
+    const inflight = this._serviceMorph;
+    const fromT = inflight ? inflight.t : undefined;
+    if (inflight) { inflight.cancel(); this._serviceMorph = null; }
+    clearTimeout(this._serviceMorphTimer);
+    clearTimeout(this._serviceLandTimer);
+
+    const isOpen = !!(backdrop && backdrop.classList.contains('active'));
+    const canMorph = isOpen && !!(panel && dial && layer && window.Motion && Motion.canMorph(source, dial, layer));
+    if (!canMorph) {
+      if (panel) panel.classList.remove('is-morphing', 'is-morphing-out');
+      if (source) source.classList.remove('is-morphing');
+      if (backdrop) backdrop.classList.remove('is-morphing', 'is-morphing-out');
+      this.setModalActive('serviceSheetBackdrop', false);
+      return;
+    }
+
+    // 링이 게이지 자리로 풀리며 돌아가는 동안, 시트는 조용히 물러난다
+    panel.classList.add('is-morphing');
+    panel.classList.add('is-morphing-out');
+    source.classList.add('is-morphing');
+    backdrop.classList.remove('is-morphing', 'is-landing');
+    backdrop.classList.add('is-morphing-out');
+
+    const plan = Motion.rollUp({ source, target: dial, layer, variant: source.dataset.gauge });
+    plan.play('out', fromT).then(() => {
+      plan.cancel();
+      if (seq !== this._morphSeq) return;
+      this.setModalActive('serviceSheetBackdrop', false);
+      panel.classList.remove('is-morphing', 'is-morphing-out');
+      source.classList.remove('is-morphing');
+      backdrop.classList.remove('is-morphing-out');
+    });
   }
 
   /** 복무율 → 하루 24시간 시계(1440분). 32.2% → 463분 → 07시 43분 */
@@ -20453,7 +20889,6 @@ class VacationApp {
     const dial = document.getElementById('serviceDial');
     const rowsHost = document.getElementById('serviceRows');
     const caption = document.getElementById('serviceDialCaption');
-    const note = document.getElementById('serviceNote');
     if (!dial || !rowsHost || !this.profile) return;
 
     const timeline = getAppTimeline(this.profile);
@@ -20494,6 +20929,11 @@ class VacationApp {
     else push('남은 복무', `${disProg.daysLeft}일`, { accent: true });
 
     push('복무 진행', `${Math.min(disProg.daysServed, disProg.totalDays)}일 / ${disProg.totalDays}일`);
+
+    // 62차 — 홈에서 내려온 '남은 주말'. 복무 진행(일)을 군인이 세는 단위로 한 번 더 읽는다.
+    const weekend = this.weekendPlan(timeline, { beforeEnlist, sinceDischarge });
+    push('남은 주말', `${weekend.count}번`, { sub: weekend.sub });
+
     push(`${serviceEndLabel(branch)}일`, fmtDate(timeline.dischargeDate));
 
     // 다음 진급 — 계급이 있는 군종만
@@ -20507,6 +20947,22 @@ class VacationApp {
     } else {
       const rd = parseDate(rankProg.nextRankDateString);
       push('다음 진급', `${String(rankProg.targetRank).replace(/\s*진급$/, '')} · ${fmtDate(rd)} · ${rankProg.rankDDayString}`);
+    }
+
+    // 호봉 — 계급 안에서 달마다 하나씩 오른다 (62차). 각주 없이 숫자만.
+    //   일병 2026-08-01 진급 → 08월 1호봉 … 12월 5호봉, 다음 호봉은 2027-01-01.
+    //   계급이 없는 군종(사회복무)과 입대 전·전역 후에는 줄을 두지 않는다.
+    if (branchHasRanks(branch) && !beforeEnlist && !sinceDischarge) {
+      const cur = String(rankProg.currentRank || '');
+      const rankStart = cur === '이병' ? timeline.enlistDate
+        : (cur === '일병' ? timeline.pfcDate
+          : (cur === '상병' ? timeline.cplDate : timeline.sgtDate));
+      const step = calculateRankStep(now, timeline, rankStart);
+      if (step) {
+        push('호봉', `${cur} ${step.step}호봉`, {
+          sub: step.hasNext ? `다음 호봉 D-${step.daysLeft}` : ''
+        });
+      }
     }
 
     // 다음 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다
@@ -20555,14 +21011,6 @@ class VacationApp {
         </span>
       </div>`).join('');
 
-    if (note) {
-      note.innerText = branch.hasMilitaryPay
-        ? (branchHasRanks(branch) && !rankDone && !sinceDischarge && !beforeEnlist
-          ? '병은 호봉이 없어요 — 봉급은 진급할 때 한 단계 올라요 (공무원보수규정 별표 13 비고 6)'
-          : '')
-        : '';
-      note.style.display = note.innerText ? '' : 'none';
-    }
     // 차오르는 연출 — 시트가 올라온 뒤에 시작한다(저사양 WebView 버벅임 방지).
     //  prefers-reduced-motion 이면 처음부터 최종 상태다(CSS).
     const arc = dial.querySelector('.service-arc');
