@@ -17249,6 +17249,9 @@ class VacationApp {
     // 60차 — 홈 파트너 표시 스위치. 감춤은 기록이 아니라 보기 방식이라 프로필이 아닌 spck_af_home_ui 에 있다.
     const partnerToggle = document.getElementById('partnerVisibleToggle');
     if (partnerToggle) partnerToggle.checked = !(this.homeUi && this.homeUi.hidePartner);
+    // 도감(파트너)이 없는 군종에서는 이 스위치가 아무 일도 하지 않는다 — 항목째로 감춘다
+    const partnerGroup = document.querySelector('[data-settings-group="화면"]');
+    if (partnerGroup) partnerGroup.style.display = (this.dex && this.dex.state) ? '' : 'none';
     this.updateCalendarSyncStatus();
     this.updateLastBackupStatus();
     this.syncDexSoundToggle();
