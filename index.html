@@ -4218,10 +4218,12 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .service-sheet.is-morphing .service-dial,
 .service-sheet.is-morphing .service-dial-caption,
 .service-sheet.is-morphing .service-rows { opacity: 0; }
-/* 링이 앉은 순간 — 진짜 다이얼만 먼저 겹쳐 나타난다(오버레이 링과 같은 자리라 이음매가 없다) */
-.service-sheet.is-morphing.is-arrived .service-dial { opacity: 1; }
+/* 링이 앉은 순간 — 진짜 다이얼이 먼저 겹쳐 나타나고, 캡션도 같이 켜진다(뮤즈 2차: 캡션을 먼저).
+   줄은 90ms 뒤에 켜진다 — 빈 시트가 '로딩 끝나고 나타난다'로 읽히지 않게. */
+.service-sheet.is-morphing.is-arrived .service-dial,
+.service-sheet.is-morphing.is-arrived .service-dial-caption { opacity: 1; }
 
-.modal-backdrop.is-morphing { background: var(--scrim-strong); animation: scrimIn 160ms ease-out both; backdrop-filter: blur(2px); }
+.modal-backdrop.is-morphing { background: var(--scrim-strong); animation: scrimIn 160ms ease-out both; }
 .modal-backdrop.is-morphing .modal-box { animation: sheetPaper 170ms ease-out both; }
 .modal-backdrop.is-landing .modal-box { animation: none; }
 .modal-backdrop.is-morphing-out { animation: scrimOut 220ms ease-in both; }
@@ -14293,12 +14295,11 @@ const Pressable = {
  */
 const Motion = {
   WARM_MS: 90,     // 스크림·홈 페이드아웃이 먼저 깔리는 시간 — 조각은 이 뒤에 나타난다
-  IN_MS: 300,      // 코일 → 링 (다이얼 중심 고정)
-  OUT_MS: 260,     // 링 → 코일 (역재생)
+  IN_MS: 300,      // 트랙 링이 앉고 → 초록 호가 그려지는 시간 (다이얼 중심 고정)
+  OUT_MS: 260,     // 링 → 트랙 (역재생)
   FADE_MS: 150,    // 마지막 교대(오버레이 ↔ 진짜 다이얼)
-  STAGGER: 0.34,   // 조각 스태거가 차지하는 비율 — 24조각이면 8ms 안팎
-  SCALE_FROM: 0.62,// 링 전체가 시작하는 크기 (뮤즈: 0.55~0.65)
-  TILT: 7,         // 시작할 때 살짝 되감긴 각도(도) — 다 풀리면 정확히 0
+  SCALE_FROM: 0.78,// 트랙 링이 시작하는 크기 (뮤즈 2차: 0.62는 줌이 과하다)
+  THICK: 8,        // 링 두께 — 처음부터 8px (6→8 로 자라면 '부푼다'로 읽힌다)
 
   REDUCE: null,
 
@@ -14393,6 +14394,7 @@ const Motion = {
     let geom = null;
     let parts = null;
     let cur = 0;   // 지금 그리고 있는 t — 연타로 방향을 바꿀 때 이 자리에서 되감는다
+    let greenEnd = 0;   // 초록 호의 끝 각도(회전 단위)
 
     const NOOP = { play: () => Promise.resolve(), fadeOut: () => {}, cancel: () => {}, t: 0 };
     if (!layer) return NOOP;
@@ -14443,32 +14445,30 @@ const Motion = {
         ring.appendChild(el);
         return el;
       });
+      // 초록 호가 끝나는 각도(회전 단위) — 게이지의 채움 비율 그대로. 이 지점까지가 목표.
+      greenEnd = 0;
+      parts.forEach((p) => { if (p.fill > 0) greenEnd = Math.max(greenEnd, p.cu0 + (p.cu1 - p.cu0) * p.fill); });
       layer.appendChild(ring);
       draw(0);
     };
 
-    /** t: 0 = 다이얼 중심의 코일, 1 = 자리 잡은 원형 링 */
+    /** t: 0 = 베이지 트랙 링, 1 = 초록 호까지 그려진 링 (다이얼과 같은 모양) */
     const draw = (t) => {
       cur = t;
       if (!parts || !ring) return;
       const e = ease(clamp01(t));
-      // 링 전체 — 중심 고정, 크기만. 시작에 살짝 되감긴 각도가 마지막에 정확히 0 이 된다.
+      // 링 전체 — 중심 고정, 크기만. 뮤즈 2차: 틸트는 원에서 모양 변화가 없고 비뚤어 보이기만 해서 뺐다.
       const sc = self.SCALE_FROM + (1 - self.SCALE_FROM) * e;
-      const tilt = -self.TILT * (1 - e);
-      ring.style.transform = `rotate(${tilt.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      ring.style.transform = `scale(${sc.toFixed(4)})`;
       ring.style.opacity = String(clamp01(t / 0.16));
 
-      const n = parts.length;
-      const span = self.STAGGER;
+      // 뮤즈 2차 — 트랙(베이지)은 처음부터 솔리드로 놓고, 초록 호 하나만 12시에서 시계방향으로 그린다.
+      //   조각마다 따로 자라게 하면 점선 링이 되어 '로딩 스피너'로 읽힌다(25% 프레임).
+      const sweep = greenEnd * e;
       parts.forEach((p, i) => {
         const el = nodes[i];
-        // 조각별 진행 — 앞 조각(12시)부터 8ms 간격으로 자란다
-        const d = n > 1 ? (i / (n - 1)) * span : 0;
-        const u = ease(clamp01((t - d) / (1 - span)));
-        // 조각은 제 각도 안에서만 자란다(원호 보간) — 엇갈릴 수가 없다
         const a0 = p.cu0 * Math.PI * 2;
-        const aFull = (p.cu1 - p.cu0) * Math.PI * 2;
-        const a1 = a0 + aFull * u;
+        const a1 = p.cu1 * Math.PI * 2;
         const x0 = cx + ringR * Math.sin(a0);
         const y0 = cy - ringR * Math.cos(a0);
         const x1 = cx + ringR * Math.sin(a1);
@@ -14476,13 +14476,20 @@ const Motion = {
         const dx = x1 - x0;
         const dy = y1 - y0;
         // 조각은 서로 0.6px 씩 겹쳐 그린다 — 소수점 반올림으로 생기는 머리카락 틈을 가린다
-        const len = Math.hypot(dx, dy) + 0.6 + 0.6 * u;
-        const h = p.h + (8 - p.h) * u;
+        const len = Math.hypot(dx, dy) + 1.2;
+        const h = self.THICK;
         el.style.width = `${len.toFixed(2)}px`;
-        el.style.height = `${h.toFixed(2)}px`;
+        el.style.height = `${h}px`;
         el.style.transformOrigin = '0 0';
         el.style.transform = `translate3d(${x0.toFixed(2)}px, ${(y0 - h / 2).toFixed(2)}px, 0) rotate(${Math.atan2(dy, dx).toFixed(5)}rad)`;
-        el.style.borderRadius = `${(3 * (1 - u)).toFixed(2)}px`;
+        el.style.borderRadius = '0';
+        // 초록은 이 조각 안에서 [시작, sweep] 까지만 — 선행 모서리 하나로 이어진다
+        if (p.fill > 0) {
+          const span = p.cu1 - p.cu0;
+          const end = Math.min(p.cu1, sweep);
+          const k = span > 0 ? Math.max(0, (end - p.cu0) / span) : 0;
+          el.firstChild.style.width = `${(Math.min(1, k) * 100).toFixed(2)}%`;
+        }
       });
     };
 
@@ -20755,7 +20762,8 @@ class VacationApp {
     const layer = document.getElementById('motionLayer');
 
     // 내용은 먼저 그린다 — 모션이 없거나 도중에 실패해도 화면은 이미 완성되어 있다
-    this.renderServiceSheet();
+    const canMorph = !!(panel && dial && layer && window.Motion && Motion.canMorph(source, dial, layer));
+    this.renderServiceSheet({ arcInstantly: canMorph });
 
     // 63차 — 닫히는 중에 다시 눌렀을 때: 돌고 있던 역재생을 먼저 멈춘다(두 링이 겹치지 않게)
     //   돌던 링이 있으면 그 자리( t )에서 이어서 펴진다 — 0 으로 튀지 않는다.
@@ -20765,7 +20773,6 @@ class VacationApp {
     clearTimeout(this._serviceLandTimer);
     clearTimeout(this._serviceGaugeTimer);
 
-    const canMorph = !!(panel && dial && layer && window.Motion && Motion.canMorph(source, dial, layer));
     if (!canMorph) {
       if (panel) panel.classList.remove('is-morphing', 'is-morphing-out');
       if (source) source.classList.remove('is-morphing');
@@ -20926,7 +20933,7 @@ class VacationApp {
     </svg>`;
   }
 
-  renderServiceSheet() {
+  renderServiceSheet(opts = {}) {
     const dial = document.getElementById('serviceDial');
     const rowsHost = document.getElementById('serviceRows');
     const caption = document.getElementById('serviceDialCaption');
@@ -21014,20 +21021,25 @@ class VacationApp {
       }
     }
 
-    // 다음 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다. 메인 = 금액, 서브 = 오르는 폭
+    // 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다.
+    //  63차(뮤즈 2차 지적) — 라벨을 '다음 봉급'으로 두면 다음 달 통장이 1,200,000원인 것처럼 읽힌다.
+    //  실제로는 진급한 달의 지급일부터 그 계급 봉급이므로, 라벨을 계급으로 바꾸고 서브에 날짜·차액을 적는다.
     if (!branch.hasMilitaryPay) {
-      push('다음 봉급', '사회복무요원은 병 봉급 체계가 아니에요');
+      push('봉급', '사회복무요원은 병 봉급 체계가 아니에요');
     } else if (sinceDischarge) {
-      push('다음 봉급', '받을 봉급을 다 받았어요');
+      push('봉급', '받을 봉급을 다 받았어요');
     } else if (rankDone) {
-      push('다음 봉급', `${formatWon(MILITARY_PAY_TABLE['병장'])}원`, { sub: '병장 · 마지막 계급' });
+      push('병장 봉급', `${formatWon(MILITARY_PAY_TABLE['병장'])}원`, { sub: '마지막 계급' });
     } else {
       const nextRank = String(rankProg.targetRank).replace(/\s*진급$/, '');
       const curRank = String(rankProg.currentRank || '');
       const up = (MILITARY_PAY_TABLE[nextRank] || 0) - (MILITARY_PAY_TABLE[curRank] || 0);
+      const rankDate = parseDate(rankProg.nextRankDateString);
+      const payDate = rankDate ? payDayForMonth(rankDate.getFullYear(), rankDate.getMonth()) : null;
+      const when = payDate ? `${payDate.getFullYear()}.${String(payDate.getMonth() + 1).padStart(2, '0')}.${String(payDate.getDate()).padStart(2, '0')}부터` : '';
       // 날짜·D-day 는 바로 위 '다음 진급' 줄이 이미 말한다 — 여기서는 금액과 오르는 폭만.
-      push('다음 봉급', `${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
-        sub: up > 0 ? `${nextRank} 진급 시 +${formatWon(up)}원` : ''
+      push(`${nextRank} 봉급`, `${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
+        sub: [when, up > 0 ? `${curRank}보다 +${formatWon(up)}원` : ''].filter(Boolean).join(' · ')
       });
     }
 
@@ -21066,11 +21078,14 @@ class VacationApp {
 
     // 차오르는 연출 — 시트가 올라온 뒤에 시작한다(저사양 WebView 버벅임 방지).
     //  prefers-reduced-motion 이면 처음부터 최종 상태다(CSS).
+    //  63차 — 모션(게이지→링)으로 열릴 땐 초록 호를 처음부터 완성해 둔다. 오버레이 링이 이미
+    //  그 호를 그려 놓았으므로, 여기서 다시 700ms 로 그리면 교대 순간에 초록이 뒤로 줄어든다.
     const arc = dial.querySelector('.service-arc');
     if (arc) {
-      arc.style.strokeDashoffset = arc.style.getPropertyValue('--arc-from') || '0';
       const to = arc.style.getPropertyValue('--arc-to') || '0';
-      requestAnimationFrame(() => setTimeout(() => { arc.style.strokeDashoffset = to; }, 150));
+      arc.style.strokeDashoffset = arc.style.getPropertyValue('--arc-from') || '0';
+      if (opts.arcInstantly) arc.style.strokeDashoffset = to;
+      else requestAnimationFrame(() => setTimeout(() => { arc.style.strokeDashoffset = to; }, 150));
     }
   }
 
