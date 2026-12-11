@@ -4378,7 +4378,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .partner-contour path:nth-child(3) { stroke-opacity: 0.10; }
 
 /* ── 다음 발견 D-N — 도감으로 가는 입구. 44px 표적 안에 28px 알약 ── */
-.partner-actions { display: flex; align-items: center; gap: 16px; margin-top: 6px; position: relative; z-index: 2; }
+.partner-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 4px; position: relative; z-index: 2; }
 /* 파트너 무대(.partner-stage)는 카드 오른쪽 54% 를 덮는다 — 그 왼쪽 모서리가 '바꾸기'의 오른끝과
    겹쳐도 버튼이 눌리도록 이 줄만 무대 위에 세운다(전수 클릭 감사에서 hit=IMG 로 잡혔던 자리). */
 .partner-actions[hidden] { display: none; }
@@ -4489,11 +4489,10 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .partner-disc-chev { width: 12px; height: 12px; margin-left: -1px; opacity: 0.9; }
 /* 360 폭 — 칩과 '바꾸기'가 한 줄에 서면 무대(오른쪽 54%)와 겹친다.
    좁은 화면에서만 두 줄로 내리고, 둘 다 44px 표적은 그대로다. */
-@media (max-width: 379px) {
-  .partner-actions { flex-direction: column; align-items: flex-start; gap: 0; margin-top: 4px; }
-  .partner-discovery { min-height: 40px; }
-  .partner-change { min-height: 44px; margin-top: -4px; }
-}
+/* 칩과 '바꾸기'는 폭과 상관없이 두 줄이다 — 한 줄로 두면 390 에서도 생물의 부리가
+   '바꾸기' 글자 위로 내려온다(캡처로 확인). 두 줄이면 액션 폭이 110px 로 줄어 겹치지 않는다. */
+.partner-discovery { min-height: 44px; }
+.partner-change { min-height: 44px; margin-top: -8px; }
 
 </style>
 </head>
