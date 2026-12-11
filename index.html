@@ -3700,12 +3700,14 @@ body {
 }
 .partner-biome { object-position: 50% 5%; }
 .partner-scene::after {
-  background: linear-gradient(90deg, #F6F4EE 0%, rgba(246,244,238,0.94) 34%, rgba(246,244,238,0.62) 50%, rgba(246,244,238,0.10) 68%, rgba(246,244,238,0) 78%);
+  /* 64차 — 투명해지는 지점을 78% → 68% 로 앞당겨, 오른쪽 서식지(빛·등고선·생물)를 덜 덮는다.
+     글자 자리(0~44%)의 불투명도는 그대로라 대비는 변하지 않는다. */
+  background: linear-gradient(90deg, #F6F4EE 0%, rgba(246,244,238,0.94) 30%, rgba(246,244,238,0.62) 44%, rgba(246,244,238,0.10) 60%, rgba(246,244,238,0) 68%);
 }
 .partner-info { width: 52%; padding: 12px 0; gap: 1px; justify-content: center; }
 .partner-eyebrow { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); letter-spacing: 0.01em; }
 .partner-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
-.partner-meta { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.partner-meta { font-size: var(--fs-label); font-weight: 500; color: var(--sub); }
 .partner-change {
   margin-top: 2px; min-height: 44px; padding: 0;
   font-size: var(--fs-caption); font-weight: 600; color: var(--accent);
@@ -4304,6 +4306,195 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   #tabbar [data-tab].is-active [data-icon] { animation: none; }
 }
 
+
+/* ══════════════════════════════════════════════════════════════
+   64차 — 홈 = 살아있는 파트너의 서식지 (2026-12-11)
+
+   사용자: "일단 지금 꺼 그대로 놔두고 새로 한번 저걸로 적용해봐."
+   3자 토의(피클·제미나이 Pro·뮤즈) 결론 — 홈 아래에 남던 빈 띠(390에서 133px, 412에서 204px)는
+   증상이고, 원인은 '매일 똑같은 정지 그림'이었다. 정보를 더 넣지 않고(월급·남은 주말을 걷어낸 원칙)
+   남는 높이를 파트너 카드가 흡수하게 한다.
+
+   · 복무·다음 일정은 자기 높이를 지키고(flex 0 0 auto), 파트너만 남는 자리를 받는다.
+   · 카드 안: 시간대의 빛 3종(아침·낮·밤) + 등고선 1px + 3.6초 호흡(기존 모션 그대로).
+   · '다음 발견 D-N' 칩은 도감의 nextEvent 를 그대로 읽는다(새 계산 0).
+   · 360×800 · 390×844 · 412×915 모두 스크롤 0, 바닥 여백만 의도적으로 남는다.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 파트너 카드가 남는 세로를 흡수한다 ─────────────────────── */
+#homeStack > .partner-card {
+  flex: 1 1 auto;
+  min-height: 168px;
+  /* 64차 — 상한. flex 가 남는 세로를 전부 먹으면 412×915 에서 283px(=화면의 30.9%)가 되어
+     복무 블록보다 커진다 — 홈의 주인공이 파트너로 바뀐다(Muse 검수). 252px 로 막고
+     남는 55px 는 아래 종이 여백으로 둔다(바닥 여백 24 → 79px). */
+  max-height: 252px;
+  margin: 8px 0;
+  padding: 0;
+  /* 64차 — 카드 높이가 화면마다 177~300px 로 달라진다. 내부 변화가 복무·일정 블록의
+     레이아웃 재계산으로 번지지 않게 카드 안에서 격리한다(제미나이 Pro 처방).
+     배경(빛·등고선)·생물은 이미 absolute 자식 레이어라 높이 변화 때 다시 그리는 면적이 작다. */
+  contain: layout style paint;
+}
+
+/* ── 시간대의 빛 — 종이 톤을 해치지 않는 색온도 차이뿐 ──────── */
+.partner-tod {
+  position: absolute; inset: 0; display: block; pointer-events: none;
+  background: linear-gradient(162deg, rgba(243, 246, 240, 0.34) 0%, rgba(231, 239, 234, 0.30) 100%);
+  transition: background 900ms ease;
+}
+#partnerCard[data-tod="dawn"] .partner-tod {
+  /* 아침 — 따뜻한 빛. 서식지 그림 위에 오른쪽으로 가는 따뜻한 한 겹을 더한다
+     (그림이 불투명해서 색만 얹으면 거의 안 보인다 — Muse 검수) */
+  background:
+    linear-gradient(90deg, rgba(255, 246, 232, 0) 24%, rgba(255, 232, 196, 0.44) 56%, rgba(255, 224, 178, 0.36) 100%),
+    radial-gradient(96% 58% at 22% 8%, rgba(255, 205, 120, 0.30), rgba(255, 205, 120, 0) 56%),
+    linear-gradient(168deg, rgba(246, 238, 223, 0.86) 0%, rgba(234, 240, 230, 0.72) 55%, rgba(221, 233, 236, 0.70) 100%);
+}
+#partnerCard[data-tod="day"] .partner-tod {
+  /* 낮 — 중성 종이 + 세이지. 색을 얹지 않고 종이 톤을 지킨다 */
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 24%, rgba(240, 247, 242, 0.30) 58%, rgba(226, 240, 236, 0.26) 100%),
+    radial-gradient(92% 54% at 50% 6%, rgba(170, 210, 195, 0.18), rgba(170, 210, 195, 0) 58%),
+    linear-gradient(168deg, rgba(243, 240, 232, 0.78) 0%, rgba(233, 239, 231, 0.70) 55%, rgba(217, 232, 230, 0.66) 100%);
+}
+#partnerCard[data-tod="night"] .partner-tod {
+  /* 밤 — 청회색. 남청은 0.16까지만(0.22는 파랑 오버레이가 0.5에 가까워져 카드가 남색이 된다) */
+  background:
+    linear-gradient(90deg, rgba(232, 238, 244, 0) 24%, rgba(196, 212, 226, 0.34) 58%, rgba(178, 198, 216, 0.32) 100%),
+    radial-gradient(104% 60% at 82% 10%, rgba(15, 45, 65, 0.16), rgba(15, 45, 65, 0) 58%),
+    linear-gradient(170deg, rgba(237, 233, 226, 0.78) 0%, rgba(221, 227, 232, 0.76) 60%, rgba(203, 214, 222, 0.74) 100%);
+}
+
+/* ── 등고선 — 1px, 아래쪽 3겹. 지형은 오른쪽에서 살아난다 ─────── */
+.partner-contour {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 62%;
+  opacity: 0.55; pointer-events: none;
+}
+.partner-contour path { fill: none; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.partner-contour path:nth-child(1) { stroke-opacity: 0.22; }
+.partner-contour path:nth-child(2) { stroke-opacity: 0.15; }
+.partner-contour path:nth-child(3) { stroke-opacity: 0.10; }
+
+/* ── 다음 발견 D-N — 도감으로 가는 입구. 44px 표적 안에 28px 알약 ── */
+.partner-actions { display: flex; align-items: center; gap: 16px; margin-top: 6px; position: relative; z-index: 2; }
+/* 파트너 무대(.partner-stage)는 카드 오른쪽 54% 를 덮는다 — 그 왼쪽 모서리가 '바꾸기'의 오른끝과
+   겹쳐도 버튼이 눌리도록 이 줄만 무대 위에 세운다(전수 클릭 감사에서 hit=IMG 로 잡혔던 자리). */
+.partner-actions[hidden] { display: none; }
+.partner-discovery {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.partner-discovery[hidden] { display: none; }
+.partner-disc-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 32px; padding: 0 11px;
+  border: 1px solid rgb(var(--accent-rgb) / 24%); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.66);
+  color: var(--accent); font-size: var(--fs-caption); font-weight: 600; white-space: nowrap;
+}
+.partner-disc-pill b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.partner-discovery:active .partner-disc-pill { background: rgba(255, 255, 255, 0.9); }
+/* 파트너 정보 칸 — 칩과 '바꾸기'가 한 줄에 선다(둘 다 44px 표적) */
+.partner-info { gap: 0; }
+.partner-change { margin-top: 0; }
+
+/* 호흡 — 3.6초, 1.00 → 1.03, −2px (기존 키프레임을 스케일만 맞춘다) */
+@keyframes partner-breathe-64 {
+  0%, 100% { transform: scale(1, 1) translateY(0); }
+  50%      { transform: scale(1.03, 1.03) translateY(-2px); }
+}
+.partner-art { animation-name: partner-breathe-64; }
+/* 하늘·바다 종(떠 있는 종)도 같은 호흡을 쓴다 — 64차의 '살아있는 서식지'는 종에 따라 갈리지 않는다.
+   띄우는 여백(.partner-card[data-motion=air])은 그대로다. */
+.partner-card[data-motion="air"] .partner-art { animation: partner-breathe-64 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .partner-art, .partner-card[data-motion="air"] .partner-art { animation: none; }
+  .partner-tod { transition: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   64차 — 홈 디테일 3건 (제미나이·뮤즈가 독립적으로 같은 곳을 짚었다)
+
+   ① D-day 히어로 타이포(안 1) — 숫자를 더 크고 '숫자답게'
+   ② 게이지 '지금' 표식(안 2) — 진행 지점 12px 도트 · 활성 구간 두께 · 현재 계급 강조
+   ③ 일정 D 칩 위계(안 3) — 급한 것만 에메랄드로 채우고, 나머지는 '꺼진 버튼'에서 걷어낸다
+   ══════════════════════════════════════════════════════════════ */
+
+/* ① 전역 D-day — 화면의 주인공. 360에서 64px, 412에서 72px 로 멈춘다 */
+.hero-dday {
+  font-size: clamp(64px, 18vw, 72px);
+  line-height: 1.0;
+  letter-spacing: -0.05em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 보조 위계 — 라벨은 조용히, 퍼센트는 에메랄드 한 점, 날짜는 오른쪽 끝 */
+.hero-kicker { font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0.01em; color: var(--sub); }
+.hero-branch { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); }
+.hero-dday-row { margin-top: 2px; }
+.hero-pct { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; padding-bottom: 6px; }
+.hero-pct-wrap { padding-bottom: 0; }
+.hero-meta { font-size: var(--fs-label); color: var(--sub); }
+.hero-meta b { font-size: var(--fs-label); font-weight: 700; }
+.fact-label { font-size: var(--fs-label); }
+.fact-value { font-size: var(--fs-body); font-weight: 700; }
+.fact-dday { font-size: var(--fs-caption); font-weight: 700; }
+.fact-meta { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+
+/* ② 게이지 '지금' 표식 — 채움이 끝나는 지점에 흰 면 + 에메랄드 테두리 12px */
+.gauge-segs { align-items: center; height: 8px; }
+/* 트랙은 그대로 6px, 지금 구간만 8px — 높이는 구간마다 정해 준다(컨테이너 height 만으로는
+   align-items:center 아래에서 자식 높이가 0 이 된다) */
+.g-seg { height: 6px; }
+.g-seg.is-now { height: 8px; overflow: visible; border-radius: 4px; }
+.g-seg.is-now i { border-radius: 4px; }
+.g-now {
+  position: absolute; top: 50%; left: 0; width: 12px; height: 12px;
+  margin-left: -6px; transform: translateY(-50%);
+  border-radius: 50%; background: var(--paper); border: 2px solid var(--accent);
+  box-shadow: 0 0 0 2px rgba(247, 245, 240, 0.92);
+  pointer-events: none;
+}
+.g-seg-label.is-now { font-weight: 700; }
+/* 모션 중에는 게이지(도트 포함)가 120ms 에 걷힌다 — 63차 규칙 그대로 */
+
+/* ③ 일정 D 칩 — 급한 것(D-0~D-3)만 채운다. 나머지는 연한 면 + 에메랄드 글자, 테두리 없음 */
+.next-badge {
+  height: 26px; min-width: 47px; padding: 0 8px;
+  border: 0; border-radius: 8px;
+  background: #E9EFE7; color: var(--accent);
+  font-size: var(--fs-caption); font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.next-badge.is-now { background: var(--accent); color: #FFFFFF; }
+.next-badge.is-quiet { background: #E9EFE7; color: var(--accent); }
+.next-badge.is-sub { background: transparent; color: var(--muted); font-weight: 600; }
+.next-title { font-size: var(--fs-title); font-weight: 700; letter-spacing: -0.015em; }
+.next-meta { font-size: var(--fs-caption); color: var(--sub); }
+.next-row { min-height: 52px; }
+#homeStack > .next-card .next-row { min-height: 52px; padding: 4px 0; }
+
+/* 64차 — 카드가 커진 화면(412×915·390×1000)에서 생물이 카드 안에서 작아 보이지 않게.
+   무대 폭(56%)은 그대로 두고 그림만 112% 로 키운다(양옆 3.5% 씩 넘치고 카드가 잘라 낸다).
+   transform 을 쓰지 않는 이유: 호흡 애니메이션이 transform 을 쓰므로 충돌한다. */
+@media (min-height: 870px) {
+  #homeStack > .partner-card .partner-art { width: 112%; }
+  #homeStack > .partner-card .partner-ground { width: 70%; }
+}
+
+/* 64차 — 칩 안의 › (내비게이션이라는 표시). 12px, 글자와 같은 에메랄드 */
+.partner-disc-chev { width: 12px; height: 12px; margin-left: -1px; opacity: 0.9; }
+/* 360 폭 — 칩과 '바꾸기'가 한 줄에 서면 무대(오른쪽 54%)와 겹친다.
+   좁은 화면에서만 두 줄로 내리고, 둘 다 44px 표적은 그대로다. */
+@media (max-width: 379px) {
+  .partner-actions { flex-direction: column; align-items: flex-start; gap: 0; margin-top: 4px; }
+  .partner-discovery { min-height: 40px; }
+  .partner-change { min-height: 44px; margin-top: -4px; }
+}
+
 </style>
 </head>
 <body>
@@ -4383,19 +4574,38 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
           <!-- 나의 파트너 — 지금까지 발견한 생물 중 하나가 이 자리에 산다.
                기능 카드가 아니라 '작은 서식지'다: 카드 전체가 그 종의 지형이고,
-               왼쪽은 크림 스크림으로 글자를 받치고 오른쪽은 생물의 자리로 내준다. -->
-          <section class="glass-card partner-card" id="partnerCard" aria-labelledby="partnerEyebrow" data-motion="ground">
+               왼쪽은 크림 스크림으로 글자를 받치고 오른쪽은 생물의 자리로 내준다.
+               64차 — 남는 세로 여백을 이 카드가 흡수해 '살아있는 무대'가 된다(아침·낮·밤의 빛, 등고선).
+               아래 '다음 발견 D-N' 칩은 도감이 이미 계산해 둔 값(다음 사건)을 그대로 쓰는 입구다. -->
+          <section class="glass-card partner-card" id="partnerCard" aria-labelledby="partnerEyebrow"
+                   data-motion="ground" data-tod="day">
             <span class="partner-scene" id="partnerScene" aria-hidden="true">
               <img class="partner-biome" id="partnerBiome" src="" alt="" decoding="async">
+              <!-- 64차 — 시간대의 빛 한 겹. 종이 톤을 해치지 않는 6~12% 농도의 색온도 차이뿐이다 -->
+              <i class="partner-tod" id="partnerTod" aria-hidden="true"></i>
+              <!-- 64차 — 서식지의 등고선. 장식이라 aria 에서 숨긴다(그림은 이미지가 말한다) -->
+              <svg class="partner-contour" viewBox="0 0 350 160" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,132 C48,120 66,138 104,128 S168,112 206,124 250,140 290,126 330,116 350,124"></path>
+                <path d="M0,146 C56,134 78,150 118,142 S176,128 214,138 262,152 306,140 338,132 350,138"></path>
+                <path d="M0,118 C40,110 60,122 96,114 S158,100 198,110 246,124 288,112 330,104 350,110"></path>
+              </svg>
               <i class="partner-haze"></i>
             </span>
             <div class="partner-info">
               <span class="partner-eyebrow" id="partnerEyebrow">나의 파트너</span>
               <span class="partner-name" id="partnerName">-</span>
               <span class="partner-meta" id="partnerMeta"></span>
-              <button class="partner-change" type="button" onclick="window.vacationApp.openPartnerSheet()">
-                <span data-icon="swap" data-icon-class="ico"></span>바꾸기
-              </button>
+              <!-- 64차 — 다음 발견 D-N. 도감의 nextEvent 를 그대로 읽어 와 새로 계산하지 않는다.
+                   칩과 '바꾸기'는 한 줄 — 둘 다 손가락 표적 44px 안에 있다. -->
+              <div class="partner-actions">
+                <button class="partner-discovery" id="partnerDiscovery" type="button" hidden
+                        onclick="window.vacationApp.openPartnerDiscovery()">
+                  <span class="partner-disc-pill"><span class="partner-discovery-label">다음 발견</span><b id="partnerDiscoveryDday">D-0</b><span data-icon="chevron-right" data-icon-class="ico partner-disc-chev" aria-hidden="true"></span></span>
+                </button>
+                <button class="partner-change" type="button" onclick="window.vacationApp.openPartnerSheet()">
+                  <span data-icon="swap" data-icon-class="ico"></span>바꾸기
+                </button>
+              </div>
             </div>
             <div class="partner-stage" id="partnerStage" role="button" tabindex="0" aria-label="파트너 생물과 인사하기" onclick="window.vacationApp.tapPartner()">
               <span class="partner-bubble" id="partnerBubble" aria-live="polite"></span>
@@ -17592,6 +17802,8 @@ class VacationApp {
     window.openPartnerSheet = () => this.openPartnerSheet();
     window.closePartnerSheet = () => this.closePartnerSheet();
     window.pickPartner = (id) => this.pickPartner(id);
+    // 64차 — 파트너 카드의 '다음 발견 D-N' 칩 → 도감
+    window.openPartnerDiscovery = () => this.openPartnerDiscovery();
 
     // 월급 탭 — 장병내일준비적금 설정
     // 54차 — 화면 마크업은 window.vacationApp.stepSavingsMonthly(...) 를 부르는데
@@ -18249,6 +18461,8 @@ class VacationApp {
     }
     if (restoreBtn) restoreBtn.style.display = 'none';
     card.style.display = '';
+    this.syncTod();
+    this.syncPartnerDiscovery();
 
     const sp = this.partnerSpecies();
     if (!sp) {
@@ -18269,6 +18483,52 @@ class VacationApp {
     if (eyebrow) eyebrow.innerText = '나의 파트너';
     if (nameEl) nameEl.innerText = sp.name;
     if (metaEl) metaEl.innerText = era ? `${era.name.split(' · ')[0]} · ${era.rank}` : '';
+  }
+
+  /* ══════════════ 64차 — 홈 서식지의 시간대 빛 ══════════════
+     아침 05~10시 · 낮 11~16시 · 밤 17~04시. 색온도만 다른 6~12% 농도의 한 겹이라
+     종이 톤과 글자 대비(잉크 #0A1220)는 그대로다. 탭에 돌아올 때마다 다시 읽는다. */
+  todBucket(now = nowKst()) {
+    const h = now.getHours();
+    if (h >= 5 && h < 11) return 'dawn';
+    if (h >= 11 && h < 17) return 'day';
+    return 'night';
+  }
+
+  syncTod() {
+    const card = document.getElementById('partnerCard');
+    if (!card) return;
+    const tod = this.todBucket();
+    if (card.dataset.tod !== tod) card.dataset.tod = tod;
+  }
+
+  /* ══════════════ 64차 — '다음 발견 D-N' 칩 ══════════════
+     도감이 이미 계산해 둔 값(state.nextEvent / daysUntilNextEvent)을 그대로 읽는다.
+     세는 일을 새로 만들지 않는다 — 도감 히어로와 같은 숫자여야 신뢰가 깨지지 않는다. */
+  syncPartnerDiscovery() {
+    const btn = document.getElementById('partnerDiscovery');
+    const val = document.getElementById('partnerDiscoveryDday');
+    if (!btn) return;
+    const st = this.dex && this.dex.state;
+    const d = st ? st.daysUntilNextEvent : null;
+    // 입대 전·전역 후에는 '다음 발견'이 없다 — 빈 칩을 두지 않는다
+    if (!st || st.beforeEnlist || st.afterDischarge || d == null || d < 0) {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    if (val) val.innerText = d === 0 ? '오늘' : `D-${d}`;
+    btn.setAttribute('aria-label', `다음 발견 ${d === 0 ? '오늘' : `D-${d}`} · 도감에서 보기`);
+  }
+
+  /** 칩을 누르면 도감의 '지금 시대'로 내려간다 — 다음 발견이 그 자리에 있다 */
+  openPartnerDiscovery() {
+    const st = this.dex && this.dex.state;
+    this.goTab('dex');
+    clearTimeout(this._discTimer);
+    this._discTimer = setTimeout(() => {
+      try { if (st && st.currentEraKey) this.dex.scrollToEra(st.currentEraKey); } catch (e) { /* 무시 */ }
+    }, 80);
   }
 
   /** 파트너를 탭했을 때 — 한 번 튀고, 상태에 맞는 한 마디를 띄운다 */
@@ -18394,10 +18654,13 @@ class VacationApp {
     const items = [];
     // 진행 중인 휴가 — 날짜보다 먼저다. '지금 휴가 중'이 홈에서 가장 급한 사실이다.
     const current = (this.leaves || []).find((l) => l.start && l.end && l.start <= todayStr && todayStr <= l.end);
+    // 64차 — D 칩 위계(안 3): 급한 것(D-0~D-3)만 에메랄드로 채운다. 7일 기준의 '옅은 테두리'는
+    //   꺼진 버튼처럼 보인다는 지적(제미나이·뮤즈 공통)에 따라 걷었다.
+    const URGENT_DAYS = 3;
     if (current) {
       items.push({
         kind: 'leave', date: current.start, sortDate: current.start, rank: 0,
-        badge: '휴가 중', tone: 'accent', title: titleOf(current, '휴가 중'),
+        badge: '휴가 중', urgent: true, title: titleOf(current, '휴가 중'),
         meta: `${diffCalendarDays(current.start, todayStr) + 1}일차 · ${spanOf(current)}`
       });
     }
@@ -18406,7 +18669,7 @@ class VacationApp {
       const kinds = kindsOf(l);
       items.push({
         kind: 'leave', date: l.start, sortDate: l.start, rank: 1,
-        badge: diff === 0 ? '오늘' : `D-${diff}`, tone: diff <= 7 ? 'accent' : '',
+        badge: diff === 0 ? '오늘' : `D-${diff}`, urgent: diff <= URGENT_DAYS,
         title: titleOf(l, '휴가'), meta: `${spanOf(l)}${kinds ? ` · ${kinds}` : ''}`
       });
     });
@@ -18416,7 +18679,7 @@ class VacationApp {
       const diff = diffCalendarDays(todayStr, d);
       items.push({
         kind: 'outing', date: d, sortDate: d, rank: 2,
-        badge: diff === 0 ? '오늘' : `D-${diff}`, tone: diff <= 7 ? 'accent' : '',
+        badge: diff === 0 ? '오늘' : `D-${diff}`, urgent: diff <= URGENT_DAYS,
         title: this.outings[d] === '영외면회' ? '영외면회' : '평일외출',
         meta: `${day.getMonth() + 1}.${day.getDate()} (${'일월화수목금토'[day.getDay()]})`
       });
@@ -18460,7 +18723,8 @@ class VacationApp {
         outingAnchor = true;
         ids.row = 'nextOutingRow'; ids.badge = 'nextOutingBadge'; ids.title = 'nextOutingTitle'; ids.meta = 'nextOutingMeta';
       }
-      const badgeCls = `next-badge${it.tone === 'accent' ? ' is-accent' : (it.kind === 'outing' ? ' is-quiet' : '')}`;
+      // 64차 — 급한 줄만 채운 칩(is-now), 나머지는 연한 면(is-quiet). 테두리는 어느 쪽에도 없다.
+      const badgeCls = `next-badge ${it.urgent ? 'is-now' : 'is-quiet'}`;
       const jump = `window.vacationApp.jumpToSchedule('${it.kind}','${it.date}')`;
       return `<div class="next-row"${ids.row ? ` id="${ids.row}"` : ''} data-kind="${it.kind}" data-date="${it.date}"
           role="button" tabindex="0" onclick="${jump}"
@@ -18514,14 +18778,19 @@ class VacationApp {
         { label: '병장', from: pctOf(timeline.sgtDate), to: 100 }
       ];
       const nowIdx = marks.findIndex((m) => pct >= m.from && pct < m.to);
-      const segs = marks.map((m) => {
+      // 64차 — '지금' 표식(안 2). 채움이 끝나는 지점에 12px 도트를 놓고, 그 구간만 8px 로 두껍게.
+      //   도트는 .g-seg 안의 두 번째 자식이다 — motion.js 가 firstElementChild(채움 i)만 읽으므로
+      //   게이지→시계 모션의 조각 계산에 끼어들지 않는다(모션 중에는 게이지째 120ms 에 걷힌다).
+      const nowMark = (i) => (nowIdx === -1 ? i === marks.length - 1 : i === nowIdx);
+      const segs = marks.map((m, i) => {
         const w = Math.max(0.0001, m.to - m.from);
         const fill = Math.max(0, Math.min(1, (pct - m.from) / w)) * 100;
-        return `<span class="g-seg" style="flex-grow:${w.toFixed(3)}"><i style="width:${fill.toFixed(2)}%"></i></span>`;
+        const on = nowMark(i);
+        return `<span class="g-seg${on ? ' is-now' : ''}" style="flex-grow:${w.toFixed(3)}"><i style="width:${fill.toFixed(2)}%"></i>${on ? `<span class="g-now" style="left:${fill.toFixed(2)}%"></span>` : ''}</span>`;
       }).join('');
       const legend = marks.map((m, i) => {
         const w = Math.max(0.0001, m.to - m.from);
-        const cls = (nowIdx === -1 ? i === marks.length - 1 : i === nowIdx) ? ' is-now' : '';
+        const cls = nowMark(i) ? ' is-now' : '';
         return `<span class="g-seg-label${cls}" style="flex-grow:${w.toFixed(3)}">${m.label}</span>`;
       }).join('');
       host.innerHTML = `<div class="gauge gauge-a">
@@ -19383,12 +19652,15 @@ class VacationApp {
     else if (tab === 'calendar') CalendarScreen.render();
     else if (tab === 'leave') { this.renderLeaveTable(); }
     else if (tab === 'pay') PayScreen.render();
-    else if (tab === 'home') this.syncHomeOverflow();
+    else if (tab === 'home') { this.syncTod(); this.syncPartnerDiscovery(); this.syncHomeOverflow(); }
+    // 64차 — 홈을 떠나 있는 동안 서식지의 호흡을 멈춘다(발열·배터리). 돌아오면 다시 숨쉰다.
+    this.setPartnerMotion(tab === 'home');
   }
 
   /** 탭에서 나갈 때 — 도감은 상세·조우·스크롤을 접는다 */
   onTabLeave(tab) {
     if (tab === 'dex') this.dex.leave();
+    if (tab === 'home') this.setPartnerMotion(false);
   }
 
   openDayModal(dateStr) {
