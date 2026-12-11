@@ -14413,6 +14413,11 @@ const Motion = {
       if (ring) return;
       layer.innerHTML = '';
       layer.classList.add('is-on');   // 모션 동안에만 화면 위에 존재한다(끝나면 display:none)
+      ring = document.createElement('div');
+      ring.className = 'morph-ring';
+      // 63차 — 층의 주인을 표시한다. 닫기 역재생 중에 다시 열면 두 계획이 같은 층을 쓰는데,
+      //   늘은 쪽이 cancel() 로 층을 비우면 새 링이 사라진다(제미나이 Pro 지적). 주인만 비운다.
+      layer.__owner = ring;
 
       geom = self.readBars(source);
       if (variant === 'C') {
@@ -14427,8 +14432,6 @@ const Motion = {
       if (!geom) return;
 
       parts = self.pieces(geom);
-      ring = document.createElement('div');
-      ring.className = 'morph-ring';
       // 링 전체의 변형 기준점 = 다이얼 중심. 확대·되감기가 모두 이 점에서 일어난다.
       ring.style.transformOrigin = `${cx.toFixed(2)}px ${cy.toFixed(2)}px`;
       nodes = parts.map((p) => {
@@ -14487,7 +14490,7 @@ const Motion = {
       cancelled = false;
       build();
       if (!parts) { resolve(); return; }
-      const warm = dir === 'in' ? self.WARM_MS : 0;   // 열 때만 '스크림 → 조각' 순서를 지킨다
+      const warm = (dir === 'in' && !(typeof from === 'number' && from > 0)) ? self.WARM_MS : 0;   // 이어서 펴질 땐 기다리지 않는다
       const dur = dir === 'in' ? self.IN_MS : self.OUT_MS;
       const start = (typeof from === 'number') ? clamp01(from) : (dir === 'in' ? 0 : 1);
       const end = dir === 'in' ? 1 : 0;
@@ -14519,7 +14522,11 @@ const Motion = {
         cancelled = true;
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
-        if (layer) { layer.innerHTML = ''; layer.classList.remove('is-on'); }
+        if (layer && layer.__owner === ring) {
+          layer.innerHTML = '';
+          layer.classList.remove('is-on');
+          layer.__owner = null;
+        }
         nodes = [];
         parts = null;
         geom = null;
@@ -20750,6 +20757,14 @@ class VacationApp {
     // 내용은 먼저 그린다 — 모션이 없거나 도중에 실패해도 화면은 이미 완성되어 있다
     this.renderServiceSheet();
 
+    // 63차 — 닫히는 중에 다시 눌렀을 때: 돌고 있던 역재생을 먼저 멈춘다(두 링이 겹치지 않게)
+    //   돌던 링이 있으면 그 자리( t )에서 이어서 펴진다 — 0 으로 튀지 않는다.
+    const resuming = this._serviceMorph;
+    const fromT = resuming ? resuming.t : undefined;
+    if (resuming) { resuming.cancel(); this._serviceMorph = null; }
+    clearTimeout(this._serviceLandTimer);
+    clearTimeout(this._serviceGaugeTimer);
+
     const canMorph = !!(panel && dial && layer && window.Motion && Motion.canMorph(source, dial, layer));
     if (!canMorph) {
       if (panel) panel.classList.remove('is-morphing', 'is-morphing-out');
@@ -20768,7 +20783,7 @@ class VacationApp {
 
     const plan = Motion.rollUp({ source, target: dial, layer, variant: source.dataset.gauge });
     this._serviceMorph = plan;
-    plan.play('in').then(() => {
+    plan.play('in', fromT).then(() => {
       if (seq !== this._morphSeq) { plan.cancel(); return; }
       // 링이 제자리에 앉았다 — 그 자리에서 진짜 다이얼이 겹쳐 나타난다(같은 자리라 '튀지' 않는다)
       panel.classList.add('is-arrived');
@@ -20820,9 +20835,11 @@ class VacationApp {
     backdrop.classList.add('is-morphing-out');
 
     const plan = Motion.rollUp({ source, target: dial, layer, variant: source.dataset.gauge });
+    this._serviceMorph = plan;   // 닫기 역재생도 주인을 기록해 둔다 — 다시 열 때 먼저 멈춘다
     plan.play('out', fromT).then(() => {
       plan.cancel();
       if (seq !== this._morphSeq) return;
+      this._serviceMorph = null;
       this.setModalActive('serviceSheetBackdrop', false);
       panel.classList.remove('is-morphing', 'is-morphing-out', 'is-arrived');
       source.classList.remove('is-morphing');
