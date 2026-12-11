@@ -4156,14 +4156,17 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .hero-more .ico { width: 14px; height: 14px; }
 
 /* 시트 — 다이얼 하나, 그 아래 숫자 줄 */
-.service-sheet { padding-bottom: 26px; }
-/* 62차 제미나이 최종 검수: 하단 '다음 휴가' 줄이 360×800 경계에 붙어 스크롤이 답답했다.
-   핸들~시계 사이 여백을 8px 회수해 하단 호흡을 만든다. */
-.service-sheet .modal-handle { margin-bottom: 12px; }
-.service-sheet .modal-header { margin-bottom: 2px; }
-.service-sheet .service-dial-caption { margin: 2px 0 14px; }
-.service-dial { display: flex; justify-content: center; margin: 4px 0 0; }
-.service-dial-svg { width: 208px; height: 208px; }
+.service-sheet { padding-bottom: 18px; }
+/* 63차 — 다이얼이 208→184 로 줄어든 만큼을 '숫자 줄'에 쓴다. 위 여백(핸들·헤더·캡션)을 조금씩
+   회수해 360×800 한 화면에 아홉 줄이 스크롤 없이 들어온다(시트 높이 상한 90vh = 720px). */
+.service-sheet .modal-handle { margin-bottom: 10px; }
+.service-sheet .modal-header { margin-bottom: 0; }
+.service-sheet .service-dial-caption { margin: 0 0 6px; }
+.service-dial { display: flex; justify-content: center; margin: 0; }
+/* 63차 — 208 → 184px (Muse 검수안). 다이얼이 24px 줄어 하단 '다음 외출·면회'가 시트 경계에 붙지 않고,
+   800px 한 화면에 아홉 줄이 다 들어온다. 글자 크기는 viewBox 220 기준이라 비율로 같이 줄었다가
+   너무 작아지므로 중앙 시간·퍼센트는 한 단계 키워 12px 하한을 지킨다. */
+.service-dial-svg { width: 184px; height: 184px; }
 /* 차오르는 연출 — 시트가 올라온 뒤 150ms 뒤에 시작한다(app.js) */
 .service-arc { transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .service-arc { transition: none; } }
@@ -4174,17 +4177,23 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .service-rows { border-top: 1px solid var(--line); }
 .service-row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
-  min-height: 44px; padding: 11px 0; border-bottom: 1px solid var(--line-soft);
+  min-height: 40px; padding: 7px 0; border-bottom: 1px solid var(--line-soft);
 }
 .service-row-label { flex: none; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
-.service-row-body { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; min-width: 0; }
-.service-row-value { font-size: var(--fs-label); font-weight: 600; color: var(--ink); text-align: right; letter-spacing: -0.01em; }
-.service-row-sub { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); text-align: right; }
+.service-row-body { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; }
+.service-row-value { font-size: var(--fs-label); font-weight: 600; color: var(--ink); text-align: right; letter-spacing: -0.01em; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.service-row-sub { font-size: var(--fs-caption); font-weight: 500; color: var(--muted); text-align: right; line-height: 1.3; }
 .service-row.is-accent .service-row-value { color: var(--accent); }
 
-/* ── 62차 — 게이지가 말려 시계가 되는 모션 ───────────────────────
-   조각의 위치는 ui/motion.js 가 매 프레임 계산해 transform 으로 넣는다(레이아웃을 건드리지 않는다).
-   여기서는 '조각 하나가 어떻게 생겼는가'만 정한다. */
+/* ══════════════════════════════════════════════════════════════
+   63차 — 게이지가 다이얼 자리에서 '코일 → 링' 으로 펴지는 모션 (2026-12-11)
+
+   Muse 검수안(사용자 승인 "그렇게하자"): 링 중심을 처음부터 최종 다이얼 중심에 고정하고,
+   대각선 이동을 없앤다. 스크림·홈 페이드아웃을 먼저 깔고(90ms), 시트 본문은 링이 도착한 뒤 켠다.
+   조각의 좌표는 ui/motion.js 가 매 프레임 계산해 transform 으로 넣는다(레이아웃을 건드리지 않는다).
+   ★ 62차의 `is-landing → panelIn` 은 걷었다 — 종이가 이미 떠 있는데 다시 슬라이드하면
+     모션 내내 다이얼 좌표가 흔들린다(62차에 한 번 고쳤던 버그의 재발 방지).
+   ══════════════════════════════════════════════════════════════ */
 .motion-layer { display: none; position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden; }
 /* 모션이 도는 동안에만 존재한다 — 늘 떠 있으면 시트 위를 덮는 층이 하나 더 생긴다 */
 .motion-layer.is-on { display: block; }
@@ -4197,30 +4206,31 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .morph-piece b { display: block; height: 100%; background: var(--accent); }
 .morph-clone { position: absolute; transform-origin: 50% 50%; }
 
-/* 게이지가 말리는 동안 진짜 게이지는 숨는다(겁쳐 보이지 않게) */
+/* 게이지가 링으로 바뀌는 동안 진짜 게이지는 숨는다 */
 #heroGauge { transition: opacity 120ms ease-out; }
 #heroGauge.is-morphing { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #heroGauge { transition: none; } }
 
-/* 시트 — 링이 도착할 때까지 본문은 비어 있고, 박스는 늦게 옅게 나타난다 */
+/* 시트 — 종이가 먼저 뜨고(스크림은 진하게), 다이얼·캡션·줄은 링이 앉을 때까지 비어 있다 */
 .service-sheet .service-dial,
 .service-sheet .service-dial-caption,
 .service-sheet .service-rows { transition: opacity 160ms ease-out; }
 .service-sheet.is-morphing .service-dial,
 .service-sheet.is-morphing .service-dial-caption,
 .service-sheet.is-morphing .service-rows { opacity: 0; }
-.modal-backdrop.is-morphing { animation: scrimIn 200ms ease-out both; }
-.modal-backdrop.is-morphing .modal-box { animation: none; opacity: 0; }
-.modal-backdrop.is-landing .modal-box { animation: panelIn 180ms ease-out both; }
-/* 다이얼은 링이 앉은 자리에서 살짝 커지며 초점이 맞는다(제미나이 Pro: scale 0.92→1) */
-.modal-backdrop.is-landing .service-dial { animation: dialFocus 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* 링이 앉은 순간 — 진짜 다이얼만 먼저 겹쳐 나타난다(오버레이 링과 같은 자리라 이음매가 없다) */
+.service-sheet.is-morphing.is-arrived .service-dial { opacity: 1; }
+
+.modal-backdrop.is-morphing { background: var(--scrim-strong); animation: scrimIn 160ms ease-out both; backdrop-filter: blur(2px); }
+.modal-backdrop.is-morphing .modal-box { animation: sheetPaper 170ms ease-out both; }
+.modal-backdrop.is-landing .modal-box { animation: none; }
 .modal-backdrop.is-morphing-out { animation: scrimOut 220ms ease-in both; }
 .modal-backdrop.is-morphing-out .modal-box { animation: panelOut 200ms ease-in both; }
+/* 스크림은 토큰(--scrim-strong = 잉크 55%)에서 출발해 0 으로 — 색을 새로 만들지 않는다 */
 @keyframes scrimIn { from { background: rgba(10, 18, 32, 0); } }
 @keyframes scrimOut { to { background: rgba(10, 18, 32, 0); } }
-@keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetPaper { from { opacity: 0; } to { opacity: 1; } }
 @keyframes panelOut { from { opacity: 1; } to { opacity: 0; } }
-@keyframes dialFocus { from { transform: scale(0.94); } to { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   .service-sheet .service-dial,
@@ -4228,8 +4238,6 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   .service-sheet .service-rows { transition: none; }
   .modal-backdrop.is-morphing,
   .modal-backdrop.is-morphing .modal-box,
-  .modal-backdrop.is-landing .modal-box,
-  .modal-backdrop.is-landing .service-dial,
   .modal-backdrop.is-morphing-out,
   .modal-backdrop.is-morphing-out .modal-box { animation: none; }
   .modal-backdrop.is-morphing .modal-box { opacity: 1; }
@@ -4265,20 +4273,20 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 /* 스트립(61차)은 62차에 복무 상세로 내려갔다 — 홈은 복무·파트너·다음 일정 세 블록 */
 
 /* ══════════════════════════════════════════════════════════════
-   62차 — 네 탭·홈 복귀의 통일 모션 (2026-12-10)
+   63차 — 네 탭·홈 복귀의 통일 모션 (2026-12-11)
 
-   사용자: "달력 휴가 월급 도감 들어갈때도 애니메이션 효과가 있으면 좋겠어.
-           복무일수 탭처럼 기존 화면 꼭 이어질 필요없어. 걍 저 4개 탭으로 들어갈 때는 통일된 애니메이션을 주자."
-   · 260ms · cubic-bezier(0.22, 1, 0.36, 1) — 61차의 180ms·8px 는 실기기에서 느껴지지 않았다
-   · 아래에서 14px 올라오며 opacity 0→1, 살짝 작게(0.994) 시작해 제자리 크기로
+   62차의 260ms · cubic-bezier(0.22, 1, 0.36, 1) 은 초반 가속이 너무 세서
+   70ms 에 opacity 0.96 · 이동 3.3px — 실기기에서는 '100ms 짜리'로 느껴졌다(Muse 검수안).
+   → 280ms · cubic-bezier(0.4, 0, 0.2, 1) · translateY 20px · scale 0.97.
+     70ms 에 opacity 약 0.45 · 11px, 150ms 에 0.85 · 4px 로 움직임이 끝까지 보인다.
+   350ms 까지 늘리지 않는다 — 탭을 연타하면 느려진다.
    · 탭 순서에 따른 방향은 두지 않는다 — 다섯 화면이 모두 같은 문으로 들어온다
    · opacity + transform 만 쓴다 — 레이아웃이 흔들리지 않고, 클릭을 막지 않는다
-   · prefers-reduced-motion: reduce 에서는 모션을 끈다
+   · prefers-reduced-motion: reduce 에서는 모션을 끄고, 탭바 아이콘도 튀지 않는다
    ══════════════════════════════════════════════════════════════ */
-.screen.is-entering { animation: tabIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity, transform; }
+.screen.is-entering { animation: tabIn 280ms cubic-bezier(0.4, 0, 0.2, 1) both; will-change: opacity, transform; }
 @keyframes tabIn {
-  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); }
-  54%  { opacity: 1; }
+  from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.97); }
   to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 /* 탭바 아이콘 — 방금 고른 탭만 살짝 튀어오른다(제미나이 Pro: 1 → 0.88 → 1.06 → 1, 220ms) */
@@ -14249,38 +14257,48 @@ const Pressable = {
 
 
 /**
- * ui/motion.js — 화면을 '잇는' 모션 한 곳 (62차)
+ * ui/motion.js — 화면을 '잇는' 모션 한 곳 (62차 신설 · 63차 재작성)
  *
  * 사용자(2026-12-10):
  *   "홈에서 복무일수 세부탭으로 넘어갈 때, 애니메이션 넣어달라했는데 없어. 내 생각은 홈화면의
  *    복무 퍼센티지 게이지 있잖아. 그걸 세부탭으로 들어가면서 둥글게 말면서 시계 화면을 구성하면 될 거 같은데."
  *
- * 그래서 여기서 하는 일은 하나다 — 홈의 게이지를 이루는 막대 조각들이 제자리에서 '말려'
- * 원형 시계의 링이 되는 모션(rollUp). 시트는 그 뒤에서 조용히 자리를 잡고, 링이 도착하는 순간
- * 본문이 나타난다. 닫을 때는 그 반대(링이 풀리며 게이지로 돌아간다).
+ * 62차는 게이지의 조각을 화면 위에서 다이얼 자리까지 '대각선으로 날려' 보냈다. 실제 화면에서는
+ *   · 조각들이 홈의 글자(전역일·다음 진급) 위를 지나고,
+ *   · 직선→원호 선형 보간 탓에 초록 호와 흰 호가 50% 지점에서 X자로 엇갈렸다.
+ * Meta Muse(2026-12-10)와 사용자 승인(2026-12-11, "그렇게하자")에 따라 63차는 방식 자체를 바꾼다.
  *
- * 왜 라이브러리를 넣지 않았나
+ * 63차 — 링의 중심을 처음부터 끝까지 '다이얼 자리'에 고정한다.
+ *   · 대각선 이동 없음. 조각은 다이얼 중심에서 아주 작은 링(코일)으로 나타나,
+ *     제 각도의 원호를 따라 자라나며(원호 보간) 링 전체가 0.62 → 1.0 으로 커진다.
+ *   · 스크림(배경 어둡게)과 홈 게이지 페이드아웃이 먼저 깔린 뒤(WARM_MS) 조각이 나타난다.
+ *   · 조각당 8ms 스태거 — 12시에서 시계 방향으로 링이 그려진다.
+ *   · 조각은 제 각도 안에서만 자라므로 서로 엇갈릴 수가 없고(교차 0), 링은 다이얼 위에서만 논다.
+ *   · 도착하면 진짜 다이얼이 같은 자리에서 겹쳐 나타나고(fadeOut), 조각 층은 비워진다.
+ *
+ * 왜 라이브러리를 넣지 않았나 (62차 판단 유지)
  *  · 이 앱은 오프라인 단일 HTML(모든 자산 인라인) + Capacitor WebView(구형 포함)에서 돈다.
- *    GSAP(70KB+)·anime.js(17KB)를 넣어도 이 모션 하나 때문에 번들이 커지고, GSAP 은 SVG/transform
- *    외 기능 대부분이 이 앱에서 쓰이지 않는다.
- *  · 필요한 것은 '조각의 위치를 매 프레임 계산하는 일'뿐이라, requestAnimationFrame + transform
- *    두 가지로 충분하다. Web Animations API 는 SVG path 의 d 보간을 WebView 에서 보장하지 않지만,
- *    transform·opacity 는 어디서나 합성 레이어에서 돈다(레이아웃을 건드리지 않는다).
+ *    필요한 것은 '조각의 위치를 매 프레임 계산하는 일'뿐이라 requestAnimationFrame + transform
+ *    두 가지로 충분하다(레이아웃을 건드리지 않는다).
  *
  * 모션이 꺼지는 조건 (둘 다 '없음'으로 처리)
  *  · prefers-reduced-motion: reduce
  *  · 게이지 조각을 읽을 수 없거나(#heroGauge 없음) 대상이 화면에 없을 때
  *
  * 사용
- *   const plan = Motion.rollUp({ source, target, layer, variant, segments });
- *   plan.play('in').then(() => { … 본문 보이기 … plan.fadeOut(140); });
+ *   const plan = Motion.rollUp({ source, target, layer, variant });
+ *   plan.play('in').then(() => { … 다이얼 교대 … plan.fadeOut(150); });
  *   plan.play('out').then(() => { … 시트 닫기 … });
  *   plan.cancel();   // 연타·뒤로가기로 중간에 끊길 때
  */
 const Motion = {
-  IN_MS: 300,      // 게이지 → 링
-  OUT_MS: 280,     // 링 → 게이지
+  WARM_MS: 90,     // 스크림·홈 페이드아웃이 먼저 깔리는 시간 — 조각은 이 뒤에 나타난다
+  IN_MS: 300,      // 코일 → 링 (다이얼 중심 고정)
+  OUT_MS: 260,     // 링 → 코일 (역재생)
   FADE_MS: 150,    // 마지막 교대(오버레이 ↔ 진짜 다이얼)
+  STAGGER: 0.34,   // 조각 스태거가 차지하는 비율 — 24조각이면 8ms 안팎
+  SCALE_FROM: 0.62,// 링 전체가 시작하는 크기 (뮤즈: 0.55~0.65)
+  TILT: 7,         // 시작할 때 살짝 되감긴 각도(도) — 다 풀리면 정확히 0
 
   REDUCE: null,
 
@@ -14329,14 +14347,12 @@ const Motion = {
   /**
    * 조각을 쪼갠다 — 링 위에서 15° 남짓의 현(chord)이 되도록.
    * 조각이 4개면 링이 사각형처럼 보이고, 24개면 원으로 읽힌다.
-   * '빈틈(간격)'은 t=1 에서 0 이 되도록, 채움은 조각 안에서 잘라 옮긴다.
+   * 4구간 사이 틈은 링 위에서 닫히고(closed), 채움은 조각 안에서 잘라 옮긴다.
    */
   pieces(geom) {
     const { bars, width: W } = geom;
-    const gaps = [];
     let solid = 0;
-    bars.forEach((b, i) => { solid += b.w; if (i < bars.length - 1) gaps.push(0); });
-    // 간격 없이 이어 붙였을 때의 시작 위치(전체 비율) — 조각에서 뺄 값
+    bars.forEach((b) => { solid += b.w; });
     let cursor = 0;
     const out = [];
     bars.forEach((b) => {
@@ -14362,9 +14378,9 @@ const Motion = {
   },
 
   /**
-   * 게이지 → 원형 시계 링.
+   * 게이지 → 원형 시계 링 (다이얼 중심 고정).
    * @param {{source:HTMLElement, target:HTMLElement, layer:HTMLElement, variant?:string}} opts
-   * @returns {{play:(dir:'in'|'out')=>Promise<void>, fadeOut:(ms?:number)=>void, cancel:()=>void}}
+   * @returns {{play:(dir:'in'|'out', from?:number)=>Promise<void>, fadeOut:(ms?:number)=>void, cancel:()=>void, t:number}}
    */
   rollUp(opts) {
     const { source, target, layer } = opts;
@@ -14372,42 +14388,49 @@ const Motion = {
     const self = this;
     let raf = 0;
     let cancelled = false;
-    let nodes = null;
+    let ring = null;
+    let nodes = [];
     let geom = null;
     let parts = null;
-    let ring = null;
+    let cur = 0;   // 지금 그리고 있는 t — 연타로 방향을 바꿀 때 이 자리에서 되감는다
+
+    const NOOP = { play: () => Promise.resolve(), fadeOut: () => {}, cancel: () => {}, t: 0 };
+    if (!layer) return NOOP;
 
     const svg = target.querySelector('svg') || target;
     const targetBox = svg.getBoundingClientRect();
-    if (!targetBox.width) return { play: () => Promise.resolve(), fadeOut: () => {}, cancel: () => {} };
+    if (!targetBox.width) return NOOP;
     // 다이얼 SVG: viewBox 220 안에서 진행 링의 반지름이 70 → 화면 픽셀 반지름
     const ringR = (targetBox.width / 2) * (70 / 110);
-    const ringCx = targetBox.left + targetBox.width / 2;
-    const ringCy = targetBox.top + targetBox.height / 2;
+    const cx = targetBox.left + targetBox.width / 2;
+    const cy = targetBox.top + targetBox.height / 2;
 
-    /** 오버레이를 만든다 (한 번만) */
+    const ease = (x) => x * x * (3 - 2 * x);          // smoothstep — 처음과 끝을 부드럽게
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+    /** 오버레이를 만든다 (한 번만) — 이 시점의 조각은 아직 보이지 않는다 */
     const build = () => {
-      if (nodes) return;
+      if (ring) return;
       layer.innerHTML = '';
       layer.classList.add('is-on');   // 모션 동안에만 화면 위에 존재한다(끝나면 display:none)
+
+      geom = self.readBars(source);
       if (variant === 'C') {
-        // 홈이 이미 링이면 '말기'가 아니라 '옮겨 앉기' — 링을 도착지 크기로 키운다
-        const src = source.querySelector('.gauge-c') || source;
-        const r = src.getBoundingClientRect();
-        ring = document.createElement('div');
-        ring.className = 'morph-clone';
-        ring.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
-        ring.innerHTML = src.outerHTML;
-        layer.appendChild(ring);
-        nodes = [ring];
-        geom = { from: r, to: targetBox };
-        return;
+        // 홈이 이미 미니 링이면 그 링을 '하나의 막대'로 본다 — 다이얼과 같은 규칙으로 편다
+        const pct = parseFloat(source.dataset.pct) || 0;
+        geom = {
+          box: targetBox,
+          bars: [{ x: 0, w: targetBox.width, h: 3.5, fill: clamp01(pct / 100) }],
+          width: targetBox.width
+        };
       }
-      geom = this.readBars(source);
       if (!geom) return;
-      parts = this.pieces(geom);
+
+      parts = self.pieces(geom);
       ring = document.createElement('div');
       ring.className = 'morph-ring';
+      // 링 전체의 변형 기준점 = 다이얼 중심. 확대·되감기가 모두 이 점에서 일어난다.
+      ring.style.transformOrigin = `${cx.toFixed(2)}px ${cy.toFixed(2)}px`;
       nodes = parts.map((p) => {
         const el = document.createElement('i');
         el.className = 'morph-piece';
@@ -14418,78 +14441,64 @@ const Motion = {
         return el;
       });
       layer.appendChild(ring);
+      draw(0);
     };
 
-    /** t: 0 = 홈의 막대, 1 = 원형 링 */
+    /** t: 0 = 다이얼 중심의 코일, 1 = 자리 잡은 원형 링 */
     const draw = (t) => {
       cur = t;
-      if (variant === 'C') {
-        if (!nodes || !geom) return;
-        const { from, to } = geom;
-        const x = from.left + (to.left - from.left) * t;
-        const y = from.top + (to.top - from.top) * t;
-        const s = 1 + ((to.width / Math.max(1, from.width)) - 1) * t;
-        ring.style.left = `${x}px`;
-        ring.style.top = `${y}px`;
-        ring.style.transform = `scale(${s.toFixed(4)})`;
-        ring.style.opacity = t >= 1 ? '0.0' : '1';
-        return;
-      }
-      if (!parts || !nodes) return;
-      const { box } = geom;
-      const left = box.left;
-      const top = box.top + box.height / 2;
-      const W = box.width;
+      if (!parts || !ring) return;
+      const e = ease(clamp01(t));
+      // 링 전체 — 중심 고정, 크기만. 시작에 살짝 되감긴 각도가 마지막에 정확히 0 이 된다.
+      const sc = self.SCALE_FROM + (1 - self.SCALE_FROM) * e;
+      const tilt = -self.TILT * (1 - e);
+      ring.style.transform = `rotate(${tilt.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      ring.style.opacity = String(clamp01(t / 0.16));
+
+      const n = parts.length;
+      const span = self.STAGGER;
       parts.forEach((p, i) => {
         const el = nodes[i];
-        // 시작(막대) — 좌표계는 화면 그대로
-        const sx0 = left + p.u0 * W;
-        const sx1 = left + p.u1 * W;
-        // 끝(링) — 12시에서 시계 방향
+        // 조각별 진행 — 앞 조각(12시)부터 8ms 간격으로 자란다
+        const d = n > 1 ? (i / (n - 1)) * span : 0;
+        const u = ease(clamp01((t - d) / (1 - span)));
+        // 조각은 제 각도 안에서만 자란다(원호 보간) — 엇갈릴 수가 없다
         const a0 = p.cu0 * Math.PI * 2;
-        const a1 = p.cu1 * Math.PI * 2;
-        const tx0 = ringCx + ringR * Math.sin(a0);
-        const ty0 = ringCy - ringR * Math.cos(a0);
-        const tx1 = ringCx + ringR * Math.sin(a1);
-        const ty1 = ringCy - ringR * Math.cos(a1);
-
-        const x0 = sx0 + (tx0 - sx0) * t;
-        const y0 = top + (ty0 - top) * t;
-        const x1 = sx1 + (tx1 - sx1) * t;
-        const y1 = top + (ty1 - top) * t;
-
+        const aFull = (p.cu1 - p.cu0) * Math.PI * 2;
+        const a1 = a0 + aFull * u;
+        const x0 = cx + ringR * Math.sin(a0);
+        const y0 = cy - ringR * Math.cos(a0);
+        const x1 = cx + ringR * Math.sin(a1);
+        const y1 = cy - ringR * Math.cos(a1);
         const dx = x1 - x0;
         const dy = y1 - y0;
-        // 조각은 서로 0.8px 씩 겹처 그린다 — 소수점 반올림으로 생기는 머리카락 틈을 가리고,
-        // 링이 되었을 때도 이음매가 보이지 않는다.
-        const len = Math.hypot(dx, dy) + 0.8 + t * t * 0.8;
-        const h = p.h + (8 - p.h) * t;
+        // 조각은 서로 0.6px 씩 겹쳐 그린다 — 소수점 반올림으로 생기는 머리카락 틈을 가린다
+        const len = Math.hypot(dx, dy) + 0.6 + 0.6 * u;
+        const h = p.h + (8 - p.h) * u;
         el.style.width = `${len.toFixed(2)}px`;
         el.style.height = `${h.toFixed(2)}px`;
         el.style.transformOrigin = '0 0';
         el.style.transform = `translate3d(${x0.toFixed(2)}px, ${(y0 - h / 2).toFixed(2)}px, 0) rotate(${Math.atan2(dy, dx).toFixed(5)}rad)`;
-        el.style.borderRadius = `${(3 * (1 - t)).toFixed(2)}px`;
+        el.style.borderRadius = `${(3 * (1 - u)).toFixed(2)}px`;
       });
     };
-
-    // 340ms 동안 조각이 말린다. 처음과 끝을 부드럽게(smoothstep) — easeOutCubic 만 쓰면
-    // 첫 100ms 에 대부분이 끝나 '순간이동'처럼 보인다(2026-12-10 실화면 확인).
-    const ease = (x) => x * x * (3 - 2 * x);
-    let cur = 0;   // 지금 그리고 있는 t — 연타로 방향을 바꿈 때 이 자리에서 되감는다
 
     const play = (dir, from) => new Promise((resolve) => {
       cancelled = false;
       build();
-      if (!nodes) { resolve(); return; }
+      if (!parts) { resolve(); return; }
+      const warm = dir === 'in' ? self.WARM_MS : 0;   // 열 때만 '스크림 → 조각' 순서를 지킨다
       const dur = dir === 'in' ? self.IN_MS : self.OUT_MS;
-      const start = (typeof from === 'number') ? Math.max(0, Math.min(1, from)) : (dir === 'in' ? 0 : 1);
+      const start = (typeof from === 'number') ? clamp01(from) : (dir === 'in' ? 0 : 1);
       const end = dir === 'in' ? 1 : 0;
       draw(start);
       const t0 = performance.now();
       const step = (now) => {
         if (cancelled) { resolve(); return; }
-        const k = Math.min(1, (now - t0) / dur);
-        draw(start + (end - start) * ease(k));
+        const elapsed = now - t0;
+        const k = clamp01((elapsed - warm) / dur);
+        // 진행은 시간에 대해 선형 — 모양의 완급은 draw() 안의 smoothstep 이 만든다
+        draw(start + (end - start) * k);
         if (k < 1) raf = requestAnimationFrame(step);
         else resolve();
       };
@@ -14499,13 +14508,11 @@ const Motion = {
     return {
       play,
       get t() { return cur; },
-      /** 도착한 오버레이를 진짜 다이얼로 넘긴다 */
+      /** 도착한 링을 진짜 다이얼로 넘긴다 */
       fadeOut(ms = self.FADE_MS) {
-        if (!nodes) { this.cancel(); return; }
-        if (ring) {
-          ring.style.transition = `opacity ${ms}ms ease-out`;
-          ring.style.opacity = '0';
-        }
+        if (!ring) { this.cancel(); return; }
+        ring.style.transition = `opacity ${ms}ms ease-out`;
+        ring.style.opacity = '0';
         setTimeout(() => { if (!cancelled) this.cancel(); }, ms + 40);
       },
       cancel() {
@@ -14513,7 +14520,7 @@ const Motion = {
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
         if (layer) { layer.innerHTML = ''; layer.classList.remove('is-on'); }
-        nodes = null;
+        nodes = [];
         parts = null;
         geom = null;
         ring = null;
@@ -14532,7 +14539,7 @@ try { window.Motion = Motion; } catch (e) { /* 무시 */ }
  *   홈 · 달력 · 휴가 · 월급 · 도감
  *
  * nav 가 맡는 것
- *  · 탭 전환 — 화면을 갈아 끼우고 260ms 상승 + 페이드(62차 통일)
+ *  · 탭 전환 — 화면을 갈아 끼우고 280ms 상승 + 페이드(63차 · 커브 (0.4,0,0.2,1))
  *  · 탭별 스크롤 위치 기억 — 돌아왔을 때 보던 자리에서 이어진다
  *  · 뒤로가기 스택 — 상세 → 탭 → 이전 탭 → 앱 종료
  *  · #appShell 높이 — 100dvh(+ 구 WebView 폴백 100vh, visualViewport 보정)
@@ -14714,15 +14721,16 @@ const AppNav = {
       prevPanel.setAttribute('aria-hidden', 'true');
     }
     // 62차 — 네 탭(달력·휴가·월급·도감)과 홈 복귀가 모두 같은 모션을 쓴다.
-    //   61차의 180ms·8px 는 실기기에서 눈에 안 들어왔다는 지적(2026-12-10) —
-    //   260ms 상승 + 페이드로 올리고, 탭 순서에 따른 방향 구분은 두지 않는다.
-    //   레이아웃은 건드리지 않고 transform·opacity 만 쓴다(클릭을 막지 않는다).
+    //   61차의 180ms·8px 는 실기기에서 눈에 안 들어왔다는 지적(2026-12-10).
+    // 63차 — 260ms·(0.22,1,0.36,1) 은 초반 가속이 너무 세서 '100ms짜리'로 느껴졌다(Muse 실측).
+    //   280ms · (0.4,0,0.2,1) · 20px 로 바꿔 움직임이 끝까지 보이게 한다.
+    //   탭 순서에 따른 방향 구분은 두지 않고, 레이아웃은 건드리지 않는다(클릭을 막지 않는다).
     panel.classList.add('is-active', 'is-entering');
     panel.setAttribute('aria-hidden', 'false');
     clearTimeout(panel._fadeTimer);
     panel._fadeTimer = setTimeout(() => {
       panel.classList.remove('is-entering');
-    }, 340);
+    }, 360);
 
     this.current = tab;
     if (!opts.keepStack && !opts.fromBack && prev !== tab) {
@@ -20725,8 +20733,10 @@ class VacationApp {
      · 62차: 병에게 호봉이 없다는 각주를 걷고, 달마다 오르는 'N호봉'을 넣었다 —
        사용자: "걍 일병 2호봉, 병장 4호봉 이런식으로 달마다 넣어줘. 쓸데없는 말 붙이지 말고."
      · 62차: 홈에 있던 '남은 주말'이 이 시트로 내려왔다 — 홈은 복무·파트너·다음 일정 세 블록만.
-     · 62차 모션: 홈의 계급 게이지가 둥글게 말려 이 시계가 된다(ui/motion.js rollUp). 시트는 그 동안
-       조용히 자리를 잡고, 링이 도착하는 순간 본문이 나타난다. 닫을 때는 그 반대로 돌아간다. */
+     · 62차 모션: 홈의 계급 게이지가 둥글게 말려 이 시계가 된다(ui/motion.js rollUp).
+     · 63차 모션: 다이얼 중심을 처음부터 고정한다(Muse 검수안). 스크림·홈 페이드아웃이 먼저 깔리고
+       (90ms), 그 다음 다이얼 자리에서 코일이 링으로 펴진다. 링이 앉으면 진짜 다이얼이 그 위에
+       겹쳐 나타나고(fadeOut 150ms), 90ms 뒤 캡션·줄이 옅게 켜진다. 닫을 때는 그 반대. */
 
   openServiceSheet() {
     this._morphSeq = (this._morphSeq || 0) + 1;
@@ -20749,28 +20759,29 @@ class VacationApp {
       return;
     }
 
-    panel.classList.remove('is-morphing-out');
-    panel.classList.add('is-morphing');
-    backdrop.classList.add('is-morphing');
+    panel.classList.remove('is-morphing-out', 'is-arrived');
+    panel.classList.add('is-morphing');          // 본문(다이얼·캡션·줄)은 아직 비어 있다
+    backdrop.classList.add('is-morphing');       // 스크림이 진해지고 종이가 먼저 떠오른다(63차)
     backdrop.classList.remove('is-landing');
-    source.classList.add('is-morphing');
+    source.classList.add('is-morphing');         // 홈 게이지가 120ms 에 걸쳐 사라진다
     this.setModalActive('serviceSheetBackdrop', true);
 
     const plan = Motion.rollUp({ source, target: dial, layer, variant: source.dataset.gauge });
     this._serviceMorph = plan;
     plan.play('in').then(() => {
       if (seq !== this._morphSeq) { plan.cancel(); return; }
-      // 링이 자기 자리에 앉은 순간에서야 시트가 나타난다. 더 일찍 깔면 시트의 제목·닫기 버튼이
-      // 말리는 막대와 겹처 지저분해진다(2026-12-10 실화면 확인).
-      backdrop.classList.add('is-landing');
-      clearTimeout(this._serviceMorphTimer);
-      this._serviceMorphTimer = setTimeout(() => {
+      // 링이 제자리에 앉았다 — 그 자리에서 진짜 다이얼이 겹쳐 나타난다(같은 자리라 '튀지' 않는다)
+      panel.classList.add('is-arrived');
+      plan.fadeOut(150);
+      clearTimeout(this._serviceLandTimer);
+      this._serviceLandTimer = setTimeout(() => {
         if (seq !== this._morphSeq) return;
-        panel.classList.remove('is-morphing');   // 본문이 옅게 켜진다
+        panel.classList.remove('is-morphing', 'is-arrived');   // 캡션·줄이 옅게 켜진다
         source.classList.remove('is-morphing');
-        plan.fadeOut(140);
+        backdrop.classList.remove('is-morphing');
+        backdrop.classList.add('is-landing');
         this._serviceMorph = null;
-      }, 80);
+      }, 90);
     });
   }
 
@@ -20800,9 +20811,10 @@ class VacationApp {
       return;
     }
 
-    // 링이 게이지 자리로 풀리며 돌아가는 동안, 시트는 조용히 물러난다
+    // 링이 다이얼 자리에서 다시 코일로 풀리는 동안, 시트는 조용히 물러난다(63차)
     panel.classList.add('is-morphing');
     panel.classList.add('is-morphing-out');
+    panel.classList.remove('is-arrived');
     source.classList.add('is-morphing');
     backdrop.classList.remove('is-morphing', 'is-landing');
     backdrop.classList.add('is-morphing-out');
@@ -20812,10 +20824,17 @@ class VacationApp {
       plan.cancel();
       if (seq !== this._morphSeq) return;
       this.setModalActive('serviceSheetBackdrop', false);
-      panel.classList.remove('is-morphing', 'is-morphing-out');
+      panel.classList.remove('is-morphing', 'is-morphing-out', 'is-arrived');
       source.classList.remove('is-morphing');
       backdrop.classList.remove('is-morphing-out');
     });
+
+    // 링이 절반쯤 풀리면 홈 게이지가 제자리로 돌아온다 — 링과 게이지가 동시에 보이지 않게
+    clearTimeout(this._serviceGaugeTimer);
+    this._serviceGaugeTimer = setTimeout(() => {
+      if (seq !== this._morphSeq) return;
+      source.classList.remove('is-morphing');
+    }, Math.round((typeof fromT === 'number' ? fromT : 1) * Motion.OUT_MS * 0.55));
   }
 
   /** 복무율 → 하루 24시간 시계(1440분). 32.2% → 463분 → 07시 43분 */
@@ -20864,7 +20883,7 @@ class VacationApp {
       const a = (h * 15 - 90) * Math.PI / 180;
       const x = (110 + 100 * Math.cos(a)).toFixed(2);
       const y = (110 + 100 * Math.sin(a)).toFixed(2);
-      return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#8A9099">${txt}</text>`;
+      return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#8A9099">${txt}</text>`;
     }).join('');
     // 진급 시점 — 트랙 위 작은 점. '지금 7시 43분이고, 9시 반쯤 상병'이 눈으로 읽힌다.
     const dots = milestones.filter((m) => m.pct > 0 && m.pct < 100).map((m) => {
@@ -20883,9 +20902,9 @@ class VacationApp {
                 style="--arc-from:${C.toFixed(2)};--arc-to:${(C - dash).toFixed(2)}"/>
         ${dots}
         <circle class="service-dot" cx="${dotX}" cy="${dotY}" r="5" fill="#0F7A63" stroke="#F7F5F0" stroke-width="2"/>
-        <text x="110" y="106" text-anchor="middle" font-size="32" font-weight="700" fill="#0A1220"
+        <text x="110" y="106" text-anchor="middle" font-size="34" font-weight="700" fill="#0A1220"
               style="font-variant-numeric: tabular-nums; letter-spacing: -0.02em">${clock.hm}</text>
-        <text x="110" y="130" text-anchor="middle" font-size="14" font-weight="600" fill="#0F7A63">${P.toFixed(1)}%</text>
+        <text x="110" y="131" text-anchor="middle" font-size="15" font-weight="600" fill="#0F7A63">${P.toFixed(1)}%</text>
       </g>
     </svg>`;
   }
@@ -20925,7 +20944,15 @@ class VacationApp {
 
     const fmtDate = (d) => (d ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} (${'일월화수목금토'[d.getDay()]})` : '-');
     const md = (iso) => { const d = parseDate(iso); return d ? `${d.getMonth() + 1}.${d.getDate()}` : ''; };
+    const mdDow = (iso) => {
+      const d = parseDate(iso);
+      return d ? `${d.getMonth() + 1}.${d.getDate()} (${'일월화수목금토'[d.getDay()]})` : '';
+    };
 
+    /* 63차 — 값은 '메인 / 서브' 두 단으로 통일한다 (Muse 검수안 · "행마다 순서가 달라 스캔이 안 돼")
+         · 수치 줄  : 메인 = 숫자,               서브 = 그 숫자를 읽는 둘째 값(전체·비율·금액 차)
+         · 일정 줄  : 메인 = 무엇 · D-day,        서브 = 날짜
+       서브가 될 값이 없는 줄(남은 복무·복무 진행·전역일)은 한 줄로 둔다 — 빈 줄을 만들지 않는다. */
     const rows = [];
     const push = (label, value, opts = {}) => rows.push({ label, value, sub: opts.sub || '', accent: opts.accent });
 
@@ -20941,17 +20968,17 @@ class VacationApp {
 
     push(`${serviceEndLabel(branch)}일`, fmtDate(timeline.dischargeDate));
 
-    // 다음 진급 — 계급이 있는 군종만
+    // 다음 진급 — 메인 '계급 · D-day', 서브 '날짜' (63차: 순서를 뒤집었다)
     const rankDone = String(rankProg.targetRank || '').indexOf('전역') === 0;
     if (!branchHasRanks(branch)) {
       push('다음 진급', '계급이 없는 군종이에요');
     } else if (sinceDischarge) {
       push('다음 진급', '복무를 마쳤어요');
     } else if (rankDone) {
-      push('다음 진급', '병장 · 마지막 계급이에요');
+      push('다음 진급', '병장', { sub: '마지막 계급이에요' });
     } else {
       const rd = parseDate(rankProg.nextRankDateString);
-      push('다음 진급', `${String(rankProg.targetRank).replace(/\s*진급$/, '')} · ${fmtDate(rd)} · ${rankProg.rankDDayString}`);
+      push('다음 진급', `${String(rankProg.targetRank).replace(/\s*진급$/, '')} · ${rankProg.rankDDayString}`, { sub: fmtDate(rd) });
     }
 
     // 호봉 — 계급 안에서 달마다 하나씩 오른다 (62차). 각주 없이 숫자만.
@@ -20970,41 +20997,45 @@ class VacationApp {
       }
     }
 
-    // 다음 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다
+    // 다음 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다. 메인 = 금액, 서브 = 오르는 폭
     if (!branch.hasMilitaryPay) {
       push('다음 봉급', '사회복무요원은 병 봉급 체계가 아니에요');
     } else if (sinceDischarge) {
       push('다음 봉급', '받을 봉급을 다 받았어요');
     } else if (rankDone) {
-      push('다음 봉급', `병장 ${formatWon(MILITARY_PAY_TABLE['병장'])}원 · 마지막 계급`);
+      push('다음 봉급', `${formatWon(MILITARY_PAY_TABLE['병장'])}원`, { sub: '병장 · 마지막 계급' });
     } else {
       const nextRank = String(rankProg.targetRank).replace(/\s*진급$/, '');
       const curRank = String(rankProg.currentRank || '');
       const up = (MILITARY_PAY_TABLE[nextRank] || 0) - (MILITARY_PAY_TABLE[curRank] || 0);
-      // 날짜·D-day 는 바로 위 '다음 진급' 줄이 이미 말한다 — 여기서는 오르는 금액만.
-      push('다음 봉급', `${nextRank} ${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
-        sub: up > 0 ? `진급하면 +${formatWon(up)}원` : ''
+      // 날짜·D-day 는 바로 위 '다음 진급' 줄이 이미 말한다 — 여기서는 금액과 오르는 폭만.
+      push('다음 봉급', `${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
+        sub: up > 0 ? `${nextRank} 진급 시 +${formatWon(up)}원` : ''
       });
     }
 
-    // 다음 휴가 · 다음 외출·면회
+    // 다음 휴가 · 다음 외출·면회 — 메인 '무엇 · D-day', 서브 '날짜'
     const todayStr = formatDate(now);
     const upcoming = (this.leaves || []).filter((l) => l.start && l.end >= todayStr).sort((a, b) => a.start.localeCompare(b.start))[0];
     if (!upcoming) {
-      push('다음 휴가', '예정된 휴가가 없어요 · 휴가 탭에서 등록');
+      push('다음 휴가', '예정된 휴가가 없어요', { sub: '휴가 탭에서 등록' });
     } else {
       const ongoing = upcoming.start <= todayStr;
       const diff = diffCalendarDays(todayStr, upcoming.start);
       const name = (upcoming.memo && upcoming.memo.trim()) ? upcoming.memo.trim() : '휴가';
       const when = ongoing
         ? `휴가 중 · ${diffCalendarDays(upcoming.start, todayStr) + 1}일차`
-        : `${md(upcoming.start)} · ${diff === 0 ? '오늘' : `D-${diff}`}`;
-      push('다음 휴가', `${name} · ${when}`);
+        : (diff === 0 ? '오늘' : `D-${diff}`);
+      const range = upcoming.end && upcoming.end !== upcoming.start
+        ? `${md(upcoming.start)}–${md(upcoming.end)}`
+        : mdDow(upcoming.start);
+      push('다음 휴가', `${name} · ${when}`, { sub: range });
     }
     const nextOuting = Object.keys(this.outings || {}).filter((d) => d >= todayStr).sort()[0];
     if (nextOuting) {
       const diff = diffCalendarDays(todayStr, nextOuting);
-      push('다음 외출·면회', `${this.outings[nextOuting] === '영외면회' ? '영외면회' : '평일외출'} · ${md(nextOuting)} · ${diff === 0 ? '오늘' : `D-${diff}`}`);
+      const kind = this.outings[nextOuting] === '영외면회' ? '영외면회' : '평일외출';
+      push('다음 외출·면회', `${kind} · ${diff === 0 ? '오늘' : `D-${diff}`}`, { sub: mdDow(nextOuting) });
     }
 
     rowsHost.innerHTML = rows.map((r) => `
