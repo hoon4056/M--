@@ -20663,8 +20663,10 @@ class VacationApp {
         .sort((a, b) => {
           const done = (a.left > 0 ? 0 : 1) - (b.left > 0 ? 0 : 1);
           if (done !== 0) return done;
-          const exp = (a.expiresOn ? 0 : 1) - (b.expiresOn ? 0 : 1);
-          if (exp !== 0) return exp;
+          // 기한이 걸린 건은 기한이 급한 순 — 여러 건이면 날짜 순서가 아니라 기한이 기준이다
+          if (a.expiresOn && b.expiresOn) return String(a.expiresOn).localeCompare(String(b.expiresOn));
+          if (a.expiresOn) return -1;
+          if (b.expiresOn) return 1;
           return String(a.date || '').localeCompare(String(b.date || ''));
         });
       const usesExpiry = kind === '포상' || kind === '위로';
