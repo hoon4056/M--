@@ -4,15 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="외출·휴가판">
-  <meta name="application-name" content="외출·휴가판">
-  <meta name="theme-color" content="#030A1A">
-  <meta name="description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <meta name="theme-color" content="#F7F5F0">
+  <!-- single-file build: manifest.json (PWA/Capacitor 전용) -->
   <title>외출·휴가판 — 복무 기록</title>
   <!-- Pretendard (SIL OFL 1.1) — KS X 1001 서브셋 3굵기 로컬 번들. build.py 가 인라인한다. -->
   <!-- 토큰이 가장 먼저 — 모든 CSS 는 여기의 값만 참조한다 -->
@@ -4373,9 +4367,16 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   opacity: 0.55; pointer-events: none;
 }
 .partner-contour path { fill: none; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.partner-contour path:nth-child(1) { stroke-opacity: 0.22; }
-.partner-contour path:nth-child(2) { stroke-opacity: 0.15; }
-.partner-contour path:nth-child(3) { stroke-opacity: 0.10; }
+.partner-contour path:nth-child(1) { stroke-opacity: 0.30; }
+.partner-contour path:nth-child(2) { stroke-opacity: 0.20; }
+.partner-contour path:nth-child(3) { stroke-opacity: 0.12; }
+
+/* 65차 — 생물 높이를 카드 높이의 92% 로 두면 360(카드 177px)에서 163px, 412(252px)에서 232px 로
+   화면마다 70px 씩 달라졌다. clamp(96px, 62%, 152px) 로 묶어 카드가 커져도 생물은 '주인공 크기'를
+   유지하고, 남는 세로는 서식지(빛·등고선)가 받는다(뮤즈 제안 96~152px). */
+#homeStack > .partner-card .partner-art { height: clamp(96px, 62%, 152px); }
+/* 하늘·바다 종도 같은 상한을 쓴다. 다만 발을 딛지 않으므로 아래 여백만 12%로 줄여 띄운다
+   (18% 를 그대로 두면 152px + 45px = 197px 로 카드 안에서 위로 밀린다). */
 
 /* ── 다음 발견 D-N — 도감으로 가는 입구. 44px 표적 안에 28px 알약 ── */
 .partner-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 4px; position: relative; z-index: 2; }
@@ -4400,6 +4401,8 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 /* 파트너 정보 칸 — 칩과 '바꾸기'가 한 줄에 선다(둘 다 44px 표적) */
 .partner-info { gap: 0; }
 .partner-change { margin-top: 0; }
+
+#homeStack > .partner-card[data-motion="air"] .partner-art { margin-bottom: 12%; }
 
 /* 호흡 — 3.6초, 1.00 → 1.03, −2px (기존 키프레임을 스케일만 맞춘다) */
 @keyframes partner-breathe-64 {
@@ -5504,7 +5507,51 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-const __STORE_BUILD__ = true;
+/**
+ * seed-personal.js - 개인용 배포본에만 들어가는 실데이터 시드
+ *
+ * 왜 분리했나: 이 파일은 **개인용 빌드**(downloads/외출휴가판-v2.html, dist/index.html)에만 삽입된다.
+ * 스토어 빌드(dist-store)는 build.py 가 이 파일을 넣지 않으므로, 개인용 실제 휴가·일정 메모 문자열이
+ * APK 안에 남지 않는다 (화면에 안 보여도 문자열이 들어 있으면 꺼내 볼 수 있기 때문).
+ */
+const PERSONAL_SEED = {
+  // storage.js 의 DEFAULT_AIRFORCE_PROFILE 과 같은 값 (이 파일이 먼저 로드되므로 객체를 그대로 적는다)
+  profile: { branchId: 'air_force', enlistDate: '2026-05-18', gradDate: '2026-06-19', expectedTotal: 100, isCrewMode: true, crewStartDate: '2026-07-08' },
+  earnedLeaves: [
+    { id: 1791614003770, kind: "포상", reason: "가족초청행사", days: 2, date: "2026-10-10" },
+    { id: 1793186042619, kind: "위로", reason: "6월 재충전일 위로", days: 1, date: "2026-10-28" }
+  ],
+  leaves: [
+    { id: 1791613670039, start: "2026-09-11", end: "2026-09-14", memo: "가초 휴가", types: [{ kind: "연가", days: 2 }, { kind: "포상", days: 2 }] },
+    { id: 1791613707721, start: "2026-09-28", end: "2026-09-30", memo: "9월 휴가_2차", types: [{ kind: "성과제", days: 3 }] },
+    { id: 1791613762668, start: "2026-10-23", end: "2026-10-25", memo: "10월 휴가", types: [{ kind: "성과제", days: 3 }] },
+    { id: 1793515855186, start: "2026-11-11", end: "2026-11-15", memo: "11월 휴가_베트남", types: [{ kind: "연가", days: 4 }, { kind: "위로", days: 1 }] },
+    { id: 1793761825403, start: "2026-12-19", end: "2026-12-23", memo: "12월 휴가", types: [{ kind: "연가", days: 5 }] }
+  ],
+  dailyPlans: {
+    "2026-05-18": ["입대"],
+    "2026-10-19": ["일집교"],
+    "2026-10-20": ["일집교"],
+    "2026-10-21": ["일집교"],
+    "2026-10-26": ["ORE"],
+    "2026-10-27": ["ORE"],
+    "2026-10-28": ["ORE"],
+    "2026-10-29": ["ORE", "외출"],
+    "2026-10-30": ["채검"],
+    "2026-11-03": ["화생방 실습"],
+    "2026-11-23": ["화생방 이론"]
+  },
+  outings: {
+    "2026-10-29": "평일외출",
+    "2026-11-06": "평일외출",
+    "2026-11-22": "영외면회",
+    "2026-11-30": "평일외출",
+    "2026-12-08": "평일외출",
+    "2026-12-15": "평일외출"
+  }
+};
+
+
 
 /**
  * models.js - 대한민국 국군 군종별 복무 규정 및 계급 타임라인 모델
@@ -12026,6 +12073,9 @@ function safeStorageSet(key, value) {
   try {
     localStorage.setItem(key, value);
     mirrorToPrefs(key, value);
+    // 65차 — 기록이 바뀌면 홈 화면 위젯도 같은 순간에 다시 그린다.
+    // web/E2E 에는 플러그인이 없어 scheduleWidgetSync 가 즉시 false 로 끝난다(부작용 0).
+    try { if (typeof scheduleWidgetSync === 'function') scheduleWidgetSync(); } catch (e) { /* 위젯 없음 */ }
     return true;
   } catch (err) {
     if (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
@@ -17591,6 +17641,234 @@ const SlotUI = {
 
 
 /**
+ * widget.js — 안드로이드 홈 화면 위젯 3종에 넘기는 스냅샷 (65차)
+ *
+ * 위젯은 RemoteViews(네이티브)라 웹 화면을 그대로 쓸 수 없다. 그래서 앱은 '무엇을 그릴지'를
+ * 스냅샷 한 장(JSON)으로 넘기고, 네이티브는 그 스냅샷 + 오늘 날짜로 그릴 때마다 다시 계산한다.
+ *
+ * 나누는 기준
+ *   · 앱이 정한다 — 군종·입대일·전역일·계급 규정 개월·파트너 종·앞으로 올 일정 날짜들.
+ *     (전역일은 조기전역 같은 예외까지 이미 반영된 값이라 앱의 계산이 권위다)
+ *   · 네이티브가 정한다 — D-day·복무율·지금 계급/구간·다음 일정까지 남은 날·다음 발견까지 남은 날.
+ *     → 자정이 지나도 앱을 열지 않아도 위젯 숫자가 스스로 맞는다.
+ *       경쟁 앱 위젯의 최대 불만(숫자 멈춤·잘림)을 구조적으로 없애는 지점이다.
+ *
+ * 개인용 / 스토어용 분리
+ *   · 스토어 첫 실행(저장된 프로필 없음)에는 configured=false 만 넘긴다.
+ *     위젯이 그리는 문구는 전부 네이티브 strings.xml 에 있고, 개인 값은 스냅샷으로만 들어온다.
+ *   · 그래서 스토어 APK 안에는 개인 문자열이 남지 않는다(빌드 검사도 그대로 통과한다).
+ *
+ * 개인정보
+ *   · 일정 제목은 사용자가 적은 메모다. 위젯에 보이는 것은 홈 '다음 일정'과 같은 수준이다.
+ *   · 아직 발견하지 않은 생물의 이름은 절대 넣지 않는다(스포일러). 다음 발견은 날짜만 넘긴다.
+ *   · 홈에서 파트너를 감춘 사용자는 위젯에도 생물을 그리지 않는다(같은 선택을 존중).
+ */
+
+const WIDGET_SNAPSHOT_VERSION = 1;
+const WIDGET_EVENT_LIMIT = 8;
+const WIDGET_PUSH_DELAY_MS = 600;
+
+/** 네이티브 위젯 플러그인 (웹·E2E 에서는 없다 → 모든 함수가 조용히 false) */
+function widgetPlugin() {
+  try {
+    const C = (typeof window !== 'undefined') ? window.Capacitor : null;
+    return (C && C.Plugins && C.Plugins.VacationWidget) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 위젯이 복무 정보를 그릴 수 있는 상태인가.
+ * 스토어 빌드의 첫 실행은 프로필이 아직 없다 — 이때 중립 기본값(2026-01-05)을 그리면
+ * 사용자는 자기가 넣지 않은 D-day 를 홈 화면에서 보게 된다. 그건 거짓말이다.
+ */
+function widgetConfiguredNow(app) {
+  const p = app && app.profile;
+  if (!p || !p.enlistDate) return false;
+  try {
+    if (typeof isStoreFirstRun === 'function' && isStoreFirstRun()) return false;
+  } catch (e) { /* 웹 — 첫 실행 개념 없음 */ }
+  return true;
+}
+
+/** 앞으로 올 휴가·외출·면회 — 홈 '다음 일정'과 같은 규칙(날짜 순, 진행 중 휴가 포함) */
+function widgetScheduleList(app, todayStr) {
+  const out = [];
+  (app.leaves || []).forEach((l) => {
+    if (!l || !l.start || !l.end) return;
+    if (l.end < todayStr) return;
+    const memo = (l.memo && String(l.memo).trim()) ? String(l.memo).trim() : '휴가';
+    out.push({
+      kind: 'leave',
+      date: l.start,
+      end: l.end,
+      title: memo.slice(0, 24),
+      active: l.start <= todayStr && todayStr <= l.end
+    });
+  });
+  Object.keys(app.outings || {}).forEach((d) => {
+    if (!d || d < todayStr) return;
+    out.push({
+      kind: 'outing',
+      date: d,
+      end: d,
+      title: app.outings[d] === '영외면회' ? '영외면회' : '평일외출',
+      active: false
+    });
+  });
+  out.sort((a, b) => a.date.localeCompare(b.date) || (a.kind === 'leave' ? -1 : 1));
+  return out.slice(0, WIDGET_EVENT_LIMIT);
+}
+
+/**
+ * 도감의 '앞으로 올 사건' 날짜 — 도감 일정(dex.js)을 그대로 읽는다(새 계산 0).
+ * 이름은 넘기지 않는다: 아직 만나지 않은 생물의 이름은 스포일러다.
+ */
+function widgetDexEvents(app, todayStr) {
+  const sch = app && app.dex && app.dex.schedule;
+  if (!sch || !Array.isArray(sch.events)) return [];
+  const seen = {};
+  const out = [];
+  sch.events.forEach((e) => {
+    if (!e || !e.date || e.date < todayStr) return;
+    if (seen[e.date]) return;                 // 같은 날 겹치는 사건은 한 칸으로 센다
+    seen[e.date] = 1;
+    let label = '복무 기록';
+    if (e.type === 'species') label = '새 생물';
+    else if (e.type === 'signal') label = e.title || '관측 신호';
+    else if (e.title) label = e.title;
+    out.push({ date: e.date, label: String(label).slice(0, 20) });
+  });
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  return out.slice(0, WIDGET_EVENT_LIMIT);
+}
+
+/**
+ * 위젯 스냅샷을 만든다. 화면·저장소를 읽기만 하고 아무것도 바꾸지 않는다(테스트가 직접 부른다).
+ * @param {object} app VacationApp 인스턴스
+ */
+function buildWidgetSnapshot(app) {
+  const now = (typeof nowKst === 'function') ? nowKst() : new Date();
+  const todayStr = (typeof formatDate === 'function') ? formatDate(now) : '';
+  const snap = {
+    v: WIDGET_SNAPSHOT_VERSION,
+    configured: false,
+    today: todayStr,
+    updatedAt: new Date().toISOString()
+  };
+  if (!widgetConfiguredNow(app)) return snap;
+
+  const p = app.profile;
+  const branch = (typeof MILITARY_BRANCHES !== 'undefined' && MILITARY_BRANCHES[p.branchId])
+    ? MILITARY_BRANCHES[p.branchId]
+    : (typeof MILITARY_BRANCHES !== 'undefined' ? MILITARY_BRANCHES.air_force : null);
+  if (!branch) return snap;
+  const tl = (typeof getAppTimeline === 'function')
+    ? getAppTimeline(p)
+    : getRankTimeline(p.enlistDate, p.branchId);
+  const tm = branch.rankDurationMonths || { pfc: 2, cpl: 6, sgt: 6 };
+
+  snap.configured = true;
+  snap.branch = branch.id || p.branchId;
+  snap.branchLabel = branch.shortName || branch.name || '';
+  snap.hasRanks = (typeof branchHasRanks === 'function') ? branchHasRanks(branch) : (branch.hasRanks !== false);
+  snap.endLabel = (typeof serviceEndLabel === 'function') ? serviceEndLabel(branch) : '전역';
+  snap.enlist = formatDate(tl.enlistDate);
+  snap.discharge = formatDate(tl.dischargeDate);
+  snap.rankMonths = {
+    pfc: Number(tm.pfc) || 2,
+    cpl: Number(tm.cpl) || 6,
+    sgt: Number(tm.sgt) || 6
+  };
+
+  // 파트너 — 홈에서 감춘 사용자는 위젯에도 그리지 않는다(같은 선택을 존중)
+  const hidePartner = !!(app.homeUi && app.homeUi.hidePartner);
+  const sp = (!hidePartner && typeof app.partnerSpecies === 'function') ? app.partnerSpecies() : null;
+  if (sp) {
+    const era = (typeof app.partnerEra === 'function') ? app.partnerEra(sp) : null;
+    snap.partner = {
+      id: String(sp.id || ''),
+      name: String(sp.name || ''),
+      era: era ? `${String(era.name || '').split(' · ')[0]} · ${era.rank || ''}`.trim() : ''
+    };
+  } else {
+    snap.partner = null;
+  }
+
+  snap.schedules = widgetScheduleList(app, todayStr);
+  snap.dexEvents = widgetDexEvents(app, todayStr);
+  return snap;
+}
+
+/** 스냅샷을 네이티브로 보낸다. 웹에서는 아무 일도 하지 않고 false 를 돌려준다. */
+function pushWidgetSnapshot() {
+  const P = widgetPlugin();
+  const app = (typeof window !== 'undefined') ? window.vacationApp : null;
+  if (!P || !app) return Promise.resolve(false);
+  let snap = null;
+  try {
+    snap = buildWidgetSnapshot(app);
+  } catch (e) {
+    console.warn('위젯 스냅샷을 만들지 못했습니다:', e);
+    return Promise.resolve(false);
+  }
+  try {
+    return Promise.resolve(P.update({ snapshot: JSON.stringify(snap) }))
+      .then(() => true)
+      .catch((e) => { console.warn('위젯 갱신 실패:', e); return false; });
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * 저장이 일어날 때마다 위젯을 다시 그린다 — 다만 0.6초 안의 연속 저장은 한 번으로 묶는다.
+ * (휴가 하나를 저장하면 프로필·휴가·적립 키가 연달아 바뀐다)
+ */
+let _widgetPushTimer = null;
+function scheduleWidgetSync(delay) {
+  if (!widgetPlugin()) return false;
+  try {
+    clearTimeout(_widgetPushTimer);
+    _widgetPushTimer = setTimeout(() => {
+      _widgetPushTimer = null;
+      pushWidgetSnapshot();
+    }, typeof delay === 'number' ? delay : WIDGET_PUSH_DELAY_MS);
+  } catch (e) {
+    return false;
+  }
+  return true;
+}
+
+/** 앱이 화면에 돌아올 때도 한 번 맞춘다(다른 경로로 데이터가 바뀌었을 수 있다) */
+const WidgetBridge = {
+  snapshot: buildWidgetSnapshot,
+  push: pushWidgetSnapshot,
+  schedule: scheduleWidgetSync,
+  install(app) {
+    if (!widgetPlugin()) return false;
+    try {
+      if (!WidgetBridge._bound) {
+        WidgetBridge._bound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') scheduleWidgetSync(120);
+        });
+      }
+    } catch (e) { /* 웹 */ }
+    if (app) window.vacationApp = window.vacationApp || app;
+    pushWidgetSnapshot();
+    return true;
+  }
+};
+
+/* 번들에서는 최상위 const 로 선언된다 — 테스트·디버그가 window 에서도 찾을 수 있게 한 번 붙여 둔다 */
+try {
+  if (typeof window !== 'undefined') window.WidgetBridge = WidgetBridge;
+} catch (e) { /* 웹 보안 설정 */ }
+
+
+/**
  * app.js - 외출·휴가판 메인 오케스트레이션 엔진
  */
 
@@ -17901,6 +18179,8 @@ class VacationApp {
     this.bindDayRollover();
     this.dex.refresh();
     this.render();
+    // 65차 — 홈 화면 위젯 3종에 지금 상태를 넘긴다(웹에서는 플러그인이 없어 즉시 통과)
+    try { if (typeof WidgetBridge !== 'undefined') WidgetBridge.install(this); } catch (e) { /* 웹 */ }
     // 시작 경로 — 권한 확인과 예약 비교만 한다(설정 화면·권한 팝업을 절대 띄우지 않는다)
     this.native.syncLeaveNotifications(this.leaves, { reason: 'init' });
     // 처음 한 번만 알림 권한을 묻는다(스위치는 기본 켜짐인데 권한이 없어 조용히 알림이
@@ -18484,13 +18764,19 @@ class VacationApp {
     if (metaEl) metaEl.innerText = era ? `${era.name.split(' · ')[0]} · ${era.rank}` : '';
   }
 
-  /* ══════════════ 64차 — 홈 서식지의 시간대 빛 ══════════════
-     아침 05~10시 · 낮 11~16시 · 밤 17~04시. 색온도만 다른 6~12% 농도의 한 겹이라
-     종이 톤과 글자 대비(잉크 #0A1220)는 그대로다. 탭에 돌아올 때마다 다시 읽는다. */
+  /* ══════════════ 64차 — 홈 서식지의 시간대 빛 (65차 구간 재매핑) ══════════════
+     64차는 아침 05~10 / 낮 11~16 / 밤 17~04 였는데, 이 앱의 실사용 시간은 부대 일과상
+     11:30~21:30 이다. 그 창 안에서는 '아침'이 11:30~11:59 30분뿐이라 사실상 보이지 않았다.
+     그래서 경계를 실사용 창에 맞춰 다시 그었다(뮤즈 제안 11:30~14 / 14~18 / 18~21:30):
+       · 아침·새벽 05:00~13:59  (사용자는 11:30~14:00 에 본다)
+       · 낮        14:00~17:59
+       · 저녁·밤   18:00~04:59   (사용자는 18:00~21:30 에 본다)
+     색온도만 다른 6~12% 농도의 한 겹이라 종이 톤과 글자 대비(잉크 #0A1220)는 그대로다.
+     탭에 돌아올 때마다 다시 읽는다. */
   todBucket(now = nowKst()) {
     const h = now.getHours();
-    if (h >= 5 && h < 11) return 'dawn';
-    if (h >= 11 && h < 17) return 'day';
+    if (h >= 5 && h < 14) return 'dawn';
+    if (h >= 14 && h < 18) return 'day';
     return 'night';
   }
 
@@ -22414,13 +22700,5 @@ if (document.readyState === 'loading') {
   window.vacationApp.init();
 }
 </script>
-<script>
-  /* PWA 오프라인 캐시 — GitHub Pages 공유본에서만 동작(https 필요) */
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
-    });
-  }
-  </script>
 </body>
 </html>
