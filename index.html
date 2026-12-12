@@ -4,9 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#F7F5F0">
-  <!-- single-file build: manifest.json (PWA/Capacitor 전용) -->
+  <meta name="apple-mobile-web-app-title" content="외출·휴가판">
+  <meta name="application-name" content="외출·휴가판">
+  <meta name="theme-color" content="#030A1A">
+  <meta name="description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <title>외출·휴가판 — 복무 기록</title>
   <!-- Pretendard (SIL OFL 1.1) — KS X 1001 서브셋 3굵기 로컬 번들. build.py 가 인라인한다. -->
   <!-- 토큰이 가장 먼저 — 모든 CSS 는 여기의 값만 참조한다 -->
@@ -1111,10 +1117,14 @@ section, .glass-card, .stat-row, .cal-day, .leave-type-row, tr[data-leave-id], [
 .sheet-option.is-selected .ico { opacity: 1; }
 
 /* ── 달력 시트 ─────────────────────────────────────────────── */
-.cal-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.cal-sheet-month { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; }
-.cal-sheet-nav { display: flex; gap: var(--sp-1); }
-.cal-sheet-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+/* 66차 — 머리를 격자로 고정한다. 왼쪽 화살표 두 개는 시트 왼쪽 끝에, '오늘'은 오른쪽 끝에
+   붙으므로 달 이름이 `2026년 9월`↔`2027년 12월`로 길어져도 버튼 X 좌표가 움직이지 않는다. */
+.cal-sheet-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.cal-sheet-month { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.02em; text-align: center; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.cal-sheet-nav { display: flex; gap: var(--sp-1); justify-self: start; }
+.cal-sheet-head > .cal-nav-btn.is-text { justify-self: end; }
+/* 6주(42칸) 고정 — 남는 칸은 datepicker 가 `is-out` 으로 채운다 */
+.cal-sheet-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 44px; gap: 2px; }
 .cal-sheet-dow { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); text-align: center; padding: var(--sp-1) 0; }
 .cal-sheet-day {
   min-height: 44px; display: flex; align-items: center; justify-content: center;
@@ -1122,6 +1132,8 @@ section, .glass-card, .stat-row, .cal-day, .leave-type-row, tr[data-leave-id], [
   color: var(--ink-2); font-size: var(--fs-label); font-weight: 500; cursor: pointer;
 }
 .cal-sheet-day.is-out { visibility: hidden; }
+/* 66차 — 옆 달 숫자. 격자 높이를 6주로 고정하면서 남는 칸을 채우는 자리다(누를 수 없다). */
+.cal-sheet-day.is-adjacent { color: var(--muted); opacity: 0.55; cursor: default; pointer-events: none; }
 .cal-sheet-day:active { background: var(--sunken); }
 .cal-sheet-day.is-today { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .cal-sheet-day.is-selected { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 600; }
@@ -3867,6 +3879,16 @@ body {
 .cal-nav-btn { width: 40px; height: 40px; border: 0; background: transparent; color: var(--ink-2); }
 .cal-nav-btn .ico { width: 20px; height: 20px; }
 .cal-nav-btn:disabled { opacity: 0.3; }
+
+/* 66차 — 달력 위 줄의 달 이름 폭을 고정한다.
+   `2026년 12월`(104.6px)과 `2027년 1월`(96px)이 번갈아 오면 `>` 가 168↔176.6px 로 8.6px 밀려,
+   달을 연달아 넘길 때 화살표가 손끝에서 벗어났다. 폭을 em 으로 두어 글자 크기가 바뀌는
+   좁은 화면(≤379px)에서도 같은 비율로 맞는다. */
+#screen-calendar:not(.is-annual) .cal-nav-month .cal-nav-label {
+  flex: none; min-width: 0; width: 5.6em; white-space: nowrap; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#screen-calendar.is-annual .cal-nav-label { width: auto; }
 .cal-today-btn {
   min-height: 36px; padding: 0 12px; border-radius: 999px;
   background: transparent; border: 1px solid var(--line); color: var(--ink-2);
@@ -5016,7 +5038,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.0</span>
+          <span class="setting-value" id="appVersionText">1.0.66 (66)</span>
         </div>
       </div>
 
@@ -5507,51 +5529,9 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-/**
- * seed-personal.js - 개인용 배포본에만 들어가는 실데이터 시드
- *
- * 왜 분리했나: 이 파일은 **개인용 빌드**(downloads/외출휴가판-v2.html, dist/index.html)에만 삽입된다.
- * 스토어 빌드(dist-store)는 build.py 가 이 파일을 넣지 않으므로, 개인용 실제 휴가·일정 메모 문자열이
- * APK 안에 남지 않는다 (화면에 안 보여도 문자열이 들어 있으면 꺼내 볼 수 있기 때문).
- */
-const PERSONAL_SEED = {
-  // storage.js 의 DEFAULT_AIRFORCE_PROFILE 과 같은 값 (이 파일이 먼저 로드되므로 객체를 그대로 적는다)
-  profile: { branchId: 'air_force', enlistDate: '2026-05-18', gradDate: '2026-06-19', expectedTotal: 100, isCrewMode: true, crewStartDate: '2026-07-08' },
-  earnedLeaves: [
-    { id: 1791614003770, kind: "포상", reason: "가족초청행사", days: 2, date: "2026-10-10" },
-    { id: 1793186042619, kind: "위로", reason: "6월 재충전일 위로", days: 1, date: "2026-10-28" }
-  ],
-  leaves: [
-    { id: 1791613670039, start: "2026-09-11", end: "2026-09-14", memo: "가초 휴가", types: [{ kind: "연가", days: 2 }, { kind: "포상", days: 2 }] },
-    { id: 1791613707721, start: "2026-09-28", end: "2026-09-30", memo: "9월 휴가_2차", types: [{ kind: "성과제", days: 3 }] },
-    { id: 1791613762668, start: "2026-10-23", end: "2026-10-25", memo: "10월 휴가", types: [{ kind: "성과제", days: 3 }] },
-    { id: 1793515855186, start: "2026-11-11", end: "2026-11-15", memo: "11월 휴가_베트남", types: [{ kind: "연가", days: 4 }, { kind: "위로", days: 1 }] },
-    { id: 1793761825403, start: "2026-12-19", end: "2026-12-23", memo: "12월 휴가", types: [{ kind: "연가", days: 5 }] }
-  ],
-  dailyPlans: {
-    "2026-05-18": ["입대"],
-    "2026-10-19": ["일집교"],
-    "2026-10-20": ["일집교"],
-    "2026-10-21": ["일집교"],
-    "2026-10-26": ["ORE"],
-    "2026-10-27": ["ORE"],
-    "2026-10-28": ["ORE"],
-    "2026-10-29": ["ORE", "외출"],
-    "2026-10-30": ["채검"],
-    "2026-11-03": ["화생방 실습"],
-    "2026-11-23": ["화생방 이론"]
-  },
-  outings: {
-    "2026-10-29": "평일외출",
-    "2026-11-06": "평일외출",
-    "2026-11-22": "영외면회",
-    "2026-11-30": "평일외출",
-    "2026-12-08": "평일외출",
-    "2026-12-15": "평일외출"
-  }
-};
+window.__APP_BUILD__ = { version: '1.0.66', code: 66 };
 
-
+const __STORE_BUILD__ = true;
 
 /**
  * models.js - 대한민국 국군 군종별 복무 규정 및 계급 타임라인 모델
@@ -12376,6 +12356,8 @@ class NativeBridge {
     this.initStatusBar();
     this.initBackButton();
     this.initKeyboard();
+    // 66차 — 새 번들이 깔렸을 때만 웹 캐시·서비스워커를 정리한다(사용자 데이터는 그대로)
+    this.purgeWebCachesOnce();
 
     // 기기 재부팅·백그라운드 복귀 시 알림 자가 치유(Self-healing) 리스너.
     // 31차: 복귀할 때마다 무조건 예약을 시도하던 것을 '권한이 허용돼 있고 예약이 어긋났을 때만'으로
@@ -12393,6 +12375,41 @@ class NativeBridge {
         this.selfHealLeaveNotifications(leaves);
       });
     }
+  }
+
+  /**
+   * 66차 — 앱(APK) 안에서는 WebView 가 이미 기기에 캐시를 들고 있다.
+   * 번들(assets/public)은 APK 안에 있으므로 서비스워커가 그 사이에 끼면 예전 화면이 남는다.
+   * 빌드 도장(window.__APP_BUILD__.code)이 바뀌었을 때 한 번만:
+   *   · Cache Storage(caches) 비우기
+   *   · 등록된 서비스워커 unregister
+   * 만 한다. localStorage·IndexedDB 에 든 휴가·복무·메모 기록은 절대 지우지 않는다.
+   */
+  purgeWebCachesOnce() {
+    if (!this.isCapacitor || typeof window === 'undefined') return;
+    const KEY = 'vb_cache_stamp';
+    let stamp = '';
+    try { stamp = String((window.__APP_BUILD__ && window.__APP_BUILD__.code) || ''); } catch (e) { stamp = ''; }
+    if (!stamp) return;
+    try {
+      if (localStorage.getItem(KEY) === stamp) return;
+    } catch (e) { /* 저장소를 못 쓰는 상황이면 그냥 진행 */ }
+    try {
+      if (window.caches && typeof window.caches.keys === 'function') {
+        window.caches.keys()
+          .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k))))
+          .catch(() => {});
+      }
+    } catch (e) { /* 무시 */ }
+    try {
+      const sw = navigator.serviceWorker;
+      if (sw && typeof sw.getRegistrations === 'function') {
+        sw.getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+      }
+    } catch (e) { /* 무시 */ }
+    try { localStorage.setItem(KEY, stamp); } catch (e) { /* 무시 */ }
   }
 
   /**
@@ -14157,7 +14174,16 @@ const DateField = {
     const { a, b: end } = this.currentRange();
 
     let html = this.DOW.map((d) => `<div class="cal-sheet-dow">${d}</div>`).join('');
-    for (let i = 0; i < meta.firstDay; i++) html += '<div class="cal-sheet-day is-out" aria-hidden="true"></div>';
+    // 66차 — 빈 칸을 「이전/다음 달 날짜」로 채운다(뮤즈 감수).
+    //   달마다 높이를 6주로 고정하면 5주짜리 달에 빈 종이 한 줄이 남는데, 그게 '자리 고정'이 아니라
+    //   '고장'으로 읽혔다. 옆 달 숫자를 옅게 깔면 격자가 계속 이어져 보이고, 좌표는 그대로 고정된다.
+    //   누를 수 있는 칸이 아니면(div) 휴가 기간이 옆 달로 새는 일도, 버튼 낭독도 없다.
+    const prevY = m === 1 ? y - 1 : y;
+    const prevM = m === 1 ? 12 : m - 1;
+    const prevDays = this.monthMeta(prevY, prevM).days;
+    for (let i = 0; i < meta.firstDay; i++) {
+      html += `<div class="cal-sheet-day is-adjacent" aria-hidden="true">${prevDays - meta.firstDay + 1 + i}</div>`;
+    }
     for (let d = 1; d <= meta.days; d++) {
       const iso = `${y}-${this.pad(m)}-${this.pad(d)}`;
       const cls = ['cal-sheet-day'];
@@ -14169,6 +14195,16 @@ const DateField = {
       const label = `${y}년 ${m}월 ${d}일${iso === a ? ' 출발' : (iso === end ? ' 복귀' : '')}`;
       html += `<button type="button" class="${cls.join(' ')}" data-day="${iso}" aria-label="${label}"
         aria-pressed="${iso === a || iso === end ? 'true' : 'false'}">${d}</button>`;
+    }
+    // 66차 — 5주짜리 달과 6주짜리 달의 높이를 같게 만든다.
+    //   시트는 화면 아래에 붙어 있어서(align-items: flex-end) 내용이 한 줄 짧아지면
+    //   머리(`<` `>`)까지 통째로 내려간다. 달을 연달아 넘길 때 화살표가 위아래로 움직여
+    //   연타가 어긋나던 원인이라, 남는 칸을 다음 달 날짜로 채워 언제나 6주(42칸)로 맞춘다.
+    const nextY = m === 12 ? y + 1 : y;
+    void nextY;   // 연도는 숫자만 쓰므로 계산하지 않는다(달 경계에서만 1일부터 센다)
+    let nextDay = 1;
+    for (let i = meta.firstDay + meta.days; i < 42; i++) {
+      html += `<div class="cal-sheet-day is-adjacent" aria-hidden="true">${nextDay++}</div>`;
     }
     grid.innerHTML = html;
 
@@ -15198,10 +15234,13 @@ const CalendarScreen = {
     const crewDateObj = parseDate(app.profile.crewStartDate);
     const enlistStr = timeline ? formatDate(timeline.enlistDate) : '';
     const dischargeStr = timeline ? formatDate(timeline.dischargeDate) : '';
-    const weeks = Math.ceil((firstDay + totalDays) / 7);
-    const lastWeekStart = (weeks - 1) * 7;
+    // 66차 — 달마다 높이를 같게: 5주짜리 달도 6주(42칸)로 채운다.
+    //   달을 넘길 때 표의 높이가 줄었다 늘었다 하면 범례·'이 달의 기록'이 위아래로 튀고,
+    //   아래에서 누르자는 자리도 달마다 달라진다. 마지막 줄은 늘 6번째 줄이다.
+    const ROWS = 6;
+    const lastWeekStart = (ROWS - 1) * 7;
 
-    for (let i = 0; i < weeks * 7; i++) {
+    for (let i = 0; i < ROWS * 7; i++) {
       const d = i - firstDay + 1;
       const inMonth = d >= 1 && d <= totalDays;
       if (!inMonth) {
@@ -15302,7 +15341,7 @@ const CalendarScreen = {
       grid.appendChild(cell);
     }
 
-    block.style.setProperty('--cal-weeks', String(weeks));
+    block.style.setProperty('--cal-weeks', String(ROWS));
     block.appendChild(grid);
     return block;
   },
@@ -18482,9 +18521,10 @@ class VacationApp {
 
     const barW = Math.min(100, Math.max(0, g.pct));
     const plan = this.accrualPlanInfo();
+    // 66차 — `전역까지 43일`은 전역 D-43처럼 읽혔다. 적립의 합계임을 분명히 한다.
     const planLine = plan.extra > 0
-      ? `${plan.total}일 · 6주마다 3일 ${plan.cycles}회 + 마지막 ${plan.extra}일`
-      : `${plan.total}일 · 6주마다 3일 ${plan.cycles}회`;
+      ? `6주마다 3일 ${plan.cycles}회 + 마지막 ${plan.extra}일 = ${plan.total}일`
+      : `6주마다 3일 ${plan.cycles}회 = ${plan.total}일`;
     return `
       <div class="cycle-box" id="accrualCycleBox">
         <div class="cycle-box-head">
@@ -18498,7 +18538,7 @@ class VacationApp {
       </div>
       <div class="cycle-rules" id="accrualCycleRules">
         <div class="cycle-rule-title">${escapeHtml(branch.shortName || branch.name)} 6주 사이클</div>
-        <p class="cycle-rule-line">수료일 ${escapeHtml(dot(cyc.gradDate))}부터 42일마다 +3일 · 전역까지 ${escapeHtml(planLine)}</p>
+        <p class="cycle-rule-line">수료일 ${escapeHtml(dot(cyc.gradDate))}부터 42일마다 +3일 · 총 ${escapeHtml(planLine)}</p>
       </div>`;
   }
 
@@ -20571,7 +20611,7 @@ class VacationApp {
           const future = Math.max(0, stats.accrual.left - now);
           mSum.innerText = `${stats.accrual.total}일 중 ${stats.accrual.used}일 사용 · 남은 ${stats.accrual.left}일 (지금 ${now}일 + 앞으로 ${future}일)`;
         } else {
-          mSum.innerText = `수료일부터 6주마다 3일 · 전역까지 ${this.accrualPlanTotal()}일`;
+          mSum.innerText = `수료일부터 6주마다 3일 · 총 ${this.accrualPlanTotal()}일 적립`;
         }
       }
       listEl.innerHTML = cyc
@@ -20603,11 +20643,12 @@ class VacationApp {
           : '';
         let crewLine = '';
         if (crew) {
+          // 66차 — `· 전역까지 14일`을 지웠다. 적립의 합계인데 `전역까지 D-14`로 읽혔다
+          //   (2026-12-12 지적). 줄에는 다음 적립일만 남긴다.
           const nextLine = crew.nextDate
             ? `다음 적립 ${crew.nextDate.replace(/-/g, '.')} (D-${crew.nextDday})`
             : '전역까지 적립이 끝났어요';
-          const totalLine = crew.totalExpected !== null ? ` · 전역까지 ${crew.totalExpected}일` : '';
-          crewLine = `<span class="modal-summary-sub">${escapeHtml(nextLine + totalLine)}</span>`;
+          crewLine = `<span class="modal-summary-sub">${escapeHtml(nextLine)}</span>`;
         }
         mSum.innerHTML = sumLine + overHelp + (crewLine ? `<br>${crewLine}` : '');
       }
@@ -20615,8 +20656,17 @@ class VacationApp {
       // 52차 — 사유(부여 건)별로 총·사용·잔여를 보여 준다. 다 쓴 건은 아래로 내리고 흐리게.
       // 교대위로 자동 적립은 '부여일마다 1일'인 실제 건이라 같은 목록에 나란히 서고, 이름이 '1차 교대위로'다.
       const ledger = this.grantLedger();
+      // 66차 — 목록 순서를 사람이 읽는 순서로 고정한다(뮤즈 감수).
+      //   다 쓴 건은 아래, 기한이 걸린 건은 위, 나머지는 적립일 오름차순.
+      //   (예전엔 저장 순서 그대로라 11.28 아래에 08.19가 앉는 일이 생겼다.)
       const grants = (ledger.byKind[kind] || []).slice()
-        .sort((a, b) => (a.left > 0 ? 0 : 1) - (b.left > 0 ? 0 : 1));
+        .sort((a, b) => {
+          const done = (a.left > 0 ? 0 : 1) - (b.left > 0 ? 0 : 1);
+          if (done !== 0) return done;
+          const exp = (a.expiresOn ? 0 : 1) - (b.expiresOn ? 0 : 1);
+          if (exp !== 0) return exp;
+          return String(a.date || '').localeCompare(String(b.date || ''));
+        });
       const usesExpiry = kind === '포상' || kind === '위로';
 
       if (!grants.length) {
@@ -21543,6 +21593,27 @@ class VacationApp {
 
     push('복무 진행', `${Math.min(disProg.daysServed, disProg.totalDays)}일 / ${disProg.totalDays}일`);
 
+    // 66차 — '복무 반환점' (2026-12-12 지적 · 제미나이 Pro Neon + 뮤즈 감수)
+    //   사용자: "굳이 다음 계급 월급을 알려줘야 되나. 저거 말고 더 좋은 정보 없어?"
+    //   돈은 이미 홈·스토리에서 걷어낸 축이고(60차), 사회복무요원에게는 병 봉급이 아예 없다.
+    //   반환점은 입대일·전역일 두 날짜만 쓰므로 육·해·공·해병·사회복무 모두 같은 식으로 선다.
+    //   정의: 지낸 날 ≥ ceil(총 복무일 / 2). 641일이면 321일째(2027.04.03)가 반환점이다.
+    //   자리(뮤즈): 복무 진행 바로 아래 — 남은 복무·진행·주말·전역일이 시간축으로 붙어 읽힌다.
+    const half = Math.ceil(disProg.totalDays / 2);
+    const turnDate = startOfDay(timeline.enlistDate);
+    turnDate.setDate(turnDate.getDate() + half - 1);
+    if (beforeEnlist) {
+      push('복무 반환점', '예정', { sub: fmtDate(turnDate) });
+    } else if (sinceDischarge) {
+      push('복무 반환점', '완료', { sub: fmtDate(turnDate) });
+    } else if (disProg.daysServed === half) {
+      push('복무 반환점', 'D-DAY', { sub: fmtDate(turnDate) });
+    } else if (disProg.daysServed > half) {
+      push('복무 반환점', `통과 · D+${disProg.daysServed - half}`, { sub: fmtDate(turnDate) });
+    } else {
+      push('복무 반환점', `D-${half - disProg.daysServed}`, { sub: fmtDate(turnDate) });
+    }
+
     // 62차 — 홈에서 내려온 '남은 주말'. 복무 진행(일)을 군인이 세는 단위로 한 번 더 읽는다.
     const weekend = this.weekendPlan(timeline, { beforeEnlist, sinceDischarge });
     push('남은 주말', `${weekend.count}번`, { sub: weekend.sub });
@@ -21576,28 +21647,6 @@ class VacationApp {
           sub: step.hasNext ? `다음 호봉 D-${step.daysLeft}` : ''
         });
       }
-    }
-
-    // 봉급 — 병은 호봉이 없다: 봉급이 오르는 때는 진급일이다.
-    //  63차(뮤즈 2차 지적) — 라벨을 '다음 봉급'으로 두면 다음 달 통장이 1,200,000원인 것처럼 읽힌다.
-    //  실제로는 진급한 달의 지급일부터 그 계급 봉급이므로, 라벨을 계급으로 바꾸고 서브에 날짜·차액을 적는다.
-    if (!branch.hasMilitaryPay) {
-      push('봉급', '사회복무요원은 병 봉급 체계가 아니에요');
-    } else if (sinceDischarge) {
-      push('봉급', '받을 봉급을 다 받았어요');
-    } else if (rankDone) {
-      push('병장 봉급', `${formatWon(MILITARY_PAY_TABLE['병장'])}원`, { sub: '마지막 계급' });
-    } else {
-      const nextRank = String(rankProg.targetRank).replace(/\s*진급$/, '');
-      const curRank = String(rankProg.currentRank || '');
-      const up = (MILITARY_PAY_TABLE[nextRank] || 0) - (MILITARY_PAY_TABLE[curRank] || 0);
-      const rankDate = parseDate(rankProg.nextRankDateString);
-      const payDate = rankDate ? payDayForMonth(rankDate.getFullYear(), rankDate.getMonth()) : null;
-      const when = payDate ? `${payDate.getFullYear()}.${String(payDate.getMonth() + 1).padStart(2, '0')}.${String(payDate.getDate()).padStart(2, '0')}부터` : '';
-      // 날짜·D-day 는 바로 위 '다음 진급' 줄이 이미 말한다 — 여기서는 금액과 오르는 폭만.
-      push(`${nextRank} 봉급`, `${formatWon(MILITARY_PAY_TABLE[nextRank] || 0)}원`, {
-        sub: [when, up > 0 ? `${curRank}보다 +${formatWon(up)}원` : ''].filter(Boolean).join(' · ')
-      });
     }
 
     // 다음 휴가 · 다음 외출·면회 — 메인 '무엇 · D-day', 서브 '날짜'
@@ -22700,5 +22749,13 @@ if (document.readyState === 'loading') {
   window.vacationApp.init();
 }
 </script>
+<script>
+  /* PWA 오프라인 캐시 — GitHub Pages 공유본에서만 동작(https 필요) */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+  </script>
 </body>
 </html>
