@@ -9687,14 +9687,8 @@ async function paintStoryPoster(ctx, spec) {
 
 const STORY_W = 1080;
 const STORY_H = 1920;
-// 인스타 스토리 안전영역(상단 250 프로필·닫기, 하단 250 메시지 바) — 텍스트는 그 안쪽에만.
-const SAFE = { x0: 60, x1: 1020, y0: 300, y1: 1650 };
-
-/** 날짜 문자열 'YYYY-MM-DD' → 'M/D' (포스터 주인공 숫자) */
-function storyMonthDay(iso) {
-  const d = parseDate(iso);
-  return d ? `${d.getMonth() + 1}/${d.getDate()}` : '';
-}
+// 인스타 스토리 안전영역(상단 250 프로필·닫기, 하단 250 메시지 바)은 story-poster.js 의
+// POSTER 좌표(프레임 56~1024 · 각주 1822)가 이미 지킨다 — 카드마다 따로 두지 않는다.
 
 /** 'YYYY.MM.DD' — 문장 안의 날짜 */
 function storyDotDate(iso) {
@@ -17159,15 +17153,19 @@ function leaveForDate(leaves, dateStr) {
  *   · 화면 캡처에 남던 배경·드래그 핸들·X·상태바가 없다. 외부 요청 0바이트.
  * ========================================================================== */
 
-/** '12.19 – 12.23' — 포스터의 날짜 줄(요일 없이). 해가 바뀌면 앞에 연도를 붙인다 */
+/** '12.19 – 12.23' — 포스터의 날짜 줄(요일 없이). 해가 바뀌면 양쪽에 연도를 붙인다 */
 function meetRangeDot(leave) {
   if (!leave || !isIsoDateStr(leave.start) || !isIsoDateStr(leave.end)) return '';
   const a = parseDate(leave.start);
   const b = parseDate(leave.end);
   if (!a || !b) return '';
   const md = (d) => `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`;
-  const head = a.getFullYear() !== b.getFullYear() ? `${a.getFullYear()}. ${md(a)}` : md(a);
-  return `${head} – ${md(b)}`;
+  const md2 = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  const cross = a.getFullYear() !== b.getFullYear();
+  // 해가 바뀌면 연도가 붙으므로 월도 두 자리로 맞춘다(2026. 12.30 – 2027. 01.02)
+  const head = cross ? `${a.getFullYear()}. ${md2(a)}` : md(a);
+  const tail = cross ? `${b.getFullYear()}. ${md2(b)}` : md(b);
+  return `${head} – ${tail}`;
 }
 
 /** 휴가 한 건 → 포스터 모델. 숫자·문장은 여기서 한 번만 정한다(그리는 쪽은 배치만) */
@@ -17175,6 +17173,7 @@ function meetPosterModel(leave, app, place, todayStr) {
   if (!leave || !isIsoDateStr(leave.start) || !isIsoDateStr(leave.end)) return null;
   const start = leave.start;
   const end = leave.end;
+  if (start > end) return null;      // 거꾸로 된 기간은 포스터를 만들지 않는다(앱의 다른 화면과 같은 규칙)
   const s = parseDate(start);
   const e = parseDate(end);
   if (!s || !e) return null;
