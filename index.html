@@ -5038,7 +5038,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.66 (66)</span>
+          <span class="setting-value" id="appVersionText">1.0.67 (67)</span>
         </div>
       </div>
 
@@ -5529,7 +5529,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.66', code: 66 };
+window.__APP_BUILD__ = { version: '1.0.67', code: 67 };
 
 const __STORE_BUILD__ = true;
 
@@ -9198,70 +9198,70 @@ function loadHabitat(speciesId, mode) {
 
 
 /**
- * dex-story.js — 9:16 인스타 스토리 카드 (1080×1920 canvas 2D 직접 렌더)
+ * story-poster.js — 9:16(1080×1920) 공유 포스터의 공통 골격 (67차)
  *
- * 왜 canvas 직접 렌더인가
- *  - Android WebView 에는 navigator.share 의 파일 공유가 없다(Chromium 765923).
- *    Capacitor 에서는 Filesystem+Share 로 넘기고, 웹에서는 Web Share → 다운로드로 떨어진다.
- *  - 어떤 경로든 **이미지 한 장**이 나와야 하므로 DOM 캡처(html2canvas 같은 외부 라이브러리) 대신
- *    canvas 에 직접 그린다. 외부 요청 0바이트 원칙도 그대로 지킨다.
+ * 왜 한 파일로 모았나
+ *   휴가 카드(slots.js)와 도감 카드 3종(발견·기념일·전역, dex-story.js)이 각자 다른 종이색·
+ *   다른 여백·다른 하단으로 그려져 있었다. 넷을 한 장씩 인스타에 올리면 '같은 앱의 시리즈'로
+ *   읽히지 않았다. 그래서 좌표·활자·색을 이 파일 하나에 고정하고, 카드별 내용만 각자 채운다.
  *
- * 카드 3종
- *  1) encounter — 생물 발견 카드(라이트). 아트·이름·시대 칩·3숫자.
- *  2) milestone — 진급·100일 기념일 카드. 큰 제목 + 복무일 + 진행 바.
- *  3) discharge — 전역 카드. '전역' + 복무일 + 도감 완성도 + 마지막 관측.
+ * 골격 (모든 카드가 같은 자리를 쓴다)
+ *   56   종이 위 얇은 테두리 (프레임) — 화면 캡처가 아니라 '인쇄물'로 읽히게
+ *   200  헤더  왼쪽 '외출·휴가판' · 오른쪽 '공군 · 일병'
+ *   352  키커  이 카드가 무엇인지 (휴가 / 발견 / 다가오는 기념일 / 전역 기록)
+ *   448  제목  60px — 카드의 이름 (휴가 이름 · 생물 이름 · 기념일 이름)
+ *   716  주인공 숫자 260~320px — 숫자가 주인공이다 (D-10 · 12/22 · 200일 · 641일)
+ *   800  날짜·핵심 한 줄
+ *   862  칩 (사유·일수 / No. / 복무율 …)
+ *   940  (선택) 작은 사실 한 줄
+ *   1000 병사 말투 한 줄 카피 (2줄까지)
+ *   1080~1600 우하단 생물 — 서명(signature) 크기로 은은하게
+ *   1762 각주 헤어라인 · 1822 '데이터는 이 폰에만 · 광고 없음'
  *
- * 카드에 넣지 않는 것: 사용자가 입력한 모든 글자(메모·휴가·부대), 복무율 소수점, 이모지, QR.
+ * 카드에 절대 그리지 않는 것
+ *   앱 크롬(탭바·기어·셰브론·상태바), 입력한 약속 내용, 이모지, 느낌표, 감탄사.
+ *   카피는 병사가 자기 말로 적는 문장이다 — 형용사·펫 언어를 쓰지 않는다(뮤즈 기준).
  */
 
+const POSTER = Object.freeze({
+  w: 1080,
+  h: 1920,
+  frame: 56,
+  pad: 84,
+  headerY: 200,
+  kickerY: 352,
+  titleY: 448,
+  heroY: 716,
+  metaY: 806,
+  chipY: 862,
+  noteY: 986,
+  copyY: 1056,
+  copyLead: 54,
+  artBottom: 1640,
+  footLineY: 1762,
+  footTextY: 1822,
+  heroMin: 180,          // 폭이 넘칠 때만 내려가는 안전 하한(보통 카드는 260~320에 앉는다)
+  heroMax: 320,
+  bg: '#F7F5F0',
+  ink: '#17181C',
+  ink2: '#3E454D',
+  sub: '#5F6978',
+  muted: '#8A8577',
+  line: '#DEDAD0',
+  frameLine: 'rgba(23,24,28,0.14)',
+  accent: '#0F7A63',
+  chipBg: '#E7EEE6',
+  chipInk: '#0F6E59'
+});
 
+const POSTER_FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
 
-
-const STORY_W = 1080;
-const STORY_H = 1920;
-// 인스타 스토리 안전영역: 상단 250(프로필·닫기), 하단 250(메시지 바).
-// 텍스트는 그 안쪽에만 둔다 — 헤더 300, 푸터 1650.
-const SAFE = { x0: 60, x1: 1020, y0: 300, y1: 1650 };
-
-/**
- * 카드 활자 — 미리보기 390px 기준 크기를 캔버스 배율(1080/390 = 2.769)로 환산한 값.
- *   micro 11px → 31   caption 12px → 33   label 13px → 36   body 15px → 41
- *   name 28px → 78    hero 숫자 → 104
- * 본문은 30px(≈10.8px) 아래로 내려가지 않는다 — 손바닥만 한 화면에서 읽히지 않는다.
- */
-const TYPE = { micro: 31, caption: 33, label: 36, body: 41, name: 78, hero: 104 };
-
-const FONT_STACK = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
-const LIGHT = {
-  bg: '#F4F5F7',
-  surface: '#FFFFFF',
-  ink: '#13161A',
-  sub: '#6E7680',
-  line: '#E2E5EA',
-  accent: '#0D9488'
-};
-const DARK = {
-  bg: '#0B0D10',
-  surface: '#15181D',
-  ink: '#F3F5F7',
-  sub: '#929CA7',
-  line: '#262B32',
-  accent: '#3DD6B5'
-};
-
-const ERA_HEX = {
-  triassic: '#6E8F86',
-  jurassic: '#6C86A8',
-  cretaceous: '#C08A5E',
-  cenozoic: '#7C8794'
-};
-
-function font(weight, size) {
-  return `${weight} ${size}px ${FONT_STACK}`;
+function posterFont(weight, size) {
+  return `${weight} ${size}px ${POSTER_FONT}`;
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2);
+function posterRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
   ctx.arcTo(x + w, y, x + w, y + h, rr);
@@ -9271,7 +9271,24 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function trackedText(ctx, text, x, y, spacing) {
+/** 자간 — 지원하지 않는 WebView 에서는 조용히 넘어간다(글자는 그대로 선다) */
+function posterSpacing(ctx, value) {
+  try { ctx.letterSpacing = value || '0px'; } catch (e) { /* 미지원 */ }
+}
+
+/** 글자가 폭을 넘으면 잘라내지 않고 크기를 줄인다(텍스트 잘림 0) */
+function posterFit(ctx, text, maxW, weight, start, min) {
+  let size = start;
+  ctx.font = posterFont(weight, size);
+  while (ctx.measureText(String(text)).width > maxW && size > min) {
+    size -= 2;
+    ctx.font = posterFont(weight, size);
+  }
+  return size;
+}
+
+/** 자간을 준 글자열 — 브랜드명·학명처럼 '각인'처럼 보여야 하는 짧은 줄에만 쓴다 */
+function posterTracked(ctx, text, x, y, spacing) {
   let cx = x;
   for (const ch of String(text)) {
     ctx.fillText(ch, cx, y);
@@ -9280,32 +9297,413 @@ function trackedText(ctx, text, x, y, spacing) {
   return cx;
 }
 
-/** 글자가 폭을 넘으면 잘라내지 않고 크기를 줄인다(텍스트 잘림 0) */
-function fitFont(ctx, text, maxWidth, weight, start, min) {
-  let size = start;
-  ctx.font = font(weight, size);
-  while (ctx.measureText(String(text)).width > maxWidth && size > min) {
-    size -= 2;
-    ctx.font = font(weight, size);
-  }
-  return size;
+function posterTrackedWidth(ctx, text, spacing) {
+  let w = 0;
+  for (const ch of String(text)) w += ctx.measureText(ch).width + spacing;
+  return Math.max(0, w - spacing);
 }
 
-function wrapLines(ctx, text, maxWidth) {
-  const words = String(text).split(' ');
-  const lines = [];
-  let cur = '';
-  words.forEach((w) => {
-    const next = cur ? `${cur} ${w}` : w;
-    if (ctx.measureText(next).width > maxWidth && cur) {
-      lines.push(cur);
-      cur = w;
-    } else {
-      cur = next;
-    }
+/**
+ * 폰트 준비 (제미나이 Pro 검수 반영)
+ *   canvas 는 DOM 이 쓰지 않은 굵기를 스스로 로드하지 않는다. base64 @font-face 라도
+ *   첫 진입 직후에 카드를 열면 시스템 폰트로 그려질 수 있어, 쓰는 굵기를 직접 load 하고
+ *   800ms 만 기다린다(오프라인 WebView 에서 fonts.ready 가 늦게 끝나는 경우의 안전장치).
+ */
+let __posterFontsReady = null;
+function ensurePosterFonts() {
+  if (__posterFontsReady) return __posterFontsReady;
+  const fonts = (typeof document !== 'undefined') ? document.fonts : null;
+  if (!fonts || !fonts.load) { __posterFontsReady = Promise.resolve(); return __posterFontsReady; }
+  const jobs = ['600 40px Pretendard', '700 60px Pretendard', '800 300px Pretendard', '500 34px Pretendard']
+    .map((f) => fonts.load(f).catch(() => null));
+  __posterFontsReady = Promise.race([
+    Promise.all(jobs),
+    new Promise((resolve) => setTimeout(resolve, 800))
+  ]).catch(() => null);
+  return __posterFontsReady;
+}
+
+/* ─────────────────────────── 배경 · 헤더 · 각주 ─────────────────────────── */
+
+/**
+ * 종이·프레임·헤더·(선택)오른쪽 통계. 모든 카드가 이 한 번으로 같은 출발선에 선다.
+ * spec: { right: '공군 · 일병', stat: [['전역까지','D-298'],['복무','53.2%']] }
+ */
+function posterBase(ctx, spec) {
+  const P = POSTER;
+  const s = spec || {};
+  ctx.fillStyle = P.bg;
+  ctx.fillRect(0, 0, P.w, P.h);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+
+  // 얇은 프레임 — 4종이 같은 '판' 위에 찍힌 것처럼 보이게 하는 유일한 장식
+  ctx.strokeStyle = P.frameLine;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(P.frame + 1, P.frame + 1, P.w - (P.frame + 1) * 2, P.h - (P.frame + 1) * 2);
+
+  // 헤더 — 왼쪽은 앱 이름, 오른쪽은 군종·계급
+  ctx.font = posterFont(700, 34);
+  ctx.fillStyle = P.ink2;
+  posterTracked(ctx, '외출·휴가판', P.pad, P.headerY, 4);
+  if (s.right) {
+    ctx.font = posterFont(600, 34);
+    ctx.fillStyle = P.sub;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(s.right), P.w - P.pad, P.headerY);
+    ctx.textAlign = 'left';
+  }
+
+  // 오른쪽 통계 두 줄 — 헤더와 같은 높이대에 두어 시선이 오른쪽으로 흐르지 않게 한다
+  if (Array.isArray(s.stat) && s.stat.length) {
+    s.stat.slice(0, 2).forEach((row, i) => {
+      if (!row || !row.length) return;
+      posterStatRow(ctx, row[0], row[1], P.w - P.pad, 330 + i * 52, 32);
+    });
+  }
+}
+
+/** '전역까지 D-298' — 값(숫자)은 초록, 라벨은 회색. 오른쪽 정렬 */
+function posterStatRow(ctx, label, value, right, y, size) {
+  const P = POSTER;
+  const v = String(value == null ? '' : value);
+  const l = String(label == null ? '' : label);
+  if (!v) return;
+  let s = size || 32;
+  ctx.font = posterFont(700, s);
+  let vw = ctx.measureText(v).width;
+  ctx.font = posterFont(600, s);
+  let lw = l ? ctx.measureText(l).width + 10 : 0;
+  while (vw + lw > 360 && s > 22) {         // 오른쪽 두 줄은 360px 안에서만 산다
+    s -= 2;
+    ctx.font = posterFont(700, s);
+    vw = ctx.measureText(v).width;
+    ctx.font = posterFont(600, s);
+    lw = l ? ctx.measureText(l).width + 10 : 0;
+  }
+  ctx.textAlign = 'right';
+  ctx.font = posterFont(700, s);
+  ctx.fillStyle = P.accent;
+  ctx.fillText(v, right, y);
+  if (l) {
+    ctx.font = posterFont(600, s);
+    ctx.fillStyle = P.sub;
+    ctx.fillText(l, right - vw - 10, y);
+  }
+  ctx.textAlign = 'left';
+}
+
+function posterKicker(ctx, text) {
+  if (!text) return;
+  const P = POSTER;
+  ctx.font = posterFont(700, 34);
+  ctx.fillStyle = P.accent;
+  posterTracked(ctx, String(text), P.pad, P.kickerY, 5);
+}
+
+/** 제목 — 넘치면 자리를 밀지 않고 크기만 줄인다 */
+function posterTitle(ctx, text, opts) {
+  if (!text) return;
+  const P = POSTER;
+  const maxW = (opts && opts.maxW) || (P.w - P.pad * 2);
+  const size = posterFit(ctx, text, maxW, 700, 60, 38);
+  ctx.font = posterFont(700, size);
+  ctx.fillStyle = P.ink;
+  posterSpacing(ctx, '-0.02em');
+  ctx.fillText(String(text), P.pad - 2, P.titleY);
+  posterSpacing(ctx, '0px');
+}
+
+/** 주인공 숫자 — 카드의 목소리. 260~320px 사이에서 폭에 맞춰 정해진다 */
+function posterHero(ctx, text) {
+  const P = POSTER;
+  const maxW = P.w - P.pad * 2;
+  posterSpacing(ctx, '-0.05em');
+  const size = posterFit(ctx, text, maxW, 800, P.heroMax, P.heroMin);
+  ctx.font = posterFont(800, size);
+  ctx.fillStyle = P.ink;
+  ctx.fillText(String(text), P.pad - 6, P.heroY);
+  posterSpacing(ctx, '0px');
+  return { size, text: String(text) };
+}
+
+/** 주인공 아래 한 줄 — 날짜·기간·학명 */
+function posterMeta(ctx, text, y) {
+  if (!text) return;
+  const P = POSTER;
+  // 주인공 아래의 '자료 줄'이다 — 카피(40px)보다 작고 흐리게 두어 같은 문장을 두 번 읽지 않게
+  const size = posterFit(ctx, text, P.w - P.pad * 2, 500, 32, 22);
+  ctx.font = posterFont(500, size);
+  ctx.fillStyle = P.sub;
+  ctx.fillText(String(text), P.pad, y == null ? P.metaY : y);
+}
+
+/** 칩 한 줄 — 사유·일수, No. / 62, 복무율. 폭을 넘으면 활자를 줄인다 */
+function posterChips(ctx, chips, y) {
+  const P = POSTER;
+  const list = (chips || []).filter((c) => c != null && String(c).trim() !== '');
+  if (!list.length) return;
+  const top = y == null ? P.chipY : y;
+  const maxW = P.w - P.pad * 2;
+  let size = 34;
+  let gap = 14;
+  const measure = () => {
+    ctx.font = posterFont(600, size);
+    let total = 0;
+    list.forEach((c, i) => { total += ctx.measureText(String(c)).width + 52 + (i ? gap : 0); });
+    return total;
+  };
+  while (measure() > maxW && size > 24) { size -= 2; }
+  if (measure() > maxW) gap = 8;
+  let x = P.pad;
+  const h = Math.round(size * 1.86);
+  list.forEach((c) => {
+    ctx.font = posterFont(600, size);
+    const w = ctx.measureText(String(c)).width + 52;
+    posterRoundRect(ctx, x, top, w, h, h / 2);
+    ctx.fillStyle = P.chipBg;
+    ctx.fill();
+    ctx.fillStyle = P.chipInk;
+    ctx.textAlign = 'center';
+    ctx.fillText(String(c), x + w / 2, top + h / 2 + size * 0.36);
+    ctx.textAlign = 'left';
+    x += w + gap;
   });
-  if (cur) lines.push(cur);
-  return lines;
+}
+
+/** 작은 사실 한 줄 (예: 점심 5칸 · 저녁 4칸 남음) — 없으면 아무것도 그리지 않는다 */
+function posterNote(ctx, text, y) {
+  if (!text) return;
+  const P = POSTER;
+  const size = posterFit(ctx, text, P.w - P.pad * 2, 500, 36, 24);
+  ctx.font = posterFont(500, size);
+  ctx.fillStyle = P.muted;
+  ctx.fillText(String(text), P.pad, y == null ? P.noteY : y);
+}
+
+/**
+ * 병사 말투 한 줄 — 형용사·감탄사 없이 사실만. 폭을 넘으면 2줄로 접고,
+ * 한 단어가 길어 넘치면 그 줄만 활자를 줄인다(잘림 0).
+ */
+function posterCopy(ctx, text, y, maxWOpt) {
+  if (!text) return;
+  const P = POSTER;
+  const maxW = maxWOpt || (P.w - P.pad * 2);
+  const lead = P.copyLead;
+  const top = y == null ? P.copyY : y;
+  // 단어 단위로 접되, 공백이 없는 긴 글자(사용자 메모 등)는 글자 단위로 넘긴다.
+  // 두 줄은 같은 활자를 쓴다(줄마다 크기가 달라지면 위계가 흔들린다 — 제미나이 Pro).
+  const wrap = (size) => {
+    ctx.font = posterFont(600, size);
+    const lines = [];
+    let cur = '';
+    for (const ch of String(text)) {
+      if (ctx.measureText(cur + ch).width > maxW && cur) {
+        lines.push(cur.trim());
+        cur = (ch === ' ') ? '' : ch;
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    return lines;
+  };
+  let size = 40;
+  let lines = wrap(size);
+  while (lines.length > 2 && size > 26) { size -= 2; lines = wrap(size); }
+  if (lines.length > 2) {
+    let last = lines[1];
+    while (last.length > 1 && ctx.measureText(`${last}…`).width > maxW) last = last.slice(0, -1);
+    lines = [lines[0], `${last}…`];
+  }
+  ctx.font = posterFont(600, size);
+  lines.forEach((line, i) => {
+    ctx.fillStyle = i === 0 ? P.ink2 : P.sub;
+    ctx.fillText(line, P.pad, top + i * lead);
+  });
+}
+
+/** 각주 — 이 앱의 약속을 한 줄로. 네 카드가 같은 문장으로 끝난다 */
+function posterFooter(ctx) {
+  const P = POSTER;
+  ctx.strokeStyle = P.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(P.pad, P.footLineY);
+  ctx.lineTo(P.w - P.pad, P.footLineY);
+  ctx.stroke();
+  ctx.font = posterFont(500, 28);
+  ctx.fillStyle = P.muted;
+  ctx.textAlign = 'center';
+  ctx.fillText('데이터는 이 폰에만 · 광고 없음', P.w / 2, P.footTextY);
+  ctx.textAlign = 'left';
+}
+
+/* ─────────────────────────── 생물 (서명 크기) ─────────────────────────── */
+
+/** 카드에 그릴 생물 그림 — 외부 요청 0 (번들 안 data URI) */
+function posterArt(speciesId) {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined' || !speciesId) { resolve(null); return; }
+    const spec = (typeof DEX_ART !== 'undefined') && DEX_ART[speciesId];
+    const fallback = () => {
+      if (typeof dexArtDataUri !== 'function') { resolve(null); return; }
+      const svg = new Image();
+      svg.onload = () => resolve(svg);
+      svg.onerror = () => resolve(null);
+      svg.src = dexArtDataUri(speciesId, { width: 640, height: 480, shadow: false });
+    };
+    if (!spec || !spec.src) { fallback(); return; }
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = fallback;
+    img.src = spec.src;
+  });
+}
+
+/**
+ * 우하단 생물 — '서명'처럼 조용히. 발밑 그림자를 그림 안에 구워 넣어(추가 레이어 0)
+ * 카드 위에 떠 보이지 않게 한다.
+ * opts: { w, maxH, alpha, bottom, right }
+ */
+function posterCreature(ctx, img, opts) {
+  const iw = (img && (img.naturalWidth || img.width)) || 0;
+  const ih = (img && (img.naturalHeight || img.height)) || 0;
+  if (!iw || !ih) return null;
+  const P = POSTER;
+  const o = opts || {};
+  const maxW = o.w || 320;
+  const maxH = o.maxH || 400;
+  const right = (o.right == null ? P.w - P.pad : o.right);
+  const bottom = (o.bottom == null ? P.artBottom : o.bottom);
+  const ratio = Math.min(maxW / iw, maxH / ih);
+  const w = iw * ratio;
+  const h = ih * ratio;
+  const x = right - w;
+  const y = bottom - h;
+
+  // 발밑 그림자 — 가운데가 진하고 끝이 사라지는 타원
+  ctx.save();
+  const g = ctx.createRadialGradient(x + w / 2, bottom - 4, 4, x + w / 2, bottom - 4, w * 0.42);
+  g.addColorStop(0, 'rgba(23,24,28,0.20)');
+  g.addColorStop(1, 'rgba(23,24,28,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, bottom - 4, w * 0.42, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = o.alpha == null ? 0.96 : o.alpha;
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+  return { x, y, w, h };
+}
+
+/* ─────────────────────────── 앱 사실 → 포스터 사실 ─────────────────────────── */
+
+/** 오른쪽 통계 두 줄 — 앱 홈과 같은 값(전역일·복무율). 계산은 calculator 한 곳만 쓴다 */
+function posterStatLines(app) {
+  try {
+    const profile = app && app.profile;
+    if (!profile) return [];
+    const tl = getAppTimeline(profile);
+    const now = nowKst();
+    const dp = calculateDischargeProgress(now, tl);
+    const branch = MILITARY_BRANCHES[profile.branchId] || MILITARY_BRANCHES.air_force;
+    const endLabel = serviceEndLabel(branch);
+    const beforeEnlist = startOfDay(now).getTime() < startOfDay(tl.enlistDate).getTime();
+    const since = dp.dDayString.indexOf('D+') === 0;
+    if (beforeEnlist) {
+      const enlistLabel = String(branch.enlistLabel || '입대').replace(/일$/, '') || '입대';
+      return [[`${enlistLabel}까지`, dp.dDayString], ['복무', '0.0%']];
+    }
+    if (since) return [[endLabel, `${dp.totalDays}일`], ['복무', `${dp.pct.toFixed(1)}%`]];
+    return [[`${endLabel}까지`, dp.dDayString], ['복무', `${dp.pct.toFixed(1)}%`]];
+  } catch (e) {
+    return [];
+  }
+}
+
+/** 헤더 오른쪽 '공군 · 일병' — 계급이 없는 군종·전역 뒤에는 군종만 */
+function posterBranchChip(app) {
+  try {
+    const profile = app && app.profile;
+    if (!profile) return '';
+    const branch = MILITARY_BRANCHES[profile.branchId] || MILITARY_BRANCHES.air_force;
+    const tl = getAppTimeline(profile);
+    const now = nowKst();
+    const since = calculateDischargeProgress(now, tl).dDayString.indexOf('D+') === 0;
+    const rank = (branchHasRanks(branch) && !since)
+      ? String(calculateRankProgress(now, tl).currentRank || '') : '';
+    return rank ? `${branch.shortName} · ${rank}` : branch.shortName;
+  } catch (e) {
+    return '';
+  }
+}
+
+/** 카드 한 장을 그리는 공통 순서 — 배경·헤더 → 키커·제목·숫자·날짜·칩·카피 → 생물 → 각주 */
+async function paintStoryPoster(ctx, spec) {
+  await ensurePosterFonts();
+  const s = spec || {};
+  posterBase(ctx, { right: s.right, stat: s.stat });
+  posterKicker(ctx, s.kicker);
+  posterTitle(ctx, s.title, s.titleOpts);
+  posterHero(ctx, s.hero);
+  posterMeta(ctx, s.meta);
+  posterChips(ctx, s.chips);
+  posterNote(ctx, s.note);
+  posterCopy(ctx, s.copy, null, s.copyMaxW);
+  if (s.art && s.art.id) {
+    const img = await posterArt(s.art.id);
+    if (img) posterCreature(ctx, img, s.art);
+  }
+  posterFooter(ctx);
+  return ctx;
+}
+
+
+/**
+ * dex-story.js — 9:16 인스타 스토리 포스터 (1080×1920 canvas 2D 직접 렌더)
+ *
+ * 왜 canvas 직접 렌더인가
+ *  - Android WebView 에는 navigator.share 의 파일 공유가 없다(Chromium 765923).
+ *    Capacitor 에서는 Filesystem+Share 로 넘기고, 웹에서는 Web Share → 다운로드로 떨어진다.
+ *  - 어떤 경로든 **이미지 한 장**이 나와야 하므로 DOM 캡처(html2canvas 같은 외부 라이브러리) 대신
+ *    canvas 에 직접 그린다. 외부 요청 0바이트 원칙도 그대로 지킨다.
+ *
+ * 카드 3종 (67차 — 휴가 포스터와 한 골격)
+ *  1) encounter — 생물 발견 카드. 주인공 숫자는 발견한 날(12/22), 생물은 우하단 '서명' 크기.
+ *  2) milestone — 진급·100일 기념일 카드. 주인공 숫자는 남은 날(D-8) 또는 지난 날(200일).
+ *  3) discharge — 전역 카드. 주인공 숫자는 복무한 날(641일), 마지막 관측 생물이 서명 자리에.
+ *
+ * 넷(휴가·발견·기념일·전역)이 같은 자리를 쓴다 — story-poster.js 의 POSTER 좌표.
+ *   헤더 '외출·휴가판 / 공군 · 일병' → 키커 → 제목 → 주인공 숫자 260~320px →
+ *   날짜 → 칩 → 카피 → 우하단 생물 → 각주 '데이터는 이 폰에만 · 광고 없음'.
+ *
+ * 카드에 넣지 않는 것: 사용자가 입력한 모든 글자(메모·약속·부대), 복무율 소수점, 이모지, QR,
+ * 앱 크롬(탭바·기어·셰브론). 카피는 형용사·감탄사 없는 병사 말투 한 줄이다.
+ */
+
+const STORY_W = 1080;
+const STORY_H = 1920;
+// 인스타 스토리 안전영역(상단 250 프로필·닫기, 하단 250 메시지 바) — 텍스트는 그 안쪽에만.
+const SAFE = { x0: 60, x1: 1020, y0: 300, y1: 1650 };
+
+/** 날짜 문자열 'YYYY-MM-DD' → 'M/D' (포스터 주인공 숫자) */
+function storyMonthDay(iso) {
+  const d = parseDate(iso);
+  return d ? `${d.getMonth() + 1}/${d.getDate()}` : '';
+}
+
+/** 'YYYY.MM.DD' — 문장 안의 날짜 */
+function storyDotDate(iso) {
+  return String(iso || '').replace(/-/g, '.');
+}
+
+/** '2027.01.03 (일)' → '2027.01.03' — 문장 안에서는 요일을 쓰지 않는다 */
+function storyPlainDate(text) {
+  return String(text || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 }
 
 /**
@@ -9331,360 +9729,106 @@ function loadArt(speciesId) {
   });
 }
 
-function paintBackground(ctx, palette, tint) {
-  ctx.fillStyle = palette.bg;
-  ctx.fillRect(0, 0, STORY_W, STORY_H);
-  const g = ctx.createRadialGradient(STORY_W * 0.5, STORY_H * 0.18, 40, STORY_W * 0.5, STORY_H * 0.18, STORY_H * 0.62);
-  g.addColorStop(0, tint);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, STORY_W, STORY_H);
-}
-
-/**
- * 색깔구름 — 라이트 스토리 카드 배경에도 은은하게.
- * 카드 배경은 밝은 톤이라 RGBA 안개를 그대로 깔면 색이 죽으므로 조금 진하게 보정한다.
- */
-function paintAura(ctx, colors, box) {
-  if (!colors) return;
-  const blobs = [
-    [box.x + box.w * 0.30, box.y + box.h * 0.44, box.w * 0.52],
-    [box.x + box.w * 0.72, box.y + box.h * 0.36, box.w * 0.48],
-    [box.x + box.w * 0.50, box.y + box.h * 0.70, box.w * 0.60]
-  ];
-  ctx.save();
-  // 라이트 카드에서는 같은 알파가 훨씬 진하게 보인다 → 살짝 눌러 '은은함'을 유지한다
-  ctx.globalAlpha = 0.78;
-  blobs.forEach((b, i) => {
-    const g = ctx.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]);
-    g.addColorStop(0, colors[i]);
-    g.addColorStop(0.55, colors[i].replace(/[\d.]+\)$/, '0.10)'));
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(box.x - 60, box.y - 60, box.w + 120, box.h + 120);
-  });
-  ctx.restore();
-}
-
-/**
- * 서식지(바이옴) 배경 — 세로 9:16 장면을 카드 위쪽에 깔고 아래로 종이색에 잉크다.
- *  · 세로 모듈(390×844)을 카드 폭에 맞춰 2.77배로 그린다(가로로 눌리지 않게).
- *  · 종이색 페이드는 카드 배경(LIGHT.bg)과 같은 색으로 해야 아래 텍스트 영역과 이어진다.
- *  · ctx.filter(색조)를 지원하지 않는 WebView 에서도 배경은 그린다(색조만 생략).
- */
-function paintHabitat(ctx, img, speciesId, palette) {
-  const t = biomeOf(speciesId);
-  if (!img || !img.width || !img.height) return;
-  const h = STORY_W * (img.height / img.width);   // 390×844 → 1080×2337 (세로 비율 유지)
-  const w = STORY_W;
-  ctx.save();
-  try {
-    if (t) ctx.filter = `hue-rotate(${Number(t.hue).toFixed(1)}deg) saturate(${Number(t.sat).toFixed(2)}) brightness(${Number(t.bright).toFixed(2)})`;
-  } catch (e) { /* 색조 필터 미지원 → 그대로 */ }
-  ctx.drawImage(img, 0, 0, w, h);
-  ctx.filter = 'none';
-  const fadeTop = Math.round(h * 0.40);
-  const g = ctx.createLinearGradient(0, fadeTop, 0, Math.round(h * 0.56));
-  g.addColorStop(0, 'rgba(244,245,247,0)');
-  g.addColorStop(0.6, 'rgba(244,245,247,0.78)');
-  g.addColorStop(1, palette.bg);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, fadeTop, STORY_W, STORY_H - fadeTop);
-  ctx.restore();
-}
-
-function drawHeader(ctx, palette, left, right) {
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(700, TYPE.micro);
-  ctx.textAlign = 'left';
-  ctx.fillText(left, SAFE.x0, SAFE.y0);
-  ctx.textAlign = 'right';
-  ctx.fillText(right, SAFE.x1, SAFE.y0);
-  ctx.textAlign = 'left';
-}
-
 /* ─────────────────────────────────────────────────────────────
  * 1) 생물 발견 카드
  *
- * 세로 리듬 (카드 1080×1920 · Phase 3 재설계)
- *   300  상단 라벨(타임 크로니클 · 공군 도감)        11px
- *   270~1150  서식지 무대 + 생물
- *   1226 시대 칩
- *   1392 이름                                        28px
- *   1436 학명                                        12px
- *   1482 구분선
- *   1536/1580 메타 3열 (라벨 11px · 값 12px)
- *   1650 D-441 · 30.2%                                12px
- *   1666 진행 바  ← 카드 바닥 쪽으로 내려 빈 하단을 없앤다
+ *   352  발견 · 백악기
+ *   448  오르니토케이루스
+ *   716  12/22                ← 주인공(발견한 날)
+ *   800  ORNITHOCHEIRUS
+ *   862  No. 11 / 62
+ *  1010  입대 238일째에 만났다.
+ *   1080~1600 우하단 생물(발견한 종 — 이 카드의 주인공 그림)
  * ───────────────────────────────────────────────────────────── */
 async function drawEncounter(ctx, model) {
-  const sp = model.species;
-  const palette = LIGHT;
-  paintBackground(ctx, palette, 'rgba(13,148,136,0.10)');
-  const [hab, art] = await Promise.all([loadHabitat(sp.id, 'unlock'), loadArt(sp.id)]);
-  if (hab) paintHabitat(ctx, hab, sp.id, palette);
-  drawHeader(ctx, palette, '타임 크로니클', `${model.branchLabel} 도감`);
-
-  // 이병·일병은 기본 배경, 상병부터 시대색 안개, 엔딩 생물은 시그니처 오라
-  const box = { x: 8, y: 268, w: 1064, h: 880 };
-  paintAura(ctx, auraColors(auraTier(sp.id, sp.era)), box);
-  if (art) {
-    // 아트는 안전영역보다 살짝 넓게 그린다. SVG 안쪽 여백(약 6%)이 카드 여백 노릇을 하므로
-    // 그림 자체는 커지고, 꼬리·날개 끝은 잘리지 않는다.
-    const ratio = Math.min(box.w / art.width, box.h / art.height) * 1.12;
-    const w = art.width * ratio;
-    const h = art.height * ratio;
-    const cx = box.x + box.w / 2;
-    const cy = box.y + box.h - 8;
-    ctx.drawImage(art, cx - w / 2, cy - h, w, h);
-  }
-
-  // 시대 칩
-  const eraText = `${sp.eraName} · ${sp.rank} 때`;
-  ctx.font = font(700, TYPE.caption);
-  const chipW = ctx.measureText(eraText).width + 92;
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.strokeStyle = palette.line;
-  ctx.lineWidth = 2;
-  roundRect(ctx, SAFE.x0, 1226, chipW, 62, 31);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = ERA_HEX[sp.era] || palette.accent;
-  ctx.beginPath();
-  ctx.arc(SAFE.x0 + 30, 1257, 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = palette.ink;
-  ctx.fillText(eraText, SAFE.x0 + 52, 1267);
-
-  // 이름 — 긴 이름(갈라파고스땅거북·아우스트리아닥틸루스 등)은 잘라내지 않고 크기를 줄인다
-  ctx.fillStyle = palette.ink;
-  fitFont(ctx, sp.name, SAFE.x1 - SAFE.x0, 800, TYPE.name, 52);
-  ctx.fillText(sp.name, SAFE.x0 - 4, 1392);
-
-  // 학명
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(600, TYPE.caption);
-  trackedText(ctx, String(sp.sci).toUpperCase(), SAFE.x0, 1436, 4);
-
-  // 구분선
-  ctx.strokeStyle = palette.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(SAFE.x0, 1482);
-  ctx.lineTo(SAFE.x1, 1482);
-  ctx.stroke();
-
-  // 3숫자 — '입대 N일째'가 이 카드의 시간 축 ('복무 입대'처럼 같은 말을 두 번 쓰지 않는다)
-  const cols = [
-    ['No.', `${String(sp.no).padStart(2, '0')} / ${model.total}`],
-    ['발견일', model.foundDate.replace(/-/g, '.')],
-    ['입대', `${model.serveDay}일째`]
-  ];
-  cols.forEach(([label, value], i) => {
-    const x = SAFE.x0 + i * 320;
-    ctx.fillStyle = palette.sub;
-    ctx.font = font(600, TYPE.micro - 2);
-    ctx.fillText(label, x, 1536);
-    ctx.fillStyle = palette.ink;
-    ctx.font = font(700, TYPE.caption);
-    ctx.fillText(value, x, 1580);
+  const sp = model.species || {};
+  const chips = [`No. ${String(sp.no).padStart(2, '0')} / ${model.total}`];
+  // 주인공 숫자는 '발견한 날'이 아니라 '몇 일째에 만났는가'다(뮤즈 67차 1순위).
+  //   12/3 은 분수로도 읽혀서, 바로 아래 No. 08 / 22 칩과 겹치면 숫자 두 개가 다 분수처럼 보인다.
+  //   날짜는 32px 자료 줄로 내리고, 카피는 그 날 만난 사실을 문장으로 남긴다.
+  const found = parseDate(model.foundDate);
+  const md = found ? `${found.getMonth() + 1}.${String(found.getDate()).padStart(2, '0')}` : '';
+  await paintStoryPoster(ctx, {
+    right: model.right,
+    stat: model.stat,
+    kicker: sp.eraName ? `발견 · ${sp.eraName}` : '발견',
+    title: sp.name,
+    hero: `${model.serveDay}일째`,
+    meta: found ? storyDotDate(model.foundDate) : String(sp.sci || '').toUpperCase(),
+    chips,
+    copy: md ? `${md}에 만났다.` : '',
+    art: sp.id ? { id: sp.id, w: 480, maxH: 520, bottom: POSTER.artBottom } : null,
+    copyMaxW: 620
   });
-
-  // 하단 — 전역 D-day 와 복무 진행률을 한 줄에 붙이고 바로 아래 진행 바를 깐다
-  if (model.remainDays != null && model.servePct != null) {
-    const pctText = `${(model.servePct * 100).toFixed(1)}%`;
-    const ddayText = model.remainDays > 0 ? `D-${model.remainDays}` : '전역';
-    ctx.fillStyle = palette.sub;
-    ctx.font = font(700, TYPE.caption);
-    ctx.fillText(`${ddayText} · ${pctText}`, SAFE.x0, 1650);
-
-    const barY = 1666;
-    ctx.fillStyle = palette.line;
-    roundRect(ctx, SAFE.x0, barY, SAFE.x1 - SAFE.x0, 10, 5);
-    ctx.fill();
-    const w = Math.max(10, (SAFE.x1 - SAFE.x0) * Math.min(1, Math.max(0, model.servePct)));
-    ctx.fillStyle = palette.accent;
-    roundRect(ctx, SAFE.x0, barY, w, 10, 5);
-    ctx.fill();
-  }
-  ctx.textAlign = 'left';
 }
 
 /* ─────────────────────────────────────────────────────────────
  * 2) 진급·기념일 카드
  *
- *   460  다가오는 기념일 · 지난 기념일        11px
- *   600  입대 200일째                        36px
- *   +   2026.12.03                          15px
- *   +   이날 새 생물도 함께 열려요              13px (2줄까지)
- *   860~1410  생물 (가운데 무대)
- *   1440 구분선 · 1500 지금까지 / 641일 중 · 1614 194일 · 1636 진행 바
+ *   352  다가오는 기념일 · 지난 기념일
+ *   448  입대 200일째
+ *   716  D-8                 ← 주인공(앞으로 남은 날). 지난 기념일은 '200일'
+ *   800  2027.01.03 (일)
+ *   862  전역 D-432 · 도감 40 / 62종
+ *  1010  입대 200일째. 1.3, 8일 뒤.
  * ───────────────────────────────────────────────────────────── */
 async function drawMilestone(ctx, model) {
-  const palette = LIGHT;
-  paintBackground(ctx, palette, 'rgba(13,148,136,0.12)');
-  drawHeader(ctx, palette, '타임 크로니클', '복무 기록');
-
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(700, TYPE.micro);
-  ctx.fillText(model.kicker || '복무 기록', SAFE.x0, 460);
-
-  // 제목 — 카드에서 가장 큰 말. 넘치면 잘라내지 않고 자동 축소
-  ctx.fillStyle = palette.ink;
-  const titleLines = model.titleLines || [model.title];
-  const titleMax = SAFE.x1 - SAFE.x0;
-  let size = titleLines.length > 1 ? 92 : 112;
-  titleLines.forEach((l) => { size = Math.min(size, fitFont(ctx, l, titleMax, 800, size, 52)); });
-  ctx.font = font(800, size);
-  const titleTop = 600;
-  titleLines.forEach((line, i) => {
-    ctx.fillText(line, SAFE.x0 - 4, titleTop + i * (size + 14));
+  const future = model.future !== false;
+  const left = Number(model.daysLeft);
+  const dayNo = String(model.milestoneDay || '');
+  const hero = future
+    ? (left <= 0 ? 'D-DAY' : `D-${left}`)
+    : `${dayNo || model.serveDay}일`;
+  // 지난 기념일은 주인공 숫자가 이미 '200일' — 제목 '입대 200일째'와 같은 말을 두 번 쓰지 않는다
+  const title = (future || !dayNo || String(model.title || '').indexOf(dayNo) < 0) ? model.title : '';
+  const chips = [];
+  // '전역 D-432' 는 오른쪽 통계(전역까지 D-432)와 같은 말이라 칩에서 뺀다 — 뮤즈 67차
+  if (model.unlockedCount != null && model.totalSpecies != null) {
+    chips.push(`도감 ${model.unlockedCount} / ${model.totalSpecies}종`);
+  }
+  // 카피는 제목·숫자를 반복하지 않고, 이 날에만 있는 사실을 말한다(새 생물이 열리는 날 등)
+  const copy = model.copyLine || '';
+  await paintStoryPoster(ctx, {
+    right: model.right,
+    stat: model.stat,
+    kicker: future ? '다가오는 기념일' : '지난 기념일',
+    title,
+    hero,
+    meta: model.dateText,
+    chips,
+    copy,
+    art: model.artSpeciesId ? { id: model.artSpeciesId, w: 360, maxH: 430 } : null
   });
-
-  let y = titleTop + (titleLines.length - 1) * (size + 14) + 66;
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(700, TYPE.body);
-  ctx.fillText(model.dateText, SAFE.x0, y);
-
-  if (model.footnote) {
-    ctx.fillStyle = palette.ink;
-    ctx.font = font(700, TYPE.label);
-    const lines = wrapLines(ctx, model.footnote, SAFE.x1 - SAFE.x0).slice(0, 2);
-    lines.forEach((line, i) => ctx.fillText(line, SAFE.x0, y + 58 + i * 46));
-  }
-
-  // 생물 — 가운데 무대. 제목과 숫자 사이를 채워 위아래로 비지 않게 한다
-  if (model.artSpeciesId) {
-    const art = await loadArt(model.artSpeciesId);
-    if (art) {
-      const box = { x: 140, y: 780, w: 800, h: 560 };
-      const ratio = Math.min(box.w / art.width, box.h / art.height);
-      const w = art.width * ratio;
-      const h = art.height * ratio;
-      ctx.save();
-      ctx.globalAlpha = 0.96;
-      ctx.drawImage(art, box.x + (box.w - w) / 2, box.y + (box.h - h), w, h);
-      ctx.restore();
-    }
-  }
-
-  // 하단 — 카드 바닥 쪽에 붙여 빈 여백을 없앤다
-  const progressTop = 1440;
-  ctx.strokeStyle = palette.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(SAFE.x0, progressTop);
-  ctx.lineTo(SAFE.x1, progressTop);
-  ctx.stroke();
-
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(600, TYPE.caption);
-  ctx.fillText(model.progressLabel || '지금까지', SAFE.x0, progressTop + 60);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${model.totalDays}일 중`, SAFE.x1, progressTop + 60);
-  ctx.textAlign = 'left';
-
-  const dayText = `${model.serveDay}일`;
-  ctx.fillStyle = palette.ink;
-  fitFont(ctx, dayText, SAFE.x1 - SAFE.x0, 800, TYPE.hero, 60);
-  ctx.fillText(dayText, SAFE.x0 - 4, progressTop + 174);
-
-  const barY = progressTop + 196;
-  ctx.fillStyle = palette.line;
-  roundRect(ctx, SAFE.x0, barY, SAFE.x1 - SAFE.x0, 12, 6);
-  ctx.fill();
-  const pct = Math.max(0, Math.min(1, model.pct));
-  if (pct > 0) {
-    ctx.fillStyle = palette.accent;
-    roundRect(ctx, SAFE.x0, barY, Math.max(12, (SAFE.x1 - SAFE.x0) * pct), 12, 6);
-    ctx.fill();
-  }
 }
 
 /* ─────────────────────────────────────────────────────────────
  * 3) 전역 카드
  *
- *   440  복무 종료 · 620 전역 · 690 날짜
- *   300~690 오른쪽 위 마지막 관측
- *   880~  복무 기록 표(행 118)
- *   1420~1660 금박 직인 — 빈 하단을 증서처럼 닫는다
+ *   352  전역 기록
+ *   448  전역
+ *   716  641일               ← 주인공(복무한 날)
+ *   800  2028.02.17 (목)
+ *   862  도감 40 / 62종
+ *  1010  2026.05.18 입대, 2028.02.17 전역.
+ *   1080~1600 마지막으로 만난 생물(서명)
  * ───────────────────────────────────────────────────────────── */
 async function drawDischarge(ctx, model) {
-  const palette = DARK;
-  paintBackground(ctx, palette, 'rgba(61,214,181,0.16)');
-  drawHeader(ctx, palette, '타임 크로니클', '전역 기록');
-
-  ctx.fillStyle = palette.accent;
-  ctx.font = font(700, TYPE.micro);
-  ctx.fillText('복무 종료', SAFE.x0, 440);
-
-  ctx.fillStyle = palette.ink;
-  ctx.font = font(800, 168);
-  ctx.fillText('전역', SAFE.x0 - 8, 620);
-
-  ctx.fillStyle = palette.sub;
-  ctx.font = font(700, TYPE.body);
-  ctx.fillText(model.dateText, SAFE.x0, 690);
-
-  if (model.artSpeciesId) {
-    // 마지막으로 만난 생물이 고단계·엔딩이면 전역 카드 뒤에도 같은 색깔구름을 깐다
-    paintAura(ctx, auraColors(auraTier(model.artSpeciesId, model.artEra)),
-              { x: SAFE.x1 - 470, y: 250, w: 540, h: 470 });
-    const art = await loadArt(model.artSpeciesId);
-    if (art) {
-      const w = 380;
-      const h = (art.height / art.width) * w;
-      ctx.save();
-      ctx.globalAlpha = 0.9;
-      ctx.drawImage(art, SAFE.x1 - w, 296, w, h);
-      ctx.restore();
-      ctx.fillStyle = palette.sub;
-      ctx.font = font(600, TYPE.micro - 4);
-      ctx.textAlign = 'right';
-      ctx.fillText(model.artCaption || '', SAFE.x1, 296 + h + 30);
-      ctx.textAlign = 'left';
-    }
+  const chips = [];
+  if (model.unlockedCount != null && model.totalSpecies != null) {
+    chips.push(`도감 ${model.unlockedCount} / ${model.totalSpecies}종`);
   }
-
-  const rows = model.rows || [];
-  rows.forEach((row, i) => {
-    const y = 880 + i * 118;
-    ctx.strokeStyle = palette.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(SAFE.x0, y);
-    ctx.lineTo(SAFE.x1, y);
-    ctx.stroke();
-    ctx.fillStyle = palette.sub;
-    ctx.font = font(600, TYPE.micro - 2);
-    ctx.fillText(row.label, SAFE.x0, y + 46);
-    // 값이 길어도 잘리지 않게 — 라벨 폭을 뺀 만큼 안에서 크기를 줄인다
-    const labelW = ctx.measureText(row.label).width;
-    const size = fitFont(ctx, row.value, SAFE.x1 - SAFE.x0 - labelW - 40, 800, TYPE.body, 26);
-    ctx.fillStyle = palette.ink;
-    ctx.font = font(800, size);
-    ctx.textAlign = 'right';
-    ctx.fillText(row.value, SAFE.x1, y + 48);
-    ctx.textAlign = 'left';
+  const copy = model.enlistText ? `${storyPlainDate(model.enlistText)} 입대.` : '';
+  await paintStoryPoster(ctx, {
+    right: model.right,
+    stat: model.stat,
+    kicker: `${model.endLabel || '전역'} 기록`,
+    title: model.endLabel || '전역',
+    hero: `${model.totalDays}일`,
+    meta: model.dateText,
+    chips,
+    copy,
+    art: model.artSpeciesId ? { id: model.artSpeciesId, w: 360, maxH: 430 } : null
   });
-
-  // 마지막 직인 — 도감완결. 카드 아래쪽을 증서처럼 닫아 빈 여백을 남기지 않는다.
-  // (날짜는 위에 이미 있으므로 직인에는 넣지 않는다 — 같은 말 두 번 금지)
-  const sealR = 140;
-  ctx.save();
-  ctx.translate(STORY_W / 2, 1520);
-  ctx.rotate(-6 * Math.PI / 180);
-  ctx.strokeStyle = 'rgba(206,164,88,0.85)';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(-sealR, -sealR, sealR * 2, sealR * 2);
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-sealR + 14, -sealR + 14, (sealR - 14) * 2, (sealR - 14) * 2);
-  ctx.fillStyle = 'rgba(206,164,88,0.92)';
-  ctx.font = font(800, 58);
-  ctx.textAlign = 'center';
-  ctx.fillText('도감완결', 0, 20);
-  ctx.restore();
-  ctx.textAlign = 'left';
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -9701,6 +9845,7 @@ async function renderStoryCard(canvas, model) {
   if (!ctx) throw new Error('2d context unavailable');
   ctx.clearRect(0, 0, STORY_W, STORY_H);
   ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
   if (model.type === 'encounter') await drawEncounter(ctx, model);
   else if (model.type === 'milestone') await drawMilestone(ctx, model);
   else if (model.type === 'discharge') await drawDischarge(ctx, model);
@@ -9727,8 +9872,8 @@ function storyFileName(model) {
   if (model.type === 'encounter' && model.species) {
     return `타임크로니클_${model.species.name}_${String(model.foundDate).replace(/-/g, '')}.png`;
   }
-  if (model.type === 'discharge') return `타임크로니클_전역_${model.dateText.replace(/\./g, '')}.png`;
-  return `타임크로니클_${String(model.title || '기록').replace(/\s+/g, '')}_${model.dateText.replace(/\./g, '')}.png`;
+  if (model.type === 'discharge') return `타임크로니클_전역_${String(model.dateText).replace(/\./g, '')}.png`;
+  return `타임크로니클_${String(model.title || '기록').replace(/\s+/g, '')}_${String(model.dateText).replace(/\./g, '')}.png`;
 }
 
 /** 웹 다운로드 폴백 */
@@ -9763,8 +9908,9 @@ async function shareStoryCardFile(canvas, filename) {
       return 'shared';
     }
   } catch (e) {
-    if (/cancel/i.test(String(e && e.message))) return 'canceled';
-    // Capacitor 경로 실패 → 웹 경로로 내려간다
+    // 사용자가 공유 시트를 닫은 것은 실패가 아니다 — 폴백(다운로드)을 이어 붙이지 않는다
+    if (e && (e.name === 'AbortError' || /cancel/i.test(String(e.message || '')))) return 'canceled';
+    // 그 밖의 Capacitor 실패 → 웹 경로로 내려간다
   }
 
   try {
@@ -11147,16 +11293,30 @@ class DexUI {
     return {
       type: 'milestone',
       kicker: m.day >= today ? '다가오는 기념일' : '지난 기념일',
+      // 포스터 카피 — 제목·숫자를 다시 말하지 않고 그 날에만 있는 사실을 한 줄로
+      copyLine: spOnDay
+        ? (future ? '이날 새 생물도 함께 열린다.' : '이날 새 생물을 만났다.')
+        : (future ? `다음 발견까지 ${Math.max(0, m.day - today)}일.` : ''),
       title: m.title,
       titleLines: m.title.length > 8 ? [m.title.slice(0, Math.ceil(m.title.length / 2)), m.title.slice(Math.ceil(m.title.length / 2))] : [m.title],
       dateText: dot(m.date),
+      dateISO: formatDate(m.date),
       serveDay: dayNo,
+      milestoneDay: m.day + 1,
+      daysLeft: m.day - today,
+      future,
+      remainDays: Math.max(0, sched.dischargeDay - today),
+      unlockedCount: st.unlockedCount,
+      totalSpecies: st.totalSpecies,
       totalDays: sched.dischargeDay + 1,
       pct,
       pctText: `입대 ${pct ? (pct * 100).toFixed(1) : '0.0'}%`,
       progressLabel: future ? '지금까지' : '그날까지',
       artSpeciesId: artId,
-      footnote
+      footnote,
+      // 67차 — 포스터 헤더(군종·계급)와 오른쪽 통계는 앱 홈과 같은 값에서 온다
+      right: posterBranchChip(this.app),
+      stat: posterStatLines(this.app)
     };
   }
 
@@ -11176,7 +11336,9 @@ class DexUI {
       serveDay: sp.day + 1,
       remainDays: Math.max(0, sched.dischargeDay - st.dayIndex),
       servePct: Math.min(1, Math.max(0, (st.dayIndex + 1) / (sched.dischargeDay + 1))),
-      branchLabel: sched.branchLabel
+      branchLabel: sched.branchLabel,
+      right: posterBranchChip(this.app),
+      stat: posterStatLines(this.app)
     };
   }
 
@@ -11197,13 +11359,22 @@ class DexUI {
       if (cyc > 0) rows.push({ label: '성과외박 6주 사이클', value: `${cyc}회` });
     }
     const last = st.lastUnlocked;
+    const branch = MILITARY_BRANCHES[p.branchId] || MILITARY_BRANCHES.air_force;
     return {
       type: 'discharge',
       dateText: dot(sched.dischargeDate),
+      dateISO: formatDate(sched.dischargeDate),
+      enlistText: dot(sched.enlistDate),
+      endLabel: serviceEndLabel(branch),
+      totalDays: sched.dischargeDay + 1,
+      unlockedCount: st.unlockedCount,
+      totalSpecies: st.totalSpecies,
       rows,
       artSpeciesId: last ? last.id : DEX_MASCOT.speciesId,
       artEra: last ? last.era : null,
-      artCaption: last ? `마지막 관측 · ${last.name}` : ''
+      artCaption: last ? `마지막 관측 · ${last.name}` : '',
+      right: posterBranchChip(this.app),
+      stat: posterStatLines(this.app)
     };
   }
 
@@ -11234,15 +11405,25 @@ class DexUI {
     return {
       type: 'milestone',
       kicker: item.kicker,
+      copyLine: todaySp ? '이날 새 생물도 함께 열린다.' : '',
       title,
       titleLines: title.length > 8 ? [title.slice(0, half), title.slice(half)] : [title],
       dateText: dot(item.date),
+      dateISO: item.date,
       serveDay: item.served,
+      milestoneDay: item.served,
+      daysLeft: 0,
+      future: true,
+      remainDays: item.left,
+      unlockedCount: st.unlockedCount,
+      totalSpecies: st.totalSpecies,
       totalDays: item.totalDays,
       pct: Math.min(1, Math.max(0, item.pct)),
       progressLabel: '지금까지',
       artSpeciesId: artId,
-      footnote: todaySp ? '이날 새 생물도 함께 열렸어요.' : ''
+      footnote: todaySp ? '이날 새 생물도 함께 열렸어요.' : '',
+      right: posterBranchChip(this.app),
+      stat: posterStatLines(this.app)
     };
   }
 
@@ -16814,7 +16995,8 @@ class CelebrationUI {
  *      (56차 — 복귀일 저녁도 다른 날과 똑같이 연다. 부대로 돌아가는 날에도 저녁 약속을 잡을 수 있다.)
  *      내용은 DOM 에도 넣지 않는다. 범례·안내 문구 없이 표만 남긴다(37차 지시).
  *   ② 날짜 시트(renderDayBlock) — 그날 두 칸의 **내용**을 카드에서 바로 보고 넣고 고친다.
- *   ③ 스토리 카드(openStory) — ①의 표를 1080×1920 한 장으로 그린다(39차).
+ *   ③ 스토리 포스터(openStory) — 이 휴가를 1080×1920 한 장으로 그린다(39차 → 67차 포스터).
+ *      표가 아니라 숫자·날짜·한 줄이 주인공인 포스터다(story-poster.js 의 공통 골격).
  *      캡처에 남던 반쯤 가린 배경·드래그 핸들·X·상태바가 없는, 인스타 스토리 비율의 이미지다.
  *
  * 게이트 — 43차에 풀었다
@@ -16965,380 +17147,111 @@ function leaveForDate(leaves, dateStr) {
 }
 
 /* ==========================================================================
- * 스토리 카드 (1080×1920 · 9:16) — 39차
+ * 스토리 포스터 (1080×1920 · 9:16) — 39차 도입 · 67차 포스터 개편
  *
- * 왜 그림으로 내보내나
- *   이 표는 '캡처해서 스토리에 올리는' 화면이다. 그런데 화면을 그대로 찍으면 뒤에 깔린 화면,
- *   드래그 핸들, X, 안드로이드 상태바까지 같이 찍힌다. 인스타 스토리에 맞는 9:16 판을 직접
- *   그려서 내보내면 그 찌꺼기가 하나도 없다(도감 스토리 카드와 같은 방식·같은 공유 경로).
- *   외부 요청 0바이트 — 그림은 canvas 로 직접 그린다.
+ * 왜 표가 아니라 포스터인가
+ *   이 카드는 '인스타에 올리는 물건'이다. 39차에는 날짜마다 점심·저녁 ○·빗금을 그린
+ *   예매 좌석표를 9:16 으로 옮겼는데, 앱 안에서 보기엔 좋아도 스토리에 올리면 표가 전부였다.
+ *   67차에 넷(휴가·발견·기념일·전역)을 한 골격으로 통일하고, 휴가 카드는 숫자와 날짜가
+ *   주인공인 에디토리얼 포스터로 바꿨다(story-poster.js).
+ *   · 앱 안의 점심·저녁 관리(요약 표·날짜 시트)는 그대로다 — 바뀐 것은 공유 이미지뿐이다.
+ *   · 약속 내용(누구와 무엇을)은 포스터에 절대 들어가지 않는다. 남는 칸의 '수'만 적는다.
+ *   · 화면 캡처에 남던 배경·드래그 핸들·X·상태바가 없다. 외부 요청 0바이트.
  * ========================================================================== */
-const MEET_CARD = Object.freeze({
-  w: 1080, h: 1920,
-  safeTop: 250, safeBottom: 1650,
-  bg: '#F7F5F0', card: '#FFFFFF',
-  ink: '#17181C', ink2: '#4B5158', sub: '#636D77', muted: '#8A8982',
-  line: '#E7E3DB', lineSoft: '#EFEBE3',
-  accent: '#0F7A63', sunken: '#F3F1EA'
-});
 
-const MEET_CARD_FONT = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
-
-function meetFont(weight, size) {
-  return `${weight} ${size}px ${MEET_CARD_FONT}`;
+/** '12.19 – 12.23' — 포스터의 날짜 줄(요일 없이). 해가 바뀌면 앞에 연도를 붙인다 */
+function meetRangeDot(leave) {
+  if (!leave || !isIsoDateStr(leave.start) || !isIsoDateStr(leave.end)) return '';
+  const a = parseDate(leave.start);
+  const b = parseDate(leave.end);
+  if (!a || !b) return '';
+  const md = (d) => `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`;
+  const head = a.getFullYear() !== b.getFullYear() ? `${a.getFullYear()}. ${md(a)}` : md(a);
+  return `${head} – ${md(b)}`;
 }
 
-function meetRoundRect(ctx, x, y, w, h, r) {
-  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
+/** 휴가 한 건 → 포스터 모델. 숫자·문장은 여기서 한 번만 정한다(그리는 쪽은 배치만) */
+function meetPosterModel(leave, app, place, todayStr) {
+  if (!leave || !isIsoDateStr(leave.start) || !isIsoDateStr(leave.end)) return null;
+  const start = leave.start;
+  const end = leave.end;
+  const s = parseDate(start);
+  const e = parseDate(end);
+  if (!s || !e) return null;
+  const today = todayStr || formatDate(nowKst());
+  const name = (leave.memo && leave.memo.trim()) ? leave.memo.trim() : '휴가';
+  const dates = leaveDates(leave);
 
-/** 해 — 채운 원 + 여덟 살 (앱의 sun-fill 과 같은 모양 · 가는 선보다 1080px 에서 잘 읽힌다) */
-function meetDrawSun(ctx, cx, cy, r, color) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(2, r * 0.26);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
-  ctx.fill();
-  for (let i = 0; i < 8; i++) {
-    const a = (Math.PI / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * r * 0.92, cy + Math.sin(a) * r * 0.92);
-    ctx.lineTo(cx + Math.cos(a) * r * 1.24, cy + Math.sin(a) * r * 1.24);
-    ctx.stroke();
+  // 주인공 숫자 — 앞으로 온 휴가는 D-n, 휴가 중에는 n일째, 지난 휴가는 시작 날짜
+  let hero;
+  if (today < start) {
+    const n = diffCalendarDays(parseDate(today), s);
+    hero = n === 0 ? 'D-DAY' : `D-${n}`;
+  } else if (today <= end) {
+    hero = `${diffCalendarDays(s, parseDate(today)) + 1}일째`;
+  } else {
+    hero = `${s.getMonth() + 1}/${s.getDate()}`;
   }
-  ctx.restore();
-}
 
-/** 달 — 앱의 moon 아이콘과 같은 모양(Path2D). 없으면 원을 깎아 그린다 */
-const MEET_MOON_PATH = 'M20.6 13.2A8.6 8.6 0 1 1 10.8 3.4a6.7 6.7 0 0 0 9.8 9.8z';
-function meetDrawMoon(ctx, cx, cy, r, color, bg) {
+  // 칩 — 사유별 일수(없으면 총 일수). 사유는 사용자가 고른 값 그대로 쓴다
+  const types = Array.isArray(leave.types) ? leave.types : [];
+  const chips = types
+    .filter((t) => t && t.kind)
+    .slice(0, 3)
+    .map((t) => `${t.kind} ${Number(t.days) || 0}일`);
+  if (!chips.length) chips.push(`${dates.length}일`);
+
+  // 남는 칸 — 표 대신 숫자 한 줄. 약속 내용은 넣지 않는다
+  const slots = (app && app.meetSlots) || {};
+  const rows = slotSummary(leave, slots, today);
+  const emptyLunch = rows.filter((r) => !r.filled.lunch).length;
+  const emptyDinner = rows.filter((r) => !r.filled.dinner).length;
+  const note = rows.length ? `점심 ${emptyLunch}번 · 저녁 ${emptyDinner}번 남음` : '';
+
+  const range = meetRangeDot(leave);
+  const meta = place ? `${range} · ${place}` : range;
+  // 카피는 '숫자 한 문장 + 새로운 사실 한 문장' — 날짜는 위 자료 줄이 이미 말하므로 반복하지 않는다.
+  // 두 번째 문장은 이 카드의 쓸모(어느 끼니가 비었는지)를 숫자로만 말한다(약속 내용 0).
+  const tail = note || chips.join(' · ');
+  const copy = `${name} ${hero}.${tail ? ` ${tail}.` : ''}`;
+
+  // 우하단 생물 — 홈 파트너. 홈에서 감춘 사용자는 포스터에도 그리지 않는다
+  let art = null;
   try {
-    if (typeof Path2D !== 'undefined') {
-      const size = r * 3.0;
-      ctx.save();
-      ctx.translate(cx - size / 2, cy - size / 2);
-      ctx.scale(size / 24, size / 24);
-      ctx.fillStyle = color;
-      ctx.fill(new Path2D(MEET_MOON_PATH));
-      ctx.restore();
-      return;
-    }
-  } catch (e) { /* 아래 원 그리기로 */ }
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = bg || MEET_CARD.card;
-  ctx.beginPath();
-  ctx.arc(cx + r * 0.52, cy - r * 0.06, r * 1.06, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
+    const p = app && typeof app.partnerSpecies === 'function' ? app.partnerSpecies() : null;
+    const hidden = !!(app && app.homeUi && app.homeUi.hidePartner);
+    if (p && !hidden) art = { id: p.id, w: 360, maxH: 430 };
+  } catch (err) { art = null; }
 
-/** 사람 둘 — '이미 찬 자리' (아이콘 세트의 users 와 같은 실루엣) */
-function meetDrawPeople(ctx, cx, cy, s, color) {
-  ctx.save();
-  ctx.fillStyle = color;
-  const person = (x, y, r) => {
-    ctx.beginPath();
-    ctx.arc(x, y - r * 0.95, r * 0.62, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y + r * 0.62, r * 1.02, Math.PI, 0);
-    ctx.fill();
+  return {
+    kind: 'leave',
+    leaveId: leave.id,
+    start,
+    kicker: '휴가 기록',
+    title: name === '휴가' ? '' : name,
+    hero,
+    meta,
+    chips,
+    note: '',
+    copy,
+    art,
+    right: posterBranchChip(app),
+    stat: posterStatLines(app)
   };
-  person(cx + s * 0.26, cy + s * 0.06, s * 0.30);
-  person(cx - s * 0.24, cy - s * 0.02, s * 0.36);
-  ctx.restore();
 }
 
-/** 사선 빗금 — 약속 있는 칸 */
-function meetHatch(ctx, x, y, w, h, r) {
-  ctx.save();
-  meetRoundRect(ctx, x, y, w, h, r);
-  ctx.clip();
-  ctx.fillStyle = MEET_CARD.sunken;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = MEET_CARD.line;
-  ctx.lineWidth = 6;
-  const span = w + h;
-  for (let d = -h; d < span; d += 30) {
-    ctx.beginPath();
-    ctx.moveTo(x + d, y + h);
-    ctx.lineTo(x + d + h, y);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** 한 칸 그리기 — 빈 자리(○) · 찬 자리(빗금+사람) */
-function meetDrawCell(ctx, x, y, w, h, state) {
-  const r = Math.min(22, h * 0.3);
-  if (state === 'filled') {
-    meetHatch(ctx, x, y, w, h, r);
-    meetRoundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, r);
-    ctx.strokeStyle = MEET_CARD.line;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    meetDrawPeople(ctx, x + w / 2, y + h / 2 + h * 0.04, h * 0.52, MEET_CARD.muted);
-    return;
-  }
-  meetRoundRect(ctx, x, y, w, h, r);
-  ctx.fillStyle = MEET_CARD.card;
-  ctx.fill();
-  ctx.strokeStyle = MEET_CARD.accent;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x + w / 2, y + h / 2, Math.max(9, h * 0.18), 0, Math.PI * 2);
-  ctx.strokeStyle = MEET_CARD.accent;
-  ctx.lineWidth = 5;
-  ctx.stroke();
-}
-
-/**
- * 표 한 벌(머리글 + 날짜 줄)을 그린다.
- * rows: slotSummary() 결과 · 반환: 그린 높이
- */
-function meetDrawTable(ctx, model, x, y, w, rowH, dense) {
-  const C = MEET_CARD;
-  const padTop = Math.round(rowH * 0.28);
-  const headH = Math.round(rowH * 0.62);
-
-  // 열 머리글 — 해·달 + 점심·저녁. 오른쪽 두 칸 위에 앉는다.
-  // 두 단에서는 칸을 조금 좁혀 '12.16 수 복귀'까지 날짜 칸 안에 들어오게 한다.
-  const cellW = Math.round(w * (dense ? 0.26 : 0.285));
-  const gap = Math.round(w * (dense ? 0.02 : 0.028));
-  const dinnerX = x + w - cellW;
-  const lunchX = dinnerX - gap - cellW;
-
-  ctx.textBaseline = 'middle';
-  // 두 단으로 나뉘면 한 칸이 좁아진다 — 머리글도 칸 폭에 맞춰 줄이고, 아주 좁으면 아이콘을 뺀다
-  const labelSize = Math.round(Math.min(40, headH * 0.58, cellW * 0.26));
-  const showIcon = cellW >= 150;
-  MEET_SLOT_DEFS.forEach((def, i) => {
-    const cx = (i === 0 ? lunchX : dinnerX) + cellW / 2;
-    const cy = y + padTop + headH / 2;
-    const iconR = Math.round(labelSize * 0.5);
-    const text = def.label;
-    ctx.font = meetFont(600, labelSize);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = C.sub;
-    if (!showIcon) {
-      ctx.textAlign = 'center';
-      ctx.fillText(text, cx, cy);
-      return;
-    }
-    const textW = ctx.measureText(text).width;
-    const total = iconR * 2.6 + 8 + textW;
-    const startX = cx - total / 2;
-    if (def.id === 'lunch') meetDrawSun(ctx, startX + iconR * 1.3, cy, iconR, C.sub);
-    else meetDrawMoon(ctx, startX + iconR * 1.3, cy, iconR, C.sub, C.card);
-    ctx.fillText(text, startX + iconR * 2.6 + 8, cy);
-  });
-
-  // 머리글 아래 헤어라인
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x, y + padTop + headH);
-  ctx.lineTo(x + w, y + padTop + headH);
-  ctx.stroke();
-
-  // 날짜 줄
-  // 두 단(긴 휴가)은 날짜 칸이 좁다 — 날짜·요일 활자를 함께 줄여 옆 칸을 침범하지 않게
-  const date1 = Math.round(Math.min(dense ? 34 : 46, rowH * 0.36));
-  const date2 = Math.round(Math.min(dense ? 24 : 32, rowH * 0.25));
-  const cellH = Math.round(Math.min(96, rowH - 28));
-
-  model.rows.forEach((row, i) => {
-    const top = y + padTop + headH + i * rowH;
-    const mid = top + rowH / 2;
-
-    // 날짜 — 12.19 + 요일 (+복귀)
-    let cursor = x;
-    ctx.textAlign = 'left';
-    ctx.font = meetFont(700, date1);
-    ctx.fillStyle = row.today ? C.accent : C.ink;
-    ctx.fillText(row.md, cursor, mid);
-    cursor += ctx.measureText(row.md).width + 12;
-    ctx.font = meetFont(500, date2);
-    ctx.fillStyle = row.today ? C.accent : C.sub;
-    ctx.fillText(row.dow, cursor, mid + 2);
-    cursor += ctx.measureText(row.dow).width + 12;
-
-    if (row.returnDay) {
-      // 남은 폭에 맞춰 표식 크기를 줄인다 — 두 단에서 날짜 칸이 좁아도 옆 칸을 침범하지 않게
-      const room = (lunchX - 8) - cursor;
-      let tagSize = Math.round(Math.min(28, rowH * 0.22));
-      ctx.font = meetFont(600, tagSize);
-      let tagW = ctx.measureText('복귀').width + 24;
-      while (tagW > room && tagSize > 16) {
-        tagSize -= 2;
-        ctx.font = meetFont(600, tagSize);
-        tagW = ctx.measureText('복귀').width + 24;
-      }
-      if (tagW <= room) {
-        const tagH = Math.round(tagSize * 1.9);
-        meetRoundRect(ctx, cursor, mid - tagH / 2, tagW, tagH, Math.min(10, tagH / 2));
-        ctx.fillStyle = C.sunken;
-        ctx.fill();
-        ctx.fillStyle = C.sub;
-        ctx.fillText('복귀', cursor + 12, mid);
-      }
-    }
-
-    const cy = mid - cellH / 2;
-    meetDrawCell(ctx, lunchX, cy, cellW, Math.max(44, cellH), slotState(row, 'lunch'));
-    meetDrawCell(ctx, dinnerX, cy, cellW, Math.max(44, cellH), slotState(row, 'dinner'));
-
-    if (i < model.rows.length - 1) {
-      ctx.strokeStyle = C.lineSoft;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x, top + rowH);
-      ctx.lineTo(x + w, top + rowH);
-      ctx.stroke();
-    }
-  });
-
-  return padTop + headH + model.rows.length * rowH;
-}
-
-/**
- * 모델 → 1080×1920 카드.
- * model: { title, range, place, rows: slotSummary(), todayStr }
- */
+/** 모델 → 1080×1920 포스터 */
 async function renderMeetStoryCard(canvas, model) {
   const c = canvas || (typeof document !== 'undefined' ? document.createElement('canvas') : null);
   if (!c) throw new Error('canvas unavailable');
-  const C = MEET_CARD;
-  c.width = C.w;
-  c.height = C.h;
+  c.width = POSTER.w;
+  c.height = POSTER.h;
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('2d context unavailable');
-
-  ctx.clearRect(0, 0, C.w, C.h);
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, C.w, C.h);
+  ctx.clearRect(0, 0, POSTER.w, POSTER.h);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
-
-  // 머리 — 작은 이름표, 휴가 이름, 기간, (있으면) 만날 곳
-  const x0 = 60;
-  const inner = C.w - x0 * 2;
-
-  // 배치는 위에서부터 굳히지 않고, 다 그린 뒤 남는 자리에 세로 가운데로 앉힌다.
-  // (5일짜리 짧은 휴가에서 위는 빡빡하고 아래는 400px 비던 문제 — 39차)
-  const n = model.rows.length;
-  const cardX = x0;
-  const cardW = inner;
-  const padX = 56;
-  const colW = cardW - padX * 2;
-
-  // 긴 휴가는 두 단으로 나눈다 — 한 쪽에 14줄까지
-  const twoCol = n > 14;
-  const perCol = twoCol ? Math.ceil(n / 2) : n;
-
-  const headH = 172;   // 이름표·제목·(기간 · 만날 곳)
-  const legendH = 78;  // 표 아래 한 줄 범례가 차지할 자리(43차) — 표 높이를 계산할 때 미리 빼 둔다
-  const room = C.safeBottom - (C.safeTop + headH) - 36 - legendH;
-  // 표 높이 = (머리 여백 0.28 + 열 머리글 0.62 + 줄 수) × 줄 높이 → 카드 아래 56px 를 남기고 역산한다
-  const rowH = Math.max(52, Math.min(150, Math.floor((room - 56) / (perCol + 0.9))));
-  const tableH = Math.round(rowH * 0.28) + Math.round(rowH * 0.62) + perCol * rowH;
-  const cardH = Math.min(room, tableH + 56);
-
-  const blockH = headH + 24 + cardH + legendH;
-  const yStart = Math.max(C.safeTop, Math.round((C.h - blockH) / 2));
-
-  ctx.font = meetFont(600, 30);
-  ctx.fillStyle = C.sub;
-  let tx = x0;
-  for (const ch of '외출 · 휴가판') {
-    ctx.fillText(ch, tx, yStart);
-    tx += ctx.measureText(ch).width + 3;
-  }
-
-  let titleSize = 84;
-  ctx.font = meetFont(700, titleSize);
-  while (ctx.measureText(model.title).width > inner && titleSize > 48) {
-    titleSize -= 2;
-    ctx.font = meetFont(700, titleSize);
-  }
-  ctx.fillStyle = C.ink;
-  const titleY = yStart + 96;
-  ctx.fillText(model.title, x0, titleY);
-
-  // 기간 · 만날 곳을 한 줄에 — 지역은 초록으로 두어 '어디서'가 먼저 눈에 들어온다
-  const metaY = titleY + 62;
-  let metaX = x0;
-  ctx.font = meetFont(600, 42);
-  ctx.fillStyle = C.ink2;
-  ctx.fillText(model.range, metaX, metaY);
-  metaX += ctx.measureText(model.range).width;
-  if (model.place) {
-    const dot = ' · ';
-    ctx.fillStyle = C.muted;
-    ctx.fillText(dot, metaX, metaY);
-    metaX += ctx.measureText(dot).width;
-    ctx.fillStyle = C.accent;
-    ctx.fillText(model.place, metaX, metaY);
-  }
-
-  const top = yStart + headH + 24;
-
-  // 카드 — 종이 위의 흰 판
-  ctx.save();
-  ctx.shadowColor = 'rgba(23,24,28,0.06)';
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 12;
-  meetRoundRect(ctx, cardX, top, cardW, cardH, 36);
-  ctx.fillStyle = C.card;
-  ctx.fill();
-  ctx.restore();
-
-  if (twoCol) {
-    const gutter = 40;
-    const colX = [cardX + padX, cardX + padX + (colW - gutter) / 2 + gutter];
-    const colWidth = (colW - gutter) / 2;
-    for (let k = 0; k < 2; k++) {
-      const rows = model.rows.slice(k * perCol, (k + 1) * perCol);
-      if (!rows.length) continue;
-      meetDrawTable(ctx, { rows }, colX[k], top, colWidth, rowH, true);
-    }
-    // 두 단 사이 세로 구분선
-    ctx.strokeStyle = C.lineSoft;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    const midX = cardX + cardW / 2;
-    ctx.moveTo(midX, top + 28);
-    ctx.lineTo(midX, top + cardH - 28);
-    ctx.stroke();
-  } else {
-    meetDrawTable(ctx, model, cardX + padX, top, colW, rowH);
-  }
-
-  // 한 줄 범례 — 이 카드는 앱을 모르는 사람이 스토리에서 처음 보는 화면이다(43차).
-  // 표보다 눈에 덜 띄게, 카드 아래 여백에만 둔다.
-  const legend = '○ 자리 있음  ·  빗금 약속 있음';
-  ctx.font = meetFont(500, 26);
-  ctx.fillStyle = C.muted;
-  ctx.textAlign = 'center';
-  const legendY = Math.min(C.safeBottom - 20, top + cardH + 40);
-  ctx.fillText(legend, C.w / 2, legendY);
-  ctx.textAlign = 'left';
-
+  await paintStoryPoster(ctx, model);
   return c;
 }
 
@@ -17605,18 +17518,13 @@ const SlotUI = {
   storyModel() {
     const leave = this.leave();
     if (!leave) return null;
-    return {
-      title: (leave.memo && leave.memo.trim()) ? leave.memo.trim() : '휴가',
-      range: slotRangeLabel(leave),
-      place: this.place(leave.id),
-      rows: slotSummary(leave, this.app.meetSlots || {}, formatDate(nowKst()))
-    };
+    return meetPosterModel(leave, this.app, this.place(leave.id));
   },
 
   storyFileName(model) {
-    const safe = String(model.title || '약속').replace(/[\\/:*?"<>|\s]+/g, '');
-    const first = model.rows[0] ? model.rows[0].date.replace(/-/g, '') : '';
-    return `휴가약속_${safe}${first ? '_' + first : ''}.png`;
+    const safe = String(model.title || model.kicker || '휴가').replace(/[\\/:*?"<>|\s]+/g, '');
+    const first = String(model.start || '').replace(/-/g, '');
+    return `휴가_${safe}${first ? '_' + first : ''}.png`;
   },
 
   async openStory() {
