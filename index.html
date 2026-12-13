@@ -3889,20 +3889,37 @@ body {
   font-variant-numeric: tabular-nums;
 }
 #screen-calendar.is-annual .cal-nav-label { width: auto; }
+.cal-today-slot { flex: none; width: var(--tap); height: var(--tap); display: inline-flex; align-items: center; justify-content: center; }
 .cal-today-btn {
-  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  min-height: var(--tap); width: var(--tap); padding: 0; border-radius: 999px;
   background: transparent; border: 1px solid var(--line); color: var(--ink-2);
   font-size: var(--fs-caption); font-weight: 600;
 }
+/* 이번 달을 보고 있으면 자리만 남기고 버튼은 감춘다(레이아웃은 그대로) */
+.cal-today-btn.is-off { visibility: hidden; }
 .cal-segment { background: transparent; border-radius: 0; padding: 0; gap: 14px; }
+/* 68차 — 한 칸 토글. 폭 68px 고정이라 라벨이 바뀌어도 이웃이 움직이지 않는다. */
+.cal-view-toggle {
+  flex: none; width: 70px; min-height: var(--tap); padding: 0 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent;
+  color: var(--ink-2); font-size: var(--fs-caption); font-weight: 600; letter-spacing: -0.01em;
+  /* 제미나이 검수 — 12px 4자+공백이 2줄로 접히지 않게 못 박는다 */
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
+.cal-view-toggle.is-on { color: var(--ink); border-color: var(--ink); }
+/* .cal-seg-btn 의 각진 모서리를 이기고 '오늘'과 같은 알약 모양으로 */
+.cal-seg-btn.cal-view-toggle { border-radius: 999px; }
+.cal-view-toggle:active { background: var(--sunken); }
 .cal-seg-btn {
   min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 0;
   color: var(--sub); font-weight: 500; position: relative;
 }
 .cal-seg-btn.is-on { background: transparent; color: var(--ink); font-weight: 700; }
+.cal-view-toggle.is-on { font-weight: 700; }
 .cal-seg-btn.is-on::after {
   content: ''; position: absolute; left: 8px; right: 8px; bottom: 10px; height: 2px; background: var(--accent);
 }
+.cal-view-toggle::after { content: none; }
 
 .cal-legend {
   margin: 2px calc(var(--page-x) * -1) 4px;
@@ -4009,6 +4026,28 @@ body {
 .pay-rank-pill { font-size: var(--fs-caption); }
 
 .pay-timeline { padding: 22px 0 6px; }
+
+/* 68차 — 받은 월급 트랙: 한 칸 = 한 달 봉급(약 11px), 네 덩어리 = 네 계급
+   홈 복무 게이지와 같은 계급 언어를 쓰되, 연속 바가 아니라 '돈이 들어온 달'을 칸으로 센다. */
+.pay-track { margin-top: 18px; }
+.pay-track-groups { display: flex; gap: 8px; }
+.pay-track-group { display: flex; min-width: 0; }
+.pay-track-tiles { display: flex; align-items: flex-end; gap: 2.5px; width: 100%; height: 28px; }
+.pay-tile {
+  flex: 1 1 0; min-width: 0; height: 22px; border-radius: 4px;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--line);
+}
+.pay-tile.is-past { background: var(--accent); box-shadow: none; }
+/* 이번 달 — 이 칸만 위로 솟아 '지금'을 가리킨다(색을 더하지 않는다: 이미 받은 달과 같은 에메랄드) */
+.pay-tile.is-now { height: 28px; }
+.pay-tile.is-now:not(.is-past) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.pay-track-labels { display: flex; gap: 8px; margin-top: 6px; }
+.pay-track-labels span {
+  min-width: 0; text-align: center; font-size: var(--fs-caption); font-weight: 500;
+  color: var(--muted); white-space: nowrap;
+}
+.pay-track-labels span.is-current { color: var(--accent); font-weight: 600; }
+
 .pay-year-head { font-size: var(--fs-caption); border-top: 1px solid var(--line); padding: 14px 0 6px; margin-top: 4px; }
 .pay-year-note { margin-left: 6px; font-style: normal; font-weight: 500; color: var(--sub); }
 .pay-year-head:first-child { border-top: 0; }
@@ -4150,6 +4189,54 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 }
 .home-partner-restore .ico { width: 15px; height: 15px; }
 .home-partner-restore:active { color: var(--ink); }
+
+/* ══════════════════════════════════════════════════════════════
+   68차 — 파트너를 감춘 홈: 복무 카드를 조금 키우고, 그 자리에 '이번 주'
+   450px 를 비우던 화면(뮤즈 지적: 빈 종이는 자리 고정이 아니라 고장으로 읽힌다)을
+   매일 보는 날짜로 채운다. 파트너가 보이는 화면(64차 서식지)은 이 규칙의 영향을 받지 않는다.
+   ══════════════════════════════════════════════════════════════ */
+#screen-home.is-partner-off #homeStack > .hero-card .hero-pct { font-size: 1.25rem; }
+#screen-home.is-partner-off .gauge-segs { height: 10px; }
+#screen-home.is-partner-off .g-seg-label { font-size: var(--fs-label); }
+#screen-home.is-partner-off #homeStack > .hero-card .hero-fact { min-height: 38px; }
+#screen-home.is-partner-off .hero-meta { font-size: var(--fs-label); }
+#screen-home.is-partner-off #homeStack > .hero-card .hero-facts { margin-top: 14px; }
+
+#homeStack > .home-week { padding: 12px 0 0; }
+#homeStack > .home-week .card-head { margin: 0 0 2px; }
+.home-week-grid,
+#homeStack > .home-week .home-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+.hw-cell {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0; min-height: 60px;
+  border: 0; background: transparent; color: var(--ink);
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.hw-cell:disabled { cursor: default; }
+.hw-cell:active:not(:disabled) { background: var(--sunken); border-radius: var(--r-sm); }
+.hw-dow { font-size: var(--fs-micro); font-weight: 600; color: var(--sub); line-height: 1.5; }
+.hw-cell.is-sun .hw-dow { color: var(--danger); }
+.hw-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin-top: 1px; border-radius: var(--r-pill);
+  font-size: 1rem; font-weight: 600; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hw-cell.is-today .hw-num { background: var(--accent); color: var(--card); font-weight: 700; }
+.hw-cell.is-out .hw-num { color: var(--muted); }
+/* 휴가 띠 — 달력 탭과 같은 세 가지 색(지난·예정·휴가 중).
+   이어진 날은 칸 폭을 꽉 채우고 모서리를 맞춰 한 줄로 이어진다. */
+.hw-band { display: block; width: 100%; height: 3px; margin-top: 2px; border-radius: 0; }
+.hw-cell.is-leave-start .hw-band { border-top-left-radius: 2px; border-bottom-left-radius: 2px; }
+.hw-cell.is-leave-end .hw-band { border-top-right-radius: 2px; border-bottom-right-radius: 2px; }
+.hw-band.is-past { background: rgb(var(--accent-rgb) / 10%); }
+.hw-band.is-sched { background: rgb(var(--accent-rgb) / 16%); box-shadow: inset 0 1px 0 rgb(var(--accent-rgb) / 45%), inset 0 -1px 0 rgb(var(--accent-rgb) / 45%); }
+.hw-band.is-ongoing { background: var(--accent); }
+/* 점 표식 — 외출(금)·면회(잉크)·메모(에메랄드). 달력의 점과 같은 색이다 */
+.hw-marks { display: flex; align-items: center; gap: 3px; height: 6px; margin-top: 2px; }
+.hw-dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--gold); }
+.hw-dot.is-visit { background: var(--ink-2); }
+.hw-dot.is-memo { background: var(--accent); }
 
 /* 다음 일정 — 세 줄이 들어와도 카드가 화면을 넘지 않게 줄 높이를 조인다.
    마지막 줄 아래에는 4px 만 두고, 탭바까지 깨끗한 종이 여백을 남긴다(9:16 크롭 대비). */
@@ -4669,6 +4756,21 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
             <div class="next-list" id="homeNextList"></div>
           </section>
 
+          <!-- 68차 — '이번 주' 한 줄 달력. 설정에서 파트너를 감추면(또는 도감이 없는 군종이면)
+               그 카드가 서 있던 만큼 홈 아래가 빈 종이가 됐다. 그 자리를 날짜로 채운다 —
+               일곱 칸에 요일·날짜만 놓고, 휴가 띠·외출·메모 점은 달력 탭과 같은 색 규칙을 쓴다.
+               일정 이름은 적지 않는다(바로 위 '다음 일정'과 같은 말이 두 번이 된다).
+               파트너가 보이는 화면에서는 서지 않는다 — 64차 서식지는 그대로다. -->
+          <section class="glass-card home-week" id="homeWeekCard" style="display:none;" aria-label="이번 주">
+            <div class="card-head home-week-head">
+              <div class="card-head-left">
+                <h2 class="card-title">이번 주</h2>
+                <span class="card-sub" id="homeWeekRange"></span>
+              </div>
+            </div>
+            <div class="home-week-grid" id="homeWeekGrid"></div>
+          </section>
+
           <!-- 60차 — 파트너를 감춘 상태에서만 나타나는 한 줄. 카드 밖(스택의 마지막 자식)에 두어
                그린 모양을 건드리지 않고, 스택이 화면 높이를 채우므로 맨 아래에 조용히 앉는다.
                스토리 캡처 때 하단 탭바와 함께 잘려 나가는 자리다. 다시 보이게 하는 길은 설정에도 있다. -->
@@ -4785,9 +4887,12 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
           <section class="glass-card pay-hero" id="payHeroCard">
             <span class="pay-kicker">받은 월급</span>
             <div class="pay-amount"><b id="payReceived">0</b><span>원</span></div>
-            <div class="progress-bar-bg pay-bar"><div class="progress-bar-fill" id="payBar" style="width:0%;"></div></div>
+            <!-- 68차 — 3px 일자 바를 22개 월 타일로 바꿨다(사용자: "받은 월급 표시도 그냥 글씨로 하기보다는
+                 그래픽으로, 게이지방식으로"). 한 칸이 한 달의 봉급이고, 계급 구간으로 네 덩어리가 진다.
+                 지난 달은 에메랄드로 채우고, 지금 달은 그 자리에 테두리로 표시한다. 뮤즈 확정안(가). -->
+            <div class="pay-track" id="payTrack" role="img"></div>
             <div class="pay-hero-row">
-              <span>전역까지 본봉 <b id="payTotal">0원</b></span>
+              <span>본봉 합계 <b id="payTotal">0원</b></span>
               <span id="payPct">0%</span>
             </div>
             <div class="pay-facts">
@@ -4812,7 +4917,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
             <div class="card-head">
               <div class="card-head-left">
                 <h2 class="card-title">장병내일준비적금</h2>
-                <span class="card-sub" id="paySavingsHint">매칭지원금 합산</span>
+                <span class="card-sub" id="paySavingsHint">매칭지원금</span>
               </div>
               <input type="checkbox" class="ios-toggle" id="paySavingsToggle" aria-label="매칭지원금 반영" onchange="window.vacationApp.setSavingsEnabled(this.checked)">
             </div>
@@ -5038,7 +5143,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.67 (67)</span>
+          <span class="setting-value" id="appVersionText">1.0.68 (68)</span>
         </div>
       </div>
 
@@ -5529,7 +5634,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.67', code: 67 };
+window.__APP_BUILD__ = { version: '1.0.68', code: 68 };
 
 const __STORE_BUILD__ = true;
 
@@ -15588,8 +15693,12 @@ const CalendarScreen = {
     const v = this.app.calView;
     const now = nowKst();
     const onThisMonth = v.y === now.getFullYear() && v.m === now.getMonth();
-    // 오늘로 돌아오는 길 — 보고 있는 달이 이번 달이 아닐 때만 나타난다(늘 있는 버튼은 소음이다)
-    const todayBtn = onThisMonth ? ''
+    // 68차 — '오늘'은 늘 같은 자리를 차지한다(빈 슬롯). 66차에 화살표 좌표를 고정했는데도
+    //   이 버튼이 나타나는 달에만 › 와 20.8px(360폭) 겹쳤던 까닭은, 버튼이 오른쪽 묶음에
+    //   더해지면서 그 묶음이 왼쪽으로 밀려 들어왔기 때문이다. 자리를 미리 비워 두면
+    //   화살표도 오늘 버튼도 달마다 1px도 움직이지 않는다.
+    const todayBtn = onThisMonth
+      ? '<button type="button" class="cal-today-btn is-off" tabindex="-1" aria-hidden="true" disabled>오늘</button>'
       : `<button type="button" class="cal-today-btn" onclick="window.vacationApp.calToday()">오늘</button>`;
     // 44차 — 연간 보기에서는 월 이름과 월 이동 화살표가 의미를 잃는다(전 복무가 한 화면에 있다).
     //         '복무 전체'로 바꾸고 화살표를 감춘다.
@@ -15607,14 +15716,14 @@ const CalendarScreen = {
         <button type="button" class="cal-nav-btn" aria-label="다음 달" ${idx >= all.length - 1 ? 'disabled' : ''} onclick="window.vacationApp.calMove(1)">${APP_ICONS.right}</button>
       </div>`;
     }
+    // 68차 — [월][연간] 두 칸(102px)은 360폭에서 '오늘' 자리를 남기지 못했다.
+    //   한 칸 토글로 바꾸고 라벨을 '동작'으로 적는다('연간 보기' / '월 보기') — 상태가 아니라
+    //   누르면 무엇이 되는지가 읽히고, 360폭에서도 화살표·오늘·토글이 겹치지 않는다.
     nav.innerHTML = `
       ${monthNav}
       <div class="cal-nav-right">
-        ${todayBtn}
-        <div class="cal-segment" role="group" aria-label="보기 방식">
-          <button type="button" class="cal-seg-btn ${this.expanded ? '' : 'is-on'}" onclick="window.vacationApp.setCalendarView('month')" aria-pressed="${this.expanded ? 'false' : 'true'}">월</button>
-          <button type="button" class="cal-seg-btn ${this.expanded ? 'is-on' : ''}" onclick="window.vacationApp.setCalendarView('annual')" aria-pressed="${this.expanded ? 'true' : 'false'}">연간</button>
-        </div>
+        <span class="cal-today-slot">${todayBtn}</span>
+        <button type="button" class="cal-seg-btn cal-view-toggle${this.expanded ? ' is-on' : ''}" aria-pressed="${this.expanded ? 'true' : 'false'}" onclick="window.vacationApp.setCalendarView('${this.expanded ? 'month' : 'annual'}')">${this.expanded ? '월 보기' : '연간 보기'}</button>
       </div>`;
     if (window.Icon) Icon.hydrate(nav);
     this.renderLegend();
@@ -15909,8 +16018,7 @@ const PayScreen = {
     set('payReceived', formatWon(s.received));
     set('payTotal', `${formatWon(s.total)}원`);
     set('payPct', `${s.pct.toFixed(1)}%`);
-    const bar = document.getElementById('payBar');
-    if (bar) bar.style.width = `${Math.min(100, Math.max(0, s.pct))}%`;
+    this.renderTrack(s);
 
     if (s.nextDeposit) {
       const d = s.nextDeposit.dateObj;
@@ -15932,6 +16040,37 @@ const PayScreen = {
       set('payMonthAmount', '-');
       set('payMonthRank', '복무 기간이 아니에요');
     }
+  },
+
+  /**
+   * 68차 — 받은 월급을 '월 타일'로. 한 칸 = 한 달 봉급.
+   *   · 계급 구간(이병·일병·상병·병장)을 네 덩어리로 가른다 — 홈 복무 게이지와 같은 계급 언어다.
+   *   · 이미 들어온 달은 에메랄드로 채우고, 이번 달 칸은 테두리로 '지금'을 가리킨다.
+   *   · 타일 폭은 flex 로 균등하게 나뉜다(360에서 약 11px) — 숫자를 세지 않고도 비율이 읽힌다.
+   */
+  renderTrack(s) {
+    const host = document.getElementById('payTrack');
+    if (!host) return;
+    const todayKey = s.todayStr.slice(0, 7);
+    const groups = s.byRank.filter((r) => r.months > 0);
+    // 개월이 0이면(사회복무·데이터 없음) 트랙을 비우고 라벨도 남기지 않는다
+    if (!groups.length || !s.months.length) { host.innerHTML = ''; host.removeAttribute('aria-label'); return; }
+    const rowsOf = (r) => s.months.filter((mo) => mo.rank === r.rank);
+
+    const tiles = groups.map((r) => {
+      const rows = rowsOf(r);
+      const inner = rows.map((mo) => {
+        const paid = mo.depositDate <= s.todayStr;
+        const now = mo.key === todayKey;
+        const label = `${mo.month}월 ${mo.rank} ${formatWon(mo.amount)}원 ${paid ? '받음' : '예정'}`;
+        return `<i class="pay-tile${paid ? ' is-past' : ''}${now ? ' is-now' : ''}" title="${label}"></i>`;
+      }).join('');
+      return `<div class="pay-track-group${r.current ? ' is-current' : ''}" style="flex:${rows.length} 1 0;" data-rank="${r.rank}"><span class="pay-track-tiles">${inner}</span></div>`;
+    }).join('');
+
+    const labels = groups.map((r) => `<span class="${r.current ? 'is-current' : ''}" style="flex:${rowsOf(r).length} 1 0;">${r.rank}</span>`).join('');
+    host.innerHTML = `<div class="pay-track-groups">${tiles}</div><div class="pay-track-labels">${labels}</div>`;
+    host.setAttribute('aria-label', `군 봉급 ${s.months.length}개월 중 ${s.months.filter((mo) => mo.depositDate <= s.todayStr).length}개월 받음 · 본봉 합계 ${formatWon(s.total)}원 중 ${formatWon(s.received)}원`);
   },
 
   renderRanks(s) {
@@ -15979,7 +16118,7 @@ const PayScreen = {
       if (mo.year !== lastYear) {
         lastYear = mo.year;
         const yearTotal = s.months.filter((x) => x.year === mo.year).reduce((a, x) => a + x.amount, 0);
-        html += `<div class="pay-year-head"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원<i class="pay-year-note">예정 포함</i></span></div>`;
+        html += `<div class="pay-year-head"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원</span></div>`;
       }
       const paid = mo.depositDate <= s.todayStr;
       const note = mo.merged ? `${Number(mo.depositDate.slice(5, 7))}.${mo.depositDate.slice(8, 10)} 함께` : '';
@@ -15989,7 +16128,7 @@ const PayScreen = {
           <span class="pay-rank-pill">${mo.rank}</span>
           <span class="pay-month-days">${mo.isFull ? '' : `${mo.days}일`}</span>
           <span class="pay-month-amt">${formatWon(mo.amount)}원</span>
-          <span class="pay-month-state">${paid ? Icon.svg('check') + '받음' : ''}</span>
+          <span class="pay-month-state">${paid ? `<span class="sr-only">받음</span>${Icon.svg('check')}` : ''}</span>
         </div>`;
     });
     host.innerHTML = html;
@@ -16057,10 +16196,10 @@ const PayScreen = {
       <p class="pay-savings-range">${startLabel} – ${endLabel} · ${plan.count}개월${plan.count ? '' : ' (납입 가능한 달이 없어요)'}</p>
 
       <div class="pay-savings-divider"></div>
-      <div class="pay-sum-row"><span>내 납입 원금 <i>본봉에서</i></span><b>${formatWon(plan.principal)}원</b></div>
+      <div class="pay-sum-row"><span>내 납입 원금</span><b>${formatWon(plan.principal)}원</b></div>
       <div class="pay-sum-row is-match"><span>정부 매칭지원금 <i>100%</i></span><b>+${formatWon(plan.matching)}원</b></div>
       <div class="pay-sum-row is-total"><span>적금 만기 <i>이자 제외</i></span><b>${formatWon(plan.total)}원</b></div>
-      <p class="pay-savings-foot">내 원금은 본봉에서 낸 돈이에요 · 전역 때 원금과 함께 들어와요</p>`;
+      <p class="pay-savings-foot">전역 때 원금과 매칭지원금이 함께 들어와요</p>`;
   },
 
   /** 계산 기준 — 사실 고지 한 줄. 2026년 봉급표(별표 13)로 계산했고, 2027년 개정되면 달라진다. */
@@ -18673,19 +18812,34 @@ class VacationApp {
     if (!card || !art) return;
     const restoreBtn = document.getElementById('homePartnerRestore');
 
-    // 도감이 없는 군종(사회복무 등)에서는 파트너도 없다 — 카드를 접는다
+    // 파트너 카드가 서지 않는 화면(감춤·도감 없는 군종)은 '이번 주'가 그 자리를 받는다 (68차)
+    const partnerOff = () => {
+      document.getElementById('screen-home')?.classList.add('is-partner-off');
+      this.renderHomeWeek();
+      if (restoreBtn) restoreBtn.style.display = '';
+    };
+    const partnerOn = () => {
+      document.getElementById('screen-home')?.classList.remove('is-partner-off');
+      this.renderHomeWeek();
+      if (restoreBtn) restoreBtn.style.display = 'none';
+    };
+
+    // 도감이 없는 군종(사회복무 등)에서는 파트너도 없다 — 카드를 접고 그 자리에 '이번 주'를 둔다
     if (!this.dex || !this.dex.state) {
       card.style.display = 'none';
+      document.getElementById('screen-home')?.classList.add('is-partner-off');
+      this.renderHomeWeek();
       if (restoreBtn) restoreBtn.style.display = 'none';
       return;
     }
-    // 60차 — 사용자가 감춘 파트너는 그리지 않는다. 대신 홈 맨 아래에 한 줄로 다시 보는 길을 둔다(want).
+    // 60차 — 사용자가 감춘 파트너는 그리지 않는다. 대신 그 자리에 '이번 주'가 서고,
+    //        홈 맨 아래에 한 줄로 다시 보는 길을 둔다(want).
     if (this.homeUi && this.homeUi.hidePartner) {
       card.style.display = 'none';
-      if (restoreBtn) restoreBtn.style.display = '';
+      partnerOff();
       return;
     }
-    if (restoreBtn) restoreBtn.style.display = 'none';
+    partnerOn();
     card.style.display = '';
     this.syncTod();
     this.syncPartnerDiscovery();
@@ -18709,6 +18863,87 @@ class VacationApp {
     if (eyebrow) eyebrow.innerText = '나의 파트너';
     if (nameEl) nameEl.innerText = sp.name;
     if (metaEl) metaEl.innerText = era ? `${era.name.split(' · ')[0]} · ${era.rank}` : '';
+  }
+
+  /* ══════════════ 68차 — 홈 '이번 주' 1주 스트립 ══════════════
+     파트너 카드를 감추면 그 카드가 서 있던 자리(약 132px)가 통째로 비어 홈 아래가 빈 종이가 됐다
+     (2026-12-13 지시: "홈화면에서 파트너 숨기면 빈화면이 너무 많아져 … 밑에 일정을 한 1주치 달력이랑
+     같이 주던가"). 뮤즈 판정에 따라 복무 카드를 조금 키우고, 빈 자리에는 이 1주 스트립을 둔다.
+
+     칸에는 요일·날짜만 놓는다(뮤즈: "일정 한 줄은 넣지 마라 — 아래 다음 일정 3줄과 중복이다").
+     휴가 띠·외출·메모 점은 달력 탭과 같은 색 규칙을 그대로 쓴다 — 같은 뜻이 화면마다 다른 색이면 안 된다.
+     계산은 기존 유틸(nowKst·startOfDay·formatDate·parseDate)만 쓰고, 새 날짜 계산을 만들지 않는다. */
+  renderHomeWeek() {
+    const card = document.getElementById('homeWeekCard');
+    const grid = document.getElementById('homeWeekGrid');
+    const rangeEl = document.getElementById('homeWeekRange');
+    if (!card || !grid) return;
+    const hidden = (this.homeUi && this.homeUi.hidePartner) || !this.dex || !this.dex.state;
+    if (!hidden) {
+      card.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+    card.style.display = '';
+
+    const today = startOfDay(nowKst());
+    const todayStr = formatDate(today);
+    const start = new Date(today.getTime());
+    start.setDate(start.getDate() - today.getDay());   // 일요일 시작 — 달력 탭과 같은 첫 칸
+    const md = (d) => `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`;
+    const last = new Date(start.getTime());
+    last.setDate(last.getDate() + 6);
+    if (rangeEl) rangeEl.innerText = `${md(start)} – ${md(last)}`;
+
+    const tl = this.profile ? getAppTimeline(this.profile) : null;
+    const enlistStr = tl ? formatDate(tl.enlistDate) : '';
+    const dischargeStr = tl ? formatDate(tl.dischargeDate) : '';
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+
+    grid.innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start.getTime());
+      d.setDate(d.getDate() + i);
+      const iso = formatDate(d);
+      const leave = (this.leaves || []).find((l) => iso >= l.start && iso <= l.end) || null;
+      const outing = this.outings ? this.outings[iso] : null;
+      const hasPlan = !!(this.dailyPlans && this.dailyPlans[iso] && this.dailyPlans[iso].length);
+      const inService = (!enlistStr || iso >= enlistStr) && (!dischargeStr || iso <= dischargeStr);
+
+      const cls = ['hw-cell'];
+      if (iso === todayStr) cls.push('is-today');
+      if (i === 0) cls.push('is-sun');
+      if (i === 6) cls.push('is-sat');
+      if (!inService) cls.push('is-out');
+
+      // 휴가 띠 — 지난 휴가·예정·휴가 중 세 가지를 달력과 같은 색으로
+      let band = '';
+      if (leave) {
+        const status = leave.end < todayStr ? 'past' : (leave.start <= todayStr ? 'ongoing' : 'sched');
+        cls.push(`is-leave-${status}`);
+        // 이어진 휴가일은 띠를 맞붙여 한 줄로 읽히게 한다(달력 탭의 띠와 같은 원리)
+        if (leave.start === iso) cls.push('is-leave-start');
+        if (leave.end === iso) cls.push('is-leave-end');
+        band = `<i class="hw-band is-${status}" aria-hidden="true"></i>`;
+      }
+      // 점 표식 — 외출·면회·메모. 달력의 점 색과 같다
+      let dot = '';
+      if (outing) dot = `<i class="hw-dot${outing === '영외면회' ? ' is-visit' : ''}" aria-hidden="true"></i>`;
+      else if (hasPlan) dot = '<i class="hw-dot is-memo" aria-hidden="true"></i>';
+
+      const says = [`${d.getMonth() + 1}월 ${d.getDate()}일 ${dows[d.getDay()]}요일`];
+      if (leave) says.push(leave.memo && leave.memo.trim() ? leave.memo.trim() : '휴가');
+      if (outing) says.push(outing);
+      if (hasPlan) says.push('메모');
+      if (iso === todayStr) says.unshift('오늘');
+      return `<button type="button" class="${cls.join(' ')}" data-date="${iso}"
+          aria-label="${escapeHtml(says.join(' · '))}"${inService ? '' : ' disabled'}
+          onclick="window.vacationApp.openDayModal('${iso}')">
+          <span class="hw-dow">${dows[d.getDay()]}</span>
+          <span class="hw-num">${d.getDate()}</span>
+          ${band}
+          <span class="hw-marks">${dot}</span>
+        </button>`;
+    }).join('');
   }
 
   /* ══════════════ 64차 — 홈 서식지의 시간대 빛 (65차 구간 재매핑) ══════════════
