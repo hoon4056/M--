@@ -5143,7 +5143,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.69 (69)</span>
+          <span class="setting-value" id="appVersionText">1.0.70 (70)</span>
         </div>
       </div>
 
@@ -5634,7 +5634,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.69', code: 69 };
+window.__APP_BUILD__ = { version: '1.0.70', code: 70 };
 
 const __STORE_BUILD__ = true;
 
@@ -6254,7 +6254,12 @@ const GRANT_KINDS = ['포상', '위로', '보상', '청원'];
 
 /** 52차에 따로 두었던 종류 '교대위로' → '위로' (저장된 옛 기록 호환) */
 function grantKindOf(kind) {
-  return kind === '교대위로' ? '위로' : kind;
+  if (kind === '교대위로') return '위로';
+  // 70차 — 종류의 '이름'으로 저장된 자료도 있다(옛 백업·바깥에서 만든 JSON).
+  //   장부의 키는 id('성과제')인데 이름('성과외박')으로 들어오면 잔여가 2일 부풀고
+  //   받은 적 없는 '초과' 경고가 떴다. 읽을 때 id 로 맞춘다.
+  if (kind === '성과외박') return '성과제';
+  return kind;
 }
 
 /** 교대위로 자동 적립 한 건의 id — 날짜(YYYYMMDD)의 음수. 저장 데이터의 양수 id 와 겹치지 않는다 */
@@ -9669,7 +9674,7 @@ function posterCreature(ctx, img, opts) {
 
 /* ─────────────────────────── 앱 사실 → 포스터 사실 ─────────────────────────── */
 
-/** 헤더 오른쪽 '공군 · 일병' — 계급이 없는 군종·전역 뒤에는 군종만 */
+/** 헤더 오른쪽 '공군 · 일병' — 계급이 없는 군종·입대 전·전역 뒤에는 군종만 */
 function posterBranchChip(app) {
   try {
     const profile = app && app.profile;
@@ -9677,8 +9682,11 @@ function posterBranchChip(app) {
     const branch = MILITARY_BRANCHES[profile.branchId] || MILITARY_BRANCHES.air_force;
     const tl = getAppTimeline(profile);
     const now = nowKst();
-    const since = calculateDischargeProgress(now, tl).dDayString.indexOf('D+') === 0;
-    const rank = (branchHasRanks(branch) && !since)
+    const prog = calculateDischargeProgress(now, tl);
+    const since = prog.dDayString.indexOf('D+') === 0;
+    // 입대 전에는 아직 병이 아니다 — '공군 · 이병'을 달면 군 생활을 시작한 것처럼 읽힌다
+    const beforeEnlist = diffCalendarDays(now, tl.enlistDate) > 0;
+    const rank = (branchHasRanks(branch) && !since && !beforeEnlist)
       ? String(calculateRankProgress(now, tl).currentRank || '') : '';
     return rank ? `${branch.shortName} · ${rank}` : branch.shortName;
   } catch (e) {
@@ -10109,6 +10117,20 @@ class DexUI {
     return this.schedule ? this.schedule.track : null;
   }
 
+  /**
+   * 화면에 쓰는 도감 이름 — 내 도감이면 '군종 이름', 엇보기 중이면 '트랙 이름'.
+   * 해병대는 육군 트랙(육상 도감)을 함께 쓰므로, 트랙 이름을 그대로 쓰면 해병대 사용자의
+   * 도감 제목이 '육군 도감'이 됐다(70차 수정). 도감 안의 생물·일정은 트랙 그대로다.
+   */
+  dexBranchName(sched, isPeek) {
+    const peek = (isPeek === undefined) ? this.peek : !!isPeek;
+    if (sched && peek) return DEX_TRACK_LABEL[sched.track] || '';
+    const p = this.profile();
+    const b = MILITARY_BRANCHES[p.branchId];
+    if (b && b.shortName) return b.shortName;
+    return (sched && DEX_TRACK_LABEL[sched.track]) || '';
+  }
+
   /** 구경 중인 트랙의 일정 (내 트랙이면 위 일정 그대로) */
   viewSchedule() {
     if (!this.schedule) return null;
@@ -10133,10 +10155,12 @@ class DexUI {
     if (!st || !this.schedule || this.peek) return '';
     const open = st.afterDischarge;
     const ms = this.nextMilestone();
+    // 전역일 당일에는 'D-0' + 잠금이 고장처럼 보인다 — 카드가 열리는 때를 말로 적는다(70차)
+    const lockedLabel = st.isDischargeDay ? '자정 이후' : `D-${Math.max(0, this.schedule.dischargeDay - st.dayIndex)}`;
     return `<div class="dex-hero-links">
       <button type="button" onclick="window.vacationApp.openMilestoneCard()">기념일 카드<small>${esc(ms ? ms.title : '진급·기념일')}</small></button>
       <button type="button" class="${open ? '' : 'is-locked'}" onclick="window.vacationApp.openDischargeCard()"
-        ${open ? '' : 'aria-label="전역 카드 · 잠김"'}>전역 카드<small>${open ? esc(dot(this.schedule.dischargeDate)) : `D-${Math.max(0, this.schedule.dischargeDay - st.dayIndex)}`}</small>${open ? '' : `<span class="lock-ico" aria-hidden="true">${Icon.svg('lock')}</span>`}</button>
+        ${open ? '' : 'aria-label="전역 카드 · 잠김"'}>전역 카드<small>${open ? esc(dot(this.schedule.dischargeDate)) : lockedLabel}</small>${open ? '' : `<span class="lock-ico" aria-hidden="true">${Icon.svg('lock')}</span>`}</button>
     </div>`;
   }
 
@@ -10257,7 +10281,7 @@ class DexUI {
     // 화면 제목은 '타임 크로니클' 하나 — 엇보기 중에도 어느 군 도감인지는 아래 부제가 알려준다
     // 헤더 제목은 '공군 도감' — 브랜드('타임 크로니클')는 히어로가 맡는다(같은 글자를 두 번 쓰지 않는다)
     const bar = document.getElementById('dexBarTitle');
-    if (bar) bar.textContent = `${DEX_TRACK_LABEL[sched.track]} 도감`;
+    if (bar) bar.textContent = `${this.dexBranchName(sched)} 도감`;
     const chip = document.getElementById('dexPeekBtn');
     if (chip) chip.textContent = this.peek ? '내 도감' : '도감 선택';
   }
@@ -10650,7 +10674,7 @@ class DexUI {
       <div class="dex-bar">
         <div class="dex-bar-left">
           <button class="dex-bar-btn" type="button" aria-label="뒤로" onclick="window.vacationApp.closeDexDetail()">${DEX_ICONS.left}</button>
-          <div class="dex-bar-title">${esc(sched.branchLabel)} 도감</div>
+          <div class="dex-bar-title">${esc(this.dexBranchName(sched))} 도감</div>
         </div>
         <div class="dex-bar-right">
           ${found && !this.peek ? '<button class="dex-replay" type="button" onclick="window.vacationApp.replayDexEncounter()"><span>다시 보기</span></button>' : ''}
@@ -10686,7 +10710,7 @@ class DexUI {
                </div>`}
           <dl class="dex-facts">${facts}</dl>
           ${this.peek || !found ? '' : `<div class="dex-progress-block">
-            <div class="dex-progress-head"><span>${esc(sched.branchLabel)} ${st.totalSpecies}종 중 ${st.unlockedCount}종</span><b>${st.progressPct}%</b></div>
+            <div class="dex-progress-head"><span>${esc(this.dexBranchName(sched))} ${st.totalSpecies}종 중 ${st.unlockedCount}종</span><b>${st.progressPct}%</b></div>
             <div class="dex-progress-bar"><i style="width:${st.progressPct}%"></i></div>
           </div>`}
           ${this.peek || !coincideChips.length ? '' : `<div class="dex-coincide">${coincideChips.join('')}</div>`}
@@ -10851,7 +10875,8 @@ class DexUI {
     if (!sp || !host) return false;
     const replay = !!opts.replay;
     const state = this.cardState(sp, st);
-    if (!replay && state !== 'today' && state !== 'found') return this.openSpecies(id);
+    // 잠긴 생물은 '다시 보기'로도 열지 않는다 — 발견 연출은 만난 생물에만 있다(70차)
+    if (state !== 'today' && state !== 'found') return this.openSpecies(id);
 
     const tier = this.encounterTier(sp);
     const era = sched.eras.find((e) => e.key === sp.era) || {};
@@ -10871,7 +10896,7 @@ class DexUI {
     const badge = tier === 'ending' ? '완결 표본' : (tier === 'milestone' ? '기념 표본' : '');
     // 좌상단은 '어느 도감인가'만 말한다. 등급은 바로 아래 금색 표식이 말한다(같은 말 두 번 금지).
     //  전역 엔딩만 예외 — 표식은 '도감 완결'이라 '마지막 표본'은 이 자리에만 남는다.
-    const topLabel = tier === 'ending' ? `${sched.branchLabel} 도감 · 마지막 표본` : `${sched.branchLabel} 도감`;
+    const topLabel = tier === 'ending' ? `${this.dexBranchName(sched)} 도감 · 마지막 표본` : `${this.dexBranchName(sched)} 도감`;
     // 등급 표식은 '언제 · 무엇'만 말한다. 화면 맥락은 좌상단이, 진행도는 카운터가, 증서는 직인이 맡는다.
     const tierFlag = tier === 'ending' ? `${dayText} · 도감 완결` : `${this.milestoneLabel(sp)} · 기념 표본`;
     const pillSil = replay ? '지난 기록' : (badge || (fresh ? '오늘의 관측' : '지난 기록'));
@@ -11264,7 +11289,14 @@ class DexUI {
     return st.lastUnlocked;
   }
 
-  /** 다가오는 이정표: 진급·100일·전역 중 가장 가까운 것 */
+  /**
+   * 이정표 카드의 주제 — 다가오는 진급·기념일, 없으면 가장 최근에 지나온 기념일.
+   *
+   * 전역은 여기에 넣지 않는다(70차). 전역 카드는 전용 카드가 따로 있고, 전역일이 지나기 전에는
+   * 잠겨 있다. 예전에는 미래 기념일이 없으면 목록의 마지막(전역)을 돌려주어서
+   *  · 전역 전(마지막 기념일 뒤~전역일)에 '기념일 카드'가 곧 '전역' 카드가 됐고(잠긴 전역 카드와 모순),
+   *  · 전역 뒤에는 두 카드가 같은 '전역'을 말했다.
+   */
   nextMilestone() {
     const sched = this.schedule;
     const st = this.state;
@@ -11278,17 +11310,20 @@ class DexUI {
     const list = [
       { key: 'pfc', title: '일병 진급', date: formatDate(timeline.pfcDate), day: dayOf(timeline.pfcDate) },
       { key: 'cpl', title: '상병 진급', date: formatDate(timeline.cplDate), day: dayOf(timeline.cplDate) },
-      { key: 'sgt', title: '병장 진급', date: formatDate(timeline.sgtDate), day: dayOf(timeline.sgtDate) },
-      { key: 'discharge', title: '전역', date: formatDate(timeline.dischargeDate), day: dayOf(timeline.dischargeDate) }
-    ].filter((m) => m.day >= 0);
+      { key: 'sgt', title: '병장 진급', date: formatDate(timeline.sgtDate), day: dayOf(timeline.sgtDate) }
+    ].filter((m) => m.day >= 0 && m.day <= sched.dischargeDay);
 
     sched.anniversaries.forEach((a) => {
       list.push({ key: `day${a.days}`, title: ANNIV_LABEL(a.days), date: a.date, day: a.day });
     });
     list.sort((a, b) => a.day - b.day);
+    if (!list.length) return null;
     const today = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) - base) / 86400000);
-    const future = list.find((m) => m.day >= today && m.key !== 'discharge');
-    return future || list[list.length - 1];
+    const future = list.find((m) => m.day >= today);
+    if (future) return future;
+    // 다가올 기념일이 없다 — 가장 최근에 지나온 기념일 한 장(전역 카드와 겹치지 않게)
+    const past = list.filter((m) => m.day < today);
+    return past.length ? past[past.length - 1] : null;
   }
 
   milestoneModel() {
@@ -11300,18 +11335,24 @@ class DexUI {
     const dayNo = Math.min(sched.dischargeDay + 1, Math.max(1, (m.day >= today ? today : m.day) + 1));
     const pct = Math.min(1, Math.max(0, (m.day >= today ? today : m.day) / Math.max(1, sched.dischargeDay)));
     const spOnDay = sched.species.find((s) => s.day === m.day);
-    const era = sched.eras.find((e) => m.day >= e.startDay && m.day <= e.endDay);
-    const artId = spOnDay ? spOnDay.id : (era && era.species[0] ? era.species[0].id : DEX_MASCOT.speciesId);
     const future = m.day >= today;
+    const isToday = m.day === today;
+    // 카드에 그릴 생물 — 70차 수정. 예전에는 '그 날 발견될 생물'을 그대로 그려서,
+    // 아직 만나지 않은 생물의 그림이 다가오는 기념일 카드에 먼저 나갔다(공유 카드가 스포일러가 된다).
+    // 이름을 감춰도 그림은 이름보다 오래 기억에 남는다 — 아직 도달하지 않은 날에는
+    // 지금까지 만난 생물 중 마지막 한 마리(없으면 아무것도)를 세운다.
+    const reached = !!spOnDay && (spOnDay.day <= today || st.afterDischarge);
+    const artId = reached
+      ? spOnDay.id
+      : (st.lastUnlocked ? st.lastUnlocked.id : null);
     // 아직 만나지 않은 생물의 이름은 카드에 쓰지 않는다(공유 카드가 스포일러가 된다)
     const footnote = spOnDay
       ? (future ? '이날 새 생물도 함께 열려요.' : `이날 ${spOnDay.name}을(를) 만났어요.`)
-      : (m.key === 'discharge'
-        ? `복무 ${sched.dischargeDay + 1}일 · 도감 ${st.totalSpecies}종`
-        : (future ? `다음 발견까지 ${Math.max(0, m.day - today)}일` : '지나온 기념일이에요'));
+      : (future ? `다음 발견까지 ${Math.max(0, m.day - today)}일` : '지나온 기념일이에요');
     return {
       type: 'milestone',
-      kicker: m.day >= today ? '다가오는 기념일' : '지난 기념일',
+      // 당일에는 '다가오는'이 거짓말이 된다 — 오늘 온 기념일은 오늘이라고 적는다
+      kicker: isToday ? '오늘의 기념일' : (future ? '다가오는 기념일' : '지난 기념일'),
       // 포스터 카피 — 제목·숫자를 다시 말하지 않고 그 날에만 있는 사실을 한 줄로
       copyLine: spOnDay
         ? (future ? '이날 새 생물도 함께 열린다.' : '이날 새 생물을 만났다.')
@@ -11354,7 +11395,7 @@ class DexUI {
       serveDay: sp.day + 1,
       remainDays: Math.max(0, sched.dischargeDay - st.dayIndex),
       servePct: Math.min(1, Math.max(0, (st.dayIndex + 1) / (sched.dischargeDay + 1))),
-      branchLabel: sched.branchLabel,
+      branchLabel: this.dexBranchName(sched),
       right: posterBranchChip(this.app)
     };
   }
@@ -11471,7 +11512,11 @@ class DexUI {
     // 전역 카드는 전역일이 지나기 전에는 만들지 않는다.
     // (아직 복무 중인데 '전역' 카드를 만들어 올리면 부대에서 문제가 된다)
     if (mode === 'discharge' && !st.afterDischarge) {
-      this.app.showAlert(`전역 카드는 전역일(${dot(this.schedule.dischargeDate)}) 이후에 열려요`, '전역 카드');
+      // 전역일 당일은 아직 복무가 끝나지 않은 날이다 — 언제 열리는지 정확히 말한다
+      const msg = st.isDischargeDay
+        ? `전역 카드는 전역일(${dot(this.schedule.dischargeDate)}) 다음 날부터 열려요`
+        : `전역 카드는 전역일(${dot(this.schedule.dischargeDate)}) 이후에 열려요`;
+      this.app.showAlert(msg, '전역 카드');
       return;
     }
 
@@ -11597,9 +11642,11 @@ class DexUI {
     const rows = ['army', 'navy', 'air_force'].map((t) => {
       const cur = (!this.peek && t === mine) ? 'current' : (this.peek && t === this.viewTrack ? 'current' : '');
       const isMine = t === mine;
+      // 내 트랙의 이름은 군종 이름으로 — 해병대가 '육군 도감'으로 보이지 않게(70차)
+      const label = isMine ? this.dexBranchName(this.schedule, false) : DEX_TRACK_LABEL[t];
       return `<button type="button" class="dex-track-row ${cur}" onclick="window.vacationApp.pickDexTrack('${t}')">
         <span class="tx">
-          <b>${DEX_TRACK_LABEL[t]} 도감</b>
+          <b>${label} 도감</b>
           <small>${DEX_TOTALS[t]}종</small>
         </span>
         ${isMine ? '<span class="badge">내 도감</span>' : (cur ? '<span class="badge">보는 중</span>' : '')}
@@ -18373,7 +18420,8 @@ class VacationApp {
     // 계급이 없는 군종(사회복무)은 군종 이름만, 전역한 뒤에는 군종만 적는다.
     const branchChip = document.getElementById('heroBranchChip');
     if (branchChip) {
-      const rankNow = branchHasRanks(branch) && !sinceDischarge ? String(rankProg.currentRank || '') : '';
+      // 입대 전에는 아직 계급이 없다 — '공군 · 이병'은 군 생활을 시작한 것처럼 읽힌다(70차)
+      const rankNow = branchHasRanks(branch) && !sinceDischarge && !beforeEnlist ? String(rankProg.currentRank || '') : '';
       branchChip.innerText = rankNow ? `${branch.shortName} · ${rankNow}` : branch.shortName;
     }
 
