@@ -11342,9 +11342,12 @@ class DexUI {
     // 이름을 감춰도 그림은 이름보다 오래 기억에 남는다 — 아직 도달하지 않은 날에는
     // 지금까지 만난 생물 중 마지막 한 마리(없으면 아무것도)를 세운다.
     const reached = !!spOnDay && (spOnDay.day <= today || st.afterDischarge);
-    const artId = reached
-      ? spOnDay.id
-      : (st.lastUnlocked ? st.lastUnlocked.id : null);
+    // 홈에서 파트너를 감춘 사람은 공유 이미지에도 생물을 그리지 않는다 —
+    // 60차 눈 아이콘의 뜻(스토리에 공룡을 올리고 싶지 않다)을 기념일 카드에도 그대로 지킨다.
+    // 휴가 포스터(meetPosterModel)와 같은 규칙이다.
+    const hidePartner = !!(this.app && this.app.homeUi && this.app.homeUi.hidePartner);
+    const artId = hidePartner ? null
+      : (reached ? spOnDay.id : (st.lastUnlocked ? st.lastUnlocked.id : null));
     // 아직 만나지 않은 생물의 이름은 카드에 쓰지 않는다(공유 카드가 스포일러가 된다)
     const footnote = spOnDay
       ? (future ? '이날 새 생물도 함께 열려요.' : `이날 ${spOnDay.name}을(를) 만났어요.`)
