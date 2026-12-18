@@ -583,6 +583,10 @@ button.btn-sub {
   font-size: var(--fs-body); min-height: 44px;
 }
 button.btn-sub:active { background: var(--card-sunk); }
+/* 72차 — Google 드라이브 백업 버튼: 미연결·미설정일 때는 누를 수 없는 상태를 눈으로 보여 준다 */
+button.btn-sub:disabled { opacity: 0.4; cursor: default; }
+button.btn-sub:disabled:active { background: var(--card); }
+.ios-toggle:disabled { opacity: 0.4; cursor: default; }
 .btn-quiet-danger { color: var(--danger) !important; border-color: rgb(var(--danger-rgb) / 24%) !important; }
 
 .leave-type-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
@@ -5050,6 +5054,18 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         <div class="setting-desc" id="calendarSyncDesc">휴가 일정만 내보내요</div>
         <button class="btn-sub" id="calendarSyncNowBtn" style="width:100%; margin-top:10px;" onclick="window.syncCalendarNow()">지금 보내기</button>
         <div id="calendarSyncStatus" class="setting-desc" style="margin-top:8px;"></div>
+
+        <!-- 72차 — Google 드라이브 자동 백업(선택). 비민감 스코프(drive.appdata)만 · 내 드라이브에만 저장 -->
+        <div class="setting-row" style="margin-top:16px;">
+          <label class="setting-label" for="driveBackupToggle">Google 드라이브 자동 백업</label>
+          <input type="checkbox" id="driveBackupToggle" class="ios-toggle" onchange="window.setDriveBackupEnabled(this.checked)">
+        </div>
+        <div class="setting-desc" id="driveBackupDesc">연결하면 기록이 바뀔 때마다 내 Google 드라이브에 자동으로 저장해요</div>
+        <div class="setting-desc" id="driveBackupStatus" style="margin-top:8px;"></div>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="btn-sub" id="driveBackupNowBtn" style="flex:1;" onclick="window.driveBackupNow()" disabled>지금 백업</button>
+          <button class="btn-sub" id="driveRestoreBtn" style="flex:1;" onclick="window.driveRestoreNow()" disabled>드라이브에서 복원</button>
+        </div>
       </div>
 
       <div class="setting-group" data-settings-group="복무">
@@ -5143,7 +5159,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.71 (71)</span>
+          <span class="setting-value" id="appVersionText">1.0.72 (72)</span>
         </div>
       </div>
 
@@ -5634,7 +5650,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.71', code: 71 };
+window.__APP_BUILD__ = { version: '1.0.72', code: 72 };
 
 const __STORE_BUILD__ = true;
 
@@ -7851,6 +7867,9 @@ function getDexState(schedule, nowInput, options = {}) {
     }
   }
   const afterDischarge = todayIdx > disIdx;
+  // 72차 — 전역 카드는 전역일 당일 00:00부터 연다(사용자 지시: "전역일 당일 열어야지. 당연히.").
+  //   전날(D-1)까지는 잠기고, 전역일 당일 00:00부터 '전역 후'와 같은 카드를 만들 수 있다.
+  const dischargeCardOpen = todayIdx >= disIdx;
 
   const unlocked = [];
   const locked = [];
@@ -7881,6 +7900,7 @@ function getDexState(schedule, nowInput, options = {}) {
     dayIndex: todayIdx,
     beforeEnlist,
     afterDischarge,
+    dischargeCardOpen,
     isDischargeDay: todayIdx === disIdx,
     dischargeDayUsed: disIdx,
     unlocked,
@@ -10153,10 +10173,10 @@ class DexUI {
   renderDexRecords() {
     const st = this.state;
     if (!st || !this.schedule || this.peek) return '';
-    const open = st.afterDischarge;
+    // 72차 — 전역일 당일 00:00부터 카드가 열린다(전날 D-1까지 잠김)
+    const open = st.dischargeCardOpen;
     const ms = this.nextMilestone();
-    // 전역일 당일에는 'D-0' + 잠금이 고장처럼 보인다 — 카드가 열리는 때를 말로 적는다(70차)
-    const lockedLabel = st.isDischargeDay ? '자정 이후' : `D-${Math.max(0, this.schedule.dischargeDay - st.dayIndex)}`;
+    const lockedLabel = `D-${Math.max(0, this.schedule.dischargeDay - st.dayIndex)}`;
     return `<div class="dex-hero-links">
       <button type="button" onclick="window.vacationApp.openMilestoneCard()">기념일 카드<small>${esc(ms ? ms.title : '진급·기념일')}</small></button>
       <button type="button" class="${open ? '' : 'is-locked'}" onclick="window.vacationApp.openDischargeCard()"
@@ -11407,7 +11427,7 @@ class DexUI {
     const sched = this.schedule;
     const st = this.state;
     if (!sched || !st) return null;
-    if (!st.afterDischarge) return null;   // 전역 전에는 카드를 만들지 않는다
+    if (!st.dischargeCardOpen) return null;   // 전역일 00:00 전에는 카드를 만들지 않는다(72차)
     const p = this.profile();
     const grad = p.gradDate ? parseDate(p.gradDate) : null;
     const rows = [
@@ -11512,14 +11532,10 @@ class DexUI {
     }
     const st = this.state;
 
-    // 전역 카드는 전역일이 지나기 전에는 만들지 않는다.
+    // 전역 카드는 전역일 당일 00:00부터 만들 수 있다(72차 — 전날까지는 잠김).
     // (아직 복무 중인데 '전역' 카드를 만들어 올리면 부대에서 문제가 된다)
-    if (mode === 'discharge' && !st.afterDischarge) {
-      // 전역일 당일은 아직 복무가 끝나지 않은 날이다 — 언제 열리는지 정확히 말한다
-      const msg = st.isDischargeDay
-        ? `전역 카드는 전역일(${dot(this.schedule.dischargeDate)}) 다음 날부터 열려요`
-        : `전역 카드는 전역일(${dot(this.schedule.dischargeDate)}) 이후에 열려요`;
-      this.app.showAlert(msg, '전역 카드');
+    if (mode === 'discharge' && !st.dischargeCardOpen) {
+      this.app.showAlert(`전역 카드는 전역일(${dot(this.schedule.dischargeDate)})부터 열려요`, '전역 카드');
       return;
     }
 
@@ -12302,6 +12318,13 @@ function safeStorageSet(key, value) {
     // 65차 — 기록이 바뀌면 홈 화면 위젯도 같은 순간에 다시 그린다.
     // web/E2E 에는 플러그인이 없어 scheduleWidgetSync 가 즉시 false 로 끝난다(부작용 0).
     try { if (typeof scheduleWidgetSync === 'function') scheduleWidgetSync(); } catch (e) { /* 위젯 없음 */ }
+    // 72차 — 기록 키가 바뀌면 Google 드라이브 자동 백업을 예약한다(연결된 경우에만 · 디바운스).
+    // 백업 예약이 실패해도 저장 자체는 이미 끝났으므로 앱 동작에 영향을 주지 않는다.
+    try {
+      if (typeof window !== 'undefined' && window.vacationApp && window.vacationApp.drive) {
+        window.vacationApp.drive.onDataChanged(key);
+      }
+    } catch (e) { /* 백업 예약 실패 무시 */ }
     return true;
   } catch (err) {
     if (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
@@ -13426,6 +13449,649 @@ class NativeBridge {
     this._toastTimer = setTimeout(() => {
       toast.className = `native-toast toast-${type}`;
     }, 2800);
+  }
+}
+
+
+/**
+ * drive-config.js — Google 드라이브 자동 백업 설정 (72차)
+ *
+ * Google Cloud Console에서 발급받은 OAuth 2.0 클라이언트 ID 두 개를 여기에 붙여 넣으면
+ * 설정 > 데이터의 'Google 드라이브 자동 백업'이 바로 켜진다. 코드는 손댈 곳이 없다.
+ *
+ *   · androidClientId — Android 앱 클라이언트 ID
+ *       패키지명 + 디버그/릴리스 서명 SHA-1 로 등록하는 클라이언트.
+ *       고급 설정의 '맞춤 URI 스킴 사용(Enable custom URI scheme)'을 켜야 한다.
+ *       리디렉션 URI: com.hoon.vacationboard.debug:/oauth2redirect (개인용 debug)
+ *                     com.hoon.vacationboard:/oauth2redirect       (스토어용 release)
+ *   · webClientId     — 웹/PWA 클라이언트 ID
+ *       승인된 JavaScript 출처에 https://hoon4056.github.io 를 등록한다.
+ *
+ * 스코프는 Google 이 '비민감(non-sensitive)'으로 분류하는 것만 쓴다 —
+ *   openid · email (계정 주소 표시용) + https://www.googleapis.com/auth/drive.appdata
+ *   (앱 전용 숨김 폴더 appDataFolder 만 접근 · 유료 보안심사 불필요).
+ *   drive / drive.readonly 같은 민감·제한 스코프는 절대 요청하지 않는다.
+ *
+ * 둘 다 비어 있으면 설정 화면에 '설정 준비 중' 안내만 보이고, 앱의 다른 기능은 그대로 동작한다.
+ */
+const DRIVE_BACKUP_CONFIG = {
+  // Android 앱 OAuth 클라이언트 ID (예: '1234567890-xxxxxxxx.apps.googleusercontent.com')
+  androidClientId: '',
+  // 웹/PWA OAuth 클라이언트 ID (승인된 JavaScript 출처: https://hoon4056.github.io)
+  webClientId: '',
+
+  // 요청 스코프 — 비민감 스코프만
+  scope: 'openid email https://www.googleapis.com/auth/drive.appdata',
+  // 앱 전용 드라이브 폴더(appDataFolder)에 두는 백업 파일 이름
+  fileName: 'vacation-board-backup.json',
+  // 기록이 바뀐 뒤 자동으로 올리기까지 기다리는 시간(ms) — 연달아 고쳐도 한 번만 올린다
+  debounceMs: 4000,
+  // 상대 시각 표시를 다시 그리는 주기(ms) — 설정 화면이 열려 있을 때만 돈다
+  statusRefreshMs: 60000,
+
+  authEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+  tokenEndpoint: 'https://oauth2.googleapis.com/token',
+  revokeEndpoint: 'https://oauth2.googleapis.com/revoke',
+  driveApiBase: 'https://www.googleapis.com/drive/v3',
+  uploadApiBase: 'https://www.googleapis.com/upload/drive/v3',
+  userInfoEndpoint: 'https://openidconnect.googleapis.com/v1/userinfo',
+  gisScriptUrl: 'https://accounts.google.com/gsi/client'
+};
+
+/**
+ * 드라이브 자동 백업이 감시하는 기록 키 — 이 키들이 바뀌면(백업 JSON 에 들어가는 것만) 자동 업로드를 예약한다.
+ * 화면 취향(spck_af_home_ui · spck_af_partner · vb_drive_meta …)은 백업에 들어가지 않으므로 넣지 않는다.
+ */
+const DRIVE_BACKUP_KEYS = [
+  'spck_af_profile',
+  'spck_af_earned_leaves',
+  'spck_af_leaves_data',
+  'spck_af_daily_plans',
+  'spck_af_outings',
+  'spck_af_meet_slots',
+  'spck_af_meet_places'
+];
+
+
+/**
+ * drive-backup.js — Google 드라이브 자동 백업·복원 (72차)
+ *
+ * 무엇을 하나
+ *   · 설정 > 데이터의 'Google 드라이브 자동 백업'을 연결하면, 기록이 바뀔 때마다
+ *     디바운스(기본 4초)로 내 Google 드라이브의 앱 전용 숨김 폴더(appDataFolder)에
+ *     같은 백업 JSON(휴가판-백업 파일과 같은 내용)을 올린다.
+ *   · 오프라인이거나 잠깐 실패하면 pending 으로 남겨 두고 다음 실행·온라인 복귀 때 다시 올린다.
+ *   · 새 기기/새 설치에서 연결하면 드라이브에 백업본이 있는지 먼저 보고, 있으면 복원을 제안한다(덮어쓰기 확인).
+ *   · 기존 '백업/복구'(.json 파일·코드)는 그대로 보조 수단으로 남는다.
+ *
+ * 어디에 있나
+ *   · 스코프: openid · email · https://www.googleapis.com/auth/drive.appdata (모두 비민감 스코프)
+ *   · Android: Capacitor 플러그인 DriveBackup(네이티브 OAuth PKCE + refresh token 보관)에서
+ *     액세스 토큰만 받아 Drive REST v3 를 fetch 로 호출한다. refresh token 은 JS 로 오지 않는다.
+ *   · 웹/PWA: Google Identity Services 토큰 모델(브라우저 메모리에만 토큰 · localStorage 저장 안 함).
+ *   · 설정 클라이언트 ID 는 drive-config.js 한 곳에 모아 둔다.
+ *
+ * 실패해도 앱의 다른 기능은 그대로 동작한다 — 모든 외부 호출은 try/catch 로 감싸고,
+ * 상태는 설정 화면의 한 줄로만 조용히 말한다.
+ */
+
+/** 연결 상태 메타 — 화면 표시·재시도용. 백업 JSON·기기 사본(OS 백업)에는 넣지 않는다 */
+const DRIVE_META_KEY = 'vb_drive_meta';
+
+/** 오류 코드 → 설정 화면에 보여 줄 한 줄 (해요체 · 마침표 없음) */
+const DRIVE_ERROR_TEXT = {
+  not_configured: 'Google 드라이브 백업은 아직 준비 중이에요',
+  canceled: 'Google 로그인을 취소했어요',
+  network: '인터넷에 연결할 수 없어요',
+  offline: '인터넷이 끊겨 있어요 · 연결되면 다시 시도할게요',
+  timeout: 'Google 로그인 시간이 오래 걸려 멈췄어요 · 다시 시도해 주세요',
+  browser_unavailable: '브라우저를 열 수 없어 Google 로그인을 할 수 없어요',
+  gis_load_failed: 'Google 로그인을 불러오지 못했어요 · 인터넷을 확인해 주세요',
+  reauth_required: 'Google 연결이 풀렸어요 · 다시 연결해 주세요',
+  auth_required: 'Google 연결이 필요해요 · 다시 연결해 주세요',
+  not_connected: '먼저 Google 드라이브에 연결해 주세요',
+  access_denied: 'Google 계정의 권한 허용을 취소했어요',
+  invalid_state: 'Google 로그인 확인값이 맞지 않아요 · 다시 시도해 주세요',
+  invalid_request: 'Google 로그인 요청을 Google 이 거절했어요',
+  token_failed: 'Google 로그인을 마치지 못했어요 · 다시 시도해 주세요',
+  server: 'Google 드라이브가 잠시 응답하지 않아요 · 곧 다시 시도할게요',
+  rate_limit: '요청이 잠시 몰렸어요 · 조금 뒤에 다시 시도할게요',
+  upload_failed: 'Google 드라이브에 저장하지 못했어요',
+  fetch_failed: 'Google 드라이브에서 백업을 불러오지 못했어요'
+};
+
+/**
+ * '방금 전 · N분 전 · N시간 전 · 어제 · N일 전 · YYYY.MM.DD' — 마지막 드라이브 백업 시각 표시.
+ * @param {string} iso ISO 시각 문자열 (드라이브 modifiedTime 또는 로컬 ISO)
+ * @param {number} [nowMs] 기준 시각 (테스트용 고정)
+ */
+function driveRelativeTime(iso, nowMs) {
+  const t = new Date(iso).getTime();
+  if (!isFinite(t) || t <= 0) return '';
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const diff = Math.max(0, now - t);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금 전';
+  if (min < 60) return `${min}분 전`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}시간 전`;
+  const days = Math.floor(hr / 24);
+  if (days === 1) return '어제';
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(t);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+}
+
+class DriveBackup {
+  constructor(app, opts) {
+    this.app = app;
+    // 설정 파일(drive-config.js)을 복사해 둔다 — 테스트에서 클라이언트 ID 를 넣어 흐름을 확인할 수 있게
+    const base = (typeof DRIVE_BACKUP_CONFIG !== 'undefined') ? DRIVE_BACKUP_CONFIG : {};
+    this.cfg = Object.assign({}, base, (opts && opts.config) || {});
+    this.meta = this.loadMeta();
+    this._ready = false;
+    this._timer = null;
+    this._uploading = false;
+    this._uploadAgain = false;
+    this._suppress = 0;          // 복원 중에는 자동 업로드를 잠근다
+    this._token = null;          // 웹: { accessToken, expiresAt, email } — 메모리에만 둔다
+    this._gisLoading = null;
+    this._onlineHandler = () => { this.flushPending('online'); };
+  }
+
+  /* ─────────────────────── 상태 저장 ─────────────────────── */
+
+  loadMeta() {
+    const out = { connected: false, email: '', lastBackupAt: '', lastError: '', pending: false, needsReauth: false };
+    try {
+      const raw = localStorage.getItem(DRIVE_META_KEY);
+      if (!raw) return out;
+      const m = JSON.parse(raw);
+      if (!m || typeof m !== 'object') return out;
+      out.connected = m.connected === true;
+      out.email = typeof m.email === 'string' ? m.email.slice(0, 120) : '';
+      out.lastBackupAt = typeof m.lastBackupAt === 'string' ? m.lastBackupAt : '';
+      out.lastError = typeof m.lastError === 'string' ? m.lastError.slice(0, 60) : '';
+      out.pending = m.pending === true;
+      out.needsReauth = m.needsReauth === true;
+    } catch (e) { /* 손상된 값은 기본값 */ }
+    return out;
+  }
+
+  saveMeta() {
+    try { localStorage.setItem(DRIVE_META_KEY, JSON.stringify(this.meta)); } catch (e) { /* 저장 실패 무시 */ }
+  }
+
+  /* ─────────────────────── 플랫폼·설정 ─────────────────────── */
+
+  /** Android 앱(네이티브 플러그인 있음)인지 웹/PWA 인지 */
+  platform() {
+    return this.nativePlugin() ? 'native' : 'web';
+  }
+
+  nativePlugin() {
+    try {
+      const cap = (typeof window !== 'undefined') ? window.Capacitor : null;
+      return (cap && cap.Plugins && cap.Plugins.DriveBackup) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  clientId() {
+    return String((this.platform() === 'native' ? this.cfg.androidClientId : this.cfg.webClientId) || '').trim();
+  }
+
+  /** 클라이언트 ID 가 들어 있는가 — 비어 있으면 '설정 준비 중' */
+  isConfigured() {
+    return this.clientId() !== '';
+  }
+
+  /* ─────────────────────── 시작 ─────────────────────── */
+
+  async init() {
+    this._ready = false;
+    try {
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('online', this._onlineHandler);
+      }
+    } catch (e) { /* 무시 */ }
+
+    const plug = this.nativePlugin();
+    if (plug && typeof plug.status === 'function') {
+      try {
+        const st = await plug.status();
+        if (st && st.connected) {
+          this.meta.connected = true;
+          if (st.email) this.meta.email = String(st.email);
+          this.meta.needsReauth = false;
+        } else {
+          this.meta.connected = false;
+          this.meta.pending = false;
+        }
+        this.saveMeta();
+      } catch (e) { /* 플러그인 확인 실패 — 저장된 메타를 그대로 둔다 */ }
+    } else if (!this.isConfigured()) {
+      // 클라이언트 ID 가 빠진 빌드(설정 파일 교체 등) — 연결 표시만 정리한다
+      this.meta.connected = false;
+      this.meta.pending = false;
+      this.saveMeta();
+    }
+
+    this._ready = true;
+    if (this.meta.connected && this.isConfigured() && this.meta.pending) {
+      // 지난 실행에서 올리지 못한 백업이 있으면 잠시 뒤 다시 올린다
+      setTimeout(() => { this.flushPending('start'); }, 1500);
+    }
+    this.renderStatus();
+  }
+
+  /* ─────────────────────── 변경 감지·디바운스 ─────────────────────── */
+
+  /** storage.js 의 safeStorageSet 이 기록 키가 바뀔 때마다 부른다 */
+  onDataChanged(key) {
+    if (!this._ready || this._suppress > 0) return;
+    if (!this.meta.connected || !this.isConfigured()) return;
+    try {
+      if (typeof DRIVE_BACKUP_KEYS !== 'undefined' && DRIVE_BACKUP_KEYS.indexOf(key) === -1) return;
+    } catch (e) { /* 목록이 없으면 그대로 진행 */ }
+    this.scheduleAutoBackup();
+  }
+
+  /** 디바운스 — 연달아 고쳐도 마지막 변경 뒤 debounceMs 에 한 번만 올린다 */
+  scheduleAutoBackup() {
+    if (this._timer) clearTimeout(this._timer);
+    this.meta.pending = true;
+    this.saveMeta();
+    const wait = Math.max(50, Number(this.cfg.debounceMs) || 4000);
+    this._timer = setTimeout(() => {
+      this._timer = null;
+      this.flushPending('debounce');
+    }, wait);
+    this.renderStatus();
+  }
+
+  /** 밀린 백업을 지금 올린다 — 오프라인이면 pending 으로 남겨 둔다 */
+  async flushPending(reason) {
+    if (!this.meta.connected || !this.isConfigured()) return { ok: false, reason: 'not_connected' };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.meta.pending = true;
+      this.saveMeta();
+      this.renderStatus();
+      return { ok: false, reason: 'offline', queued: true };
+    }
+    return this.uploadNow(reason || 'auto');
+  }
+
+  /* ─────────────────────── 연결·해제 ─────────────────────── */
+
+  async connect() {
+    if (!this.isConfigured()) return this._fail(new Error('not_configured'), 'connect');
+    try {
+      const plug = this.nativePlugin();
+      if (plug && typeof plug.connect === 'function') {
+        const res = await plug.connect({ clientId: this.cfg.androidClientId, scope: this.cfg.scope });
+        this.meta.connected = true;
+        this.meta.email = String((res && res.email) || '');
+        this.meta.needsReauth = false;
+        this.meta.lastError = '';
+        this.saveMeta();
+        this.renderStatus();
+        return { ok: true, email: this.meta.email };
+      }
+      // 웹/PWA — Google Identity Services 토큰 모델
+      const t = await this._requestWebToken('consent');
+      const email = await this._fetchUserEmail(t.accessToken);
+      this._token = { accessToken: t.accessToken, expiresAt: t.expiresAt, email };
+      this.meta.connected = true;
+      this.meta.email = email || '';
+      this.meta.needsReauth = false;
+      this.meta.lastError = '';
+      this.saveMeta();
+      this.renderStatus();
+      return { ok: true, email: this.meta.email };
+    } catch (e) {
+      const info = this._fail(e, 'connect');
+      this.saveMeta();
+      return info;
+    }
+  }
+
+  async disconnect() {
+    if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+    const plug = this.nativePlugin();
+    if (plug && typeof plug.disconnect === 'function') {
+      try { await plug.disconnect(); } catch (e) { /* 토큰 철회 실패해도 기기 상태는 정리 */ }
+    }
+    this._token = null;
+    this.meta = Object.assign({}, this.meta, {
+      connected: false, email: '', pending: false, needsReauth: false, lastError: ''
+    });
+    this.saveMeta();
+    this.renderStatus();
+    return { ok: true };
+  }
+
+  /* ─────────────────────── 액세스 토큰 ─────────────────────── */
+
+  /**
+   * 지금 쓸 수 있는 액세스 토큰을 돌려준다.
+   * @param {boolean} [force] 만료 전이라도 새로 받는다(401 재시도용)
+   */
+  async accessToken(force) {
+    const plug = this.nativePlugin();
+    if (plug && typeof plug.getAccessToken === 'function') {
+      try {
+        const r = await plug.getAccessToken({ force: !!force });
+        if (!r || !r.accessToken) throw new Error('not_connected');
+        if (r.email) { this.meta.email = String(r.email); this.meta.needsReauth = false; }
+        return String(r.accessToken);
+      } catch (e) {
+        const raw = String((e && (e.code || e.message)) || e);
+        if (/reauth|invalid_grant|not_connected|unauthorized/i.test(raw)) {
+          this.meta.needsReauth = true;
+          this.saveMeta();
+          throw new Error('reauth_required');
+        }
+        throw new Error('network');
+      }
+    }
+    // 웹/PWA — 메모리에 있는 토큰, 만료됐으면 GIS 로 조용히 다시 받아 본다
+    if (!force && this._token && this._token.accessToken && this._token.expiresAt - 30000 > Date.now()) {
+      return this._token.accessToken;
+    }
+    try {
+      const t = await this._requestWebToken('');
+      this._token = Object.assign({}, this._token || {}, t);
+      this.meta.needsReauth = false;
+      return t.accessToken;
+    } catch (e) {
+      this.meta.needsReauth = true;
+      this.saveMeta();
+      throw new Error('reauth_required');
+    }
+  }
+
+  _loadGis() {
+    if (typeof window === 'undefined') return Promise.reject(new Error('gis_load_failed'));
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+    if (this._gisLoading) return this._gisLoading;
+    this._gisLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = this.cfg.gisScriptUrl;
+      s.async = true;
+      s.defer = true;
+      s.onload = () => resolve();
+      s.onerror = () => { this._gisLoading = null; reject(new Error('gis_load_failed')); };
+      document.head.appendChild(s);
+    });
+    return this._gisLoading;
+  }
+
+  /** GIS 토큰 클라이언트로 액세스 토큰을 받는다 (웹/PWA). prompt: 'consent' | '' */
+  async _requestWebToken(prompt) {
+    await this._loadGis();
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (fn) => { if (!done) { done = true; fn(); } };
+      try {
+        const tc = window.google.accounts.oauth2.initTokenClient({
+          client_id: this.cfg.webClientId,
+          scope: this.cfg.scope,
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              const t = {
+                accessToken: resp.access_token,
+                expiresAt: Date.now() + (Number(resp.expires_in) || 3600) * 1000
+              };
+              finish(() => resolve(t));
+            } else {
+              finish(() => reject(new Error((resp && resp.error) || 'token_failed')));
+            }
+          },
+          error_callback: (err) => finish(() => reject(new Error((err && err.type) || 'token_failed')))
+        });
+        const req = { prompt: prompt || '' };
+        if (this.meta.email) req.hint = this.meta.email;
+        tc.requestAccessToken(req);
+      } catch (e) {
+        finish(() => reject(e));
+      }
+    });
+  }
+
+  async _fetchUserEmail(accessToken) {
+    try {
+      const res = await fetch(this.cfg.userInfoEndpoint, {
+        headers: { Authorization: 'Bearer ' + accessToken }
+      });
+      if (!res.ok) return '';
+      const j = await res.json();
+      return (j && j.email) ? String(j.email) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /* ─────────────────────── Drive REST v3 ─────────────────────── */
+
+  _driveUrl(path) {
+    return String(this.cfg.driveApiBase || '').replace(/\/+$/, '') + path;
+  }
+
+  _uploadUrl(path) {
+    return String(this.cfg.uploadApiBase || '').replace(/\/+$/, '') + path;
+  }
+
+  async _driveFetch(url, opts) {
+    const token = await this.accessToken(false);
+    const send = async (tk) => {
+      const headers = Object.assign({ Authorization: 'Bearer ' + tk }, (opts && opts.headers) || {});
+      return fetch(url, Object.assign({}, opts || {}, { headers }));
+    };
+    let res = await send(token);
+    if (res.status === 401) {
+      // 토큰이 중간에 만료됐을 수 있다 — 한 번만 새로 받아 다시 보낸다
+      const fresh = await this.accessToken(true);
+      res = await send(fresh);
+    }
+    if (!res.ok) throw this._httpError(res);
+    return res;
+  }
+
+  async _httpError(res) {
+    let detail = '';
+    try {
+      const t = await res.text();
+      try {
+        const j = JSON.parse(t);
+        detail = (j && j.error && (j.error.message || j.error.status)) || '';
+      } catch (e) {
+        detail = String(t || '').slice(0, 120);
+      }
+    } catch (e) { /* 본문 없음 */ }
+    const err = new Error('drive_http_' + res.status);
+    err.status = res.status;
+    err.detail = detail;
+    return err;
+  }
+
+  /** appDataFolder 안에서 우리 백업 파일을 찾는다(가장 최근 수정본 하나) */
+  async findRemoteFile() {
+    const fields = encodeURIComponent('files(id,name,modifiedTime,size)');
+    const url = this._driveUrl('/files') + '?spaces=appDataFolder&pageSize=100&fields=' + fields;
+    const res = await this._driveFetch(url, { method: 'GET' });
+    const data = await res.json().catch(() => ({}));
+    const files = (data && Array.isArray(data.files)) ? data.files : [];
+    const mine = files
+      .filter((f) => f && f.name === this.cfg.fileName)
+      .sort((a, b) => String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')));
+    return mine[0] || null;
+  }
+
+  async downloadRemoteFile(id) {
+    const url = this._driveUrl('/files/' + encodeURIComponent(id)) + '?alt=media';
+    const res = await this._driveFetch(url, { method: 'GET' });
+    return res.text();
+  }
+
+  /**
+   * 드라이브의 백업을 내려받아 검사만 한다(아직 덮어쓰지 않는다).
+   * @returns {Promise<{ok:boolean, found?:boolean, valid?:boolean, file?:object, text?:string,
+   *                    counts?:object, warnings?:string[], error?:string, reason?:string, message?:string}>}
+   */
+  async fetchRemoteBackup() {
+    try {
+      const file = await this.findRemoteFile();
+      if (!file) return { ok: true, found: false };
+      const text = await this.downloadRemoteFile(file.id);
+      const probe = importBackupJson(text, { dryRun: true });
+      if (!probe || !probe.ok) {
+        return { ok: true, found: true, valid: false, file, error: (probe && probe.error) || 'invalid_backup' };
+      }
+      return {
+        ok: true, found: true, valid: true, file, text,
+        counts: probe.counts || {}, warnings: probe.warnings || [], skipped: probe.skipped || {}
+      };
+    } catch (e) {
+      return this._fail(e, 'fetch');
+    }
+  }
+
+  /**
+   * 지금 기록을 드라이브에 올린다(있으면 덮어쓰기, 없으면 새로 만들기).
+   * 업로드 중에 또 요청이 오면 끝난 뒤 한 번 더 올린다(마지막 상태가 남도록).
+   */
+  async uploadNow(reason) {
+    if (!this.meta.connected || !this.isConfigured()) return { ok: false, reason: 'not_connected', message: DRIVE_ERROR_TEXT.not_connected };
+    if (this._uploading) {
+      this._uploadAgain = true;
+      return { ok: false, reason: 'busy' };
+    }
+    this._uploading = true;
+    try {
+      const json = exportBackupJson();
+      const fileName = this.cfg.fileName || 'vacation-board-backup.json';
+      const existing = await this.findRemoteFile();
+      let modifiedTime = '';
+      if (existing && existing.id) {
+        const url = this._uploadUrl('/files/' + encodeURIComponent(existing.id)) + '?uploadType=media&fields=' + encodeURIComponent('id,modifiedTime,size');
+        const res = await this._driveFetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+          body: json
+        });
+        const j = await res.json().catch(() => ({}));
+        modifiedTime = j.modifiedTime || '';
+      } else {
+        // multipart/related — 파일 정보(name·parents) + 본문(JSON)을 한 번에 올린다
+        const boundary = 'vb_backup_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+        const metadata = JSON.stringify({ name: fileName, mimeType: 'application/json', parents: ['appDataFolder'] });
+        const body = '--' + boundary + '\r\n'
+          + 'Content-Type: application/json; charset=UTF-8\r\n\r\n' + metadata + '\r\n'
+          + '--' + boundary + '\r\n'
+          + 'Content-Type: application/json; charset=UTF-8\r\n\r\n' + json + '\r\n'
+          + '--' + boundary + '--';
+        const url = this._uploadUrl('/files') + '?uploadType=multipart&fields=' + encodeURIComponent('id,modifiedTime,size');
+        const res = await this._driveFetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
+          body
+        });
+        const j = await res.json().catch(() => ({}));
+        modifiedTime = j.modifiedTime || '';
+      }
+      this.meta.lastBackupAt = modifiedTime || new Date().toISOString();
+      this.meta.lastError = '';
+      this.meta.pending = false;
+      this.meta.needsReauth = false;
+      this.saveMeta();
+      this.renderStatus();
+      if (this._uploadAgain) {
+        this._uploadAgain = false;
+        setTimeout(() => { this.flushPending('again'); }, 0);
+      }
+      return { ok: true, modifiedTime: this.meta.lastBackupAt, reason: reason || 'manual' };
+    } catch (e) {
+      const info = this._fail(e, 'upload');
+      if (info.retryable) {
+        this.meta.pending = true;
+        this.meta.lastError = info.reason;
+      } else {
+        this.meta.pending = false;
+        this.meta.lastError = info.reason;
+      }
+      this.saveMeta();
+      this.renderStatus();
+      return info;
+    } finally {
+      this._uploading = false;
+    }
+  }
+
+  /**
+   * 드라이브 백업 내용을 이 기기에 반영한다(복원).
+   * 복원 중에는 자동 업로드를 잠근다 — 방금 되돌린 기록을 곧바로 다시 올리지 않게.
+   */
+  async restoreRemote(text, modifiedTime) {
+    if (this._timer) { clearTimeout(this._timer); this._timer = null; }
+    this._suppress += 1;
+    try {
+      const res = importBackupJson(text);
+      if (!res.ok) return { ok: false, error: res.error };
+      this.meta.pending = false;
+      this.meta.lastError = '';
+      if (modifiedTime) this.meta.lastBackupAt = String(modifiedTime);
+      this.saveMeta();
+      this.renderStatus();
+      return { ok: true, counts: res.counts || {}, skipped: res.skipped || {}, warnings: res.warnings || [] };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally {
+      this._suppress -= 1;
+    }
+  }
+
+  /* ─────────────────────── 오류 분류 ─────────────────────── */
+
+  _fail(e, where) {
+    const raw = String((e && (e.code || e.message)) || e || '');
+    let reason = 'upload_failed';
+    let retryable = false;
+    if (/not_configured/i.test(raw)) reason = 'not_configured';
+    else if (/access_denied|canceled|cancelled/i.test(raw)) reason = 'canceled';
+    else if (/reauth|invalid_grant|unauthorized|not_connected|needs? ?auth/i.test(raw)) reason = 'reauth_required';
+    else if (/invalid_state/i.test(raw)) reason = 'invalid_state';
+    else if (/invalid_request/i.test(raw)) reason = 'invalid_request';
+    else if (/timeout/i.test(raw)) reason = 'timeout';
+    else if (/browser_unavailable/i.test(raw)) reason = 'browser_unavailable';
+    else if (/gis_load_failed/i.test(raw)) reason = 'gis_load_failed';
+    else if (/token_failed/i.test(raw)) reason = 'token_failed';
+    else if (/failed to fetch|networkerror|network|offline|load failed/i.test(raw)) { reason = 'network'; retryable = true; }
+    else if (e && e.status === 401) reason = 'reauth_required';
+    else if (e && e.status === 403) reason = 'reauth_required';
+    else if (e && e.status === 429) { reason = 'rate_limit'; retryable = true; }
+    else if (e && e.status >= 500) { reason = 'server'; retryable = true; }
+    else if (/drive_http_/.test(raw)) reason = where === 'fetch' ? 'fetch_failed' : 'upload_failed';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { reason = 'offline'; retryable = true; }
+    if (reason === 'reauth_required') this.meta.needsReauth = true;
+    return {
+      ok: false,
+      reason,
+      retryable,
+      message: DRIVE_ERROR_TEXT[reason] || DRIVE_ERROR_TEXT[where === 'fetch' ? 'fetch_failed' : 'upload_failed']
+    };
+  }
+
+  /* ─────────────────────── 화면 ─────────────────────── */
+
+  renderStatus(overrideText) {
+    try {
+      if (this.app && typeof this.app.renderDriveBackupStatus === 'function') {
+        this.app.renderDriveBackupStatus(overrideText);
+      }
+    } catch (e) { /* 화면 갱신 실패는 기능에 영향 없음 */ }
   }
 }
 
@@ -17939,6 +18605,7 @@ const INFO_DOCS = {
       <h5>기기 밖으로 나가는 경우</h5>
       <ul>
         <li>설정에서 '백업'을 눌렀을 때 — 저장한 백업 파일(.json)이나 복사한 그 내용만</li>
+        <li>설정에서 'Google 드라이브 자동 백업'을 직접 연결했을 때 — 기록이 바뀔 때마다 앱 전용 백업 파일 하나(백업 JSON)를 <b>내 Google 드라이브</b>의 앱 전용 숨김 폴더에 올리고, 내려받을 때는 그 파일만 읽어요. 비민감 스코프(drive.appdata)만 쓰고, 개발자 서버로는 아무것도 가지 않아요. 연결을 해제하면 앱이 더 이상 드라이브에 접근하지 않습니다</li>
         <li>휴대폰의 자동 백업(구글 계정)이 켜져 있을 때 — 기기 저장소에 둔 기록 사본이 사용자의 구글 백업으로(개발자에게는 가지 않아요)</li>
         <li>설정에서 '기기 캘린더로 내보내기'를 켰을 때 — 휴가 일정만 기기 캘린더에 들어가요</li>
         <li>스토리 카드를 '이미지로 저장'·'공유하기'로 보냈을 때 — 사용자가 고른 곳으로 그 이미지만</li>
@@ -17947,7 +18614,7 @@ const INFO_DOCS = {
       <p>휴가 출발·복귀 알림은 기기 안에서 예약해요. 알림 내용은 기기 밖으로 나가지 않습니다.</p>
       <h5>지우기</h5>
       <p>설정의 '모든 기록 삭제'로 휴가·외출·면회·메모·점심·저녁 약속·만날 곳·도감 기록을 한 번에 지울 수 있어요(두 번 확인해요). 입대일 같은 기본 설정은 남습니다. 앱을 지우면 이 기기의 기록도 함께 지워져요.</p>
-      <p class="info-note">시행일 2026년 11월 28일 · 최종 개정 2026년 12월 5일 · 버전 1.0.0</p>
+      <p class="info-note">시행일 2026년 11월 28일 · 최종 개정 2026년 12월 18일 · 버전 1.0.0</p>
     `
   },
   oss: {
@@ -18028,6 +18695,9 @@ class VacationApp {
     this._midnightTimer = null;
     this.nav = AppNav;                // 하단 5탭 라우터 (ui/nav.js)
     this.native = new NativeBridge();
+    // 72차 — Google 드라이브 자동 백업·복원 (클라이언트 ID 는 drive-config.js 한 곳에)
+    this.drive = new DriveBackup(this);
+    this._driveStatusTimer = null;
     // 46차 — 45차의 홈 구성 저장값은 더 쓰지 않는다(홈 구성은 앱이 정한다). 기기에 남은 키만 지운다.
     try { localStorage.removeItem('spck_af_home_layout'); } catch (e) { /* 저장소를 못 쓰면 그대로 둔다 */ }
     // 발견 연출용 합성음 — 기본 켜짐, 사용자가 끈 선택은 spck_af_dex_anim 에 남아 있다
@@ -18093,6 +18763,10 @@ class VacationApp {
     // 기기 캘린더('휴가') 연동
     window.toggleCalendarSync = (on) => this.toggleCalendarSync(on);
     window.syncCalendarNow = () => this.syncCalendarNow();
+    // 72차 — Google 드라이브 자동 백업
+    window.setDriveBackupEnabled = (on) => this.setDriveBackupEnabled(on);
+    window.driveBackupNow = () => this.driveBackupNow();
+    window.driveRestoreNow = () => this.driveRestoreNow();
     window.calMove = (d) => this.calMove(d);
     window.calToday = () => this.calToday();
     window.toggleCalExpand = () => this.toggleCalExpand();
@@ -18218,6 +18892,10 @@ class VacationApp {
     this.bindDayRollover();
     this.dex.refresh();
     this.render();
+    // 72차 — Google 드라이브 자동 백업: 연결 상태를 확인하고 밀린 백업이 있으면 다시 올린다
+    // (클라이언트 ID 미설정·웹·미연결이면 조용히 지나간다 — 다른 기능에 영향 없음)
+    try { if (this.drive) this.drive.init().catch((e) => console.warn('드라이브 백업 초기화 건너뜀:', e)); } catch (e) { /* 무시 */ }
+    this.renderDriveBackupStatus();
     // 65차 — 홈 화면 위젯 3종에 지금 상태를 넘긴다(웹에서는 플러그인이 없어 즉시 통과)
     try { if (typeof WidgetBridge !== 'undefined') WidgetBridge.install(this); } catch (e) { /* 웹 */ }
     // 시작 경로 — 권한 확인과 예약 비교만 한다(설정 화면·권한 팝업을 절대 띄우지 않는다)
@@ -18300,6 +18978,7 @@ class VacationApp {
     if (partnerGroup) partnerGroup.style.display = (this.dex && this.dex.state) ? '' : 'none';
     this.updateCalendarSyncStatus();
     this.updateLastBackupStatus();
+    this.renderDriveBackupStatus();
     this.syncDexSoundToggle();
     this.syncLeaveAlertSettings();
 
@@ -21229,6 +21908,10 @@ class VacationApp {
     window.saveEarnedLeaves = saveEarnedLeaves;
     window.exportBackupJson = exportBackupJson;
     window.importBackupJson = importBackupJson;
+    // 72차 — Google 드라이브 자동 백업
+    window.setDriveBackupEnabled = (on) => this.setDriveBackupEnabled(on);
+    window.driveBackupNow = () => this.driveBackupNow();
+    window.driveRestoreNow = () => this.driveRestoreNow();
   }
 
   /* ===== 타임 크로니클 도감 — Phase 2 부터는 오버레이가 아니라 탭이다 ===== */
@@ -21441,9 +22124,17 @@ class VacationApp {
   openSettingsModal() {
     this.setModalActive('settingsModalBackdrop', true);
     this.syncSettingsInputs();
+    // 72차 — 설정을 열어 둔 동안 '마지막 드라이브 백업 · N분 전'을 1분마다 새로 센다
+    if (this._driveStatusTimer) clearInterval(this._driveStatusTimer);
+    this._driveStatusTimer = setInterval(() => {
+      const bd = document.getElementById('settingsModalBackdrop');
+      if (!bd || !bd.classList.contains('active')) { clearInterval(this._driveStatusTimer); this._driveStatusTimer = null; return; }
+      this.renderDriveBackupStatus();
+    }, 60000);
   }
 
   closeSettingsModal() {
+    if (this._driveStatusTimer) { clearInterval(this._driveStatusTimer); this._driveStatusTimer = null; }
     this.setModalActive('settingsModalBackdrop', false);
   }
 
@@ -21897,6 +22588,183 @@ class VacationApp {
   syncCalendarIfEnabled() {
     if (!this.profile || this.profile.calendarSync !== true) return;
     syncLeaveCalendar(this.leaves).catch(() => {});
+  }
+
+  /* ==========================================================================
+   * 72차 — Google 드라이브 자동 백업 (설정 > 데이터)
+   *
+   * · 스위치(연결/해제) · 연결된 계정 · 마지막 백업 시각(상대시간) · 지금 백업 · 드라이브에서 복원
+   * · 클라이언트 ID(drive-config.js)가 비어 있으면 '설정 준비 중' 한 줄만 보이고 다른 기능은 그대로다
+   * · 연결 직후 드라이브에 백업본이 있으면 복원을 제안한다(새 기기·새 설치) — 덮어쓰기 확인
+   * ========================================================================== */
+
+  /** 스위치를 실제 연결 상태에 맞춘다(취소·실패 시 되돌림용) */
+  syncDriveBackupToggle() {
+    this.renderDriveBackupStatus();
+  }
+
+  /** 설정 > 데이터의 드라이브 백업 영역을 지금 상태로 그린다 */
+  renderDriveBackupStatus(overrideText) {
+    const t = document.getElementById('driveBackupToggle');
+    const desc = document.getElementById('driveBackupDesc');
+    const status = document.getElementById('driveBackupStatus');
+    const nowBtn = document.getElementById('driveBackupNowBtn');
+    const resBtn = document.getElementById('driveRestoreBtn');
+    if (!this.drive || !t) return;
+    const configured = this.drive.isConfigured();
+    const connected = configured && this.drive.meta.connected === true;
+    t.checked = connected;
+    t.disabled = !configured;
+    if (nowBtn) nowBtn.disabled = !connected;
+    if (resBtn) resBtn.disabled = !connected;
+
+    if (desc) {
+      if (!configured) desc.textContent = 'Google 드라이브와 연결하면 기록을 자동으로 백업하고 새 기기에서 되살려요';
+      else if (connected) desc.textContent = this.drive.meta.email ? `연결된 계정 · ${this.drive.meta.email}` : 'Google 드라이브에 연결됨';
+      else desc.textContent = '연결하면 기록이 바뀔 때마다 내 Google 드라이브에 자동으로 저장해요';
+    }
+    if (!status) return;
+    if (overrideText) { status.textContent = overrideText; return; }
+    if (!configured) { status.textContent = '지금은 쓸 수 없어요 · 설정 준비 중'; return; }
+    if (!connected) {
+      status.textContent = (this.drive.meta.lastError === 'reauth_required') ? 'Google 연결이 풀렸어요 · 다시 연결해 주세요' : '';
+      return;
+    }
+    let text = this.drive.meta.lastBackupAt
+      ? `마지막 드라이브 백업 · ${driveRelativeTime(this.drive.meta.lastBackupAt)}`
+      : '아직 드라이브에 백업하지 않았어요';
+    if (this.drive.meta.needsReauth) text += ' · 다시 연결이 필요해요';
+    else if (this.drive.meta.pending) text += ' · 저장 대기 중';
+    else if (this.drive.meta.lastError) text += ' · 마지막 저장에 실패했어요';
+    status.textContent = text;
+  }
+
+  /** 스위치: Google 드라이브 연결 / 해제 */
+  async setDriveBackupEnabled(on) {
+    if (!this.drive) return;
+    if (!this.drive.isConfigured()) {
+      this.syncDriveBackupToggle();
+      this.native.showToast('Google 드라이브 백업은 아직 준비 중이에요', 'info');
+      return;
+    }
+    if (!on) {
+      // 해제는 되돌릴 수 있지만 드라이브 접근을 끊는 일 — 한 번 더 묻고, 백업 파일은 지우지 않는다
+      this.showConfirm('Google 드라이브 연결을 해제할까요?\n\n드라이브에 저장된 백업 파일은 그대로 남아요', async () => {
+        await this.drive.disconnect();
+        this.syncDriveBackupToggle();
+        this.native.showToast('Google 드라이브 연결을 해제했어요', 'info');
+      }, { title: '연결 해제', okLabel: '해제', onCancel: () => this.syncDriveBackupToggle() });
+      return;
+    }
+    this.renderDriveBackupStatus('Google 계정으로 연결하는 중…');
+    const res = await this.drive.connect();
+    if (!res || !res.ok) {
+      this.syncDriveBackupToggle();
+      this.native.hapticWarning();
+      this.native.showToast((res && res.message) || 'Google 드라이브에 연결하지 못했어요', 'warning');
+      return;
+    }
+    this.syncDriveBackupToggle();
+    // 연결됐다 — 드라이브에 백업본이 있으면 복원을 먼저 제안한다(새 기기·새 설치 흐름)
+    const remote = await this.drive.fetchRemoteBackup();
+    if (remote && remote.ok && remote.found && remote.valid) {
+      const when = driveRelativeTime(remote.file && remote.file.modifiedTime);
+      const summary = this.backupCountsText(remote.counts);
+      this.showConfirm(
+        `Google 드라이브에 백업본이 있어요\n${when ? when + ' · ' : ''}${summary}\n\n이 백업으로 이 기기를 복구할까요?\n지금 기기 기록을 덮어써요.`,
+        () => this.applyDriveRestore(remote),
+        { title: '드라이브 백업 복원', okLabel: '복원' }
+      );
+      return;
+    }
+    if (remote && remote.ok && remote.found && !remote.valid) {
+      this.native.showToast('드라이브의 백업을 읽지 못해 지금 기록으로 새로 저장할게요', 'info');
+    }
+    const up = await this.drive.uploadNow('connect');
+    this.syncDriveBackupToggle();
+    if (up && up.ok) {
+      this.native.hapticSuccess();
+      this.native.showToast('Google 드라이브에 연결하고 첫 백업을 마쳤어요', 'success');
+    } else {
+      this.native.showToast('연결했어요 · 첫 백업은 다음에 다시 시도할게요', 'info');
+    }
+  }
+
+  /** '지금 백업' — 수동으로 바로 올린다 */
+  async driveBackupNow() {
+    if (!this.drive || !this.drive.isConfigured()) return;
+    if (!this.drive.meta.connected) {
+      this.native.showToast('먼저 Google 드라이브에 연결해 주세요', 'warning');
+      return;
+    }
+    this.renderDriveBackupStatus('지금 백업하는 중…');
+    const res = await this.drive.uploadNow('manual');
+    if (res && res.ok) {
+      this.native.hapticSuccess();
+      this.native.showToast('Google 드라이브에 백업했어요', 'success');
+    } else {
+      this.native.hapticWarning();
+      this.native.showToast((res && res.message) || 'Google 드라이브에 백업하지 못했어요', 'warning');
+    }
+    this.renderDriveBackupStatus();
+  }
+
+  /** '드라이브에서 복원' — 드라이브 백업을 내려받아 보여 주고, 확인하면 덮어쓴다 */
+  async driveRestoreNow() {
+    if (!this.drive || !this.drive.isConfigured()) return;
+    if (!this.drive.meta.connected) {
+      this.native.showToast('먼저 Google 드라이브에 연결해 주세요', 'warning');
+      return;
+    }
+    this.renderDriveBackupStatus('드라이브에서 백업을 확인하는 중…');
+    const remote = await this.drive.fetchRemoteBackup();
+    this.renderDriveBackupStatus();
+    if (!remote || !remote.ok) {
+      this.native.hapticWarning();
+      this.native.showToast((remote && remote.message) || '드라이브에서 백업을 불러오지 못했어요', 'warning');
+      return;
+    }
+    if (!remote.found) {
+      this.showAlert('Google 드라이브에 아직 백업 파일이 없어요', '드라이브 복원');
+      return;
+    }
+    if (!remote.valid) {
+      this.showAlert('Google 드라이브의 백업 파일을 읽지 못했어요', '드라이브 복원');
+      return;
+    }
+    const when = driveRelativeTime(remote.file && remote.file.modifiedTime);
+    this.showConfirm(
+      `Google 드라이브 백업으로 복구할까요?\n\n${when ? when + ' · ' : ''}${this.backupCountsText(remote.counts)}\n\n지금 기기 기록을 덮어써요.`,
+      () => this.applyDriveRestore(remote),
+      { title: '드라이브 복원', okLabel: '복원' }
+    );
+  }
+
+  /** 드라이브 백업을 이 기기에 반영한다 — 백업 파일 복구와 같은 보고·새로고침 경로 */
+  async applyDriveRestore(remote) {
+    if (!remote || !remote.text) return false;
+    const res = await this.drive.restoreRemote(remote.text, remote.file && remote.file.modifiedTime);
+    if (!res || !res.ok) {
+      this.native.hapticWarning();
+      this.showAlert('복구하지 못했어요: ' + ((res && res.error) || '알 수 없는 오류'), '복구 실패');
+      return false;
+    }
+    let msg = `복구 완료\n${this.backupCountsText(res.counts)}을 복원했어요`;
+    const dropped = [];
+    if (res.skipped && res.skipped.leaves) dropped.push(`휴가 ${res.skipped.leaves}건`);
+    if (res.skipped && res.skipped.earnedLeaves) dropped.push(`포상·위로 ${res.skipped.earnedLeaves}건`);
+    if (dropped.length) {
+      msg += `\n\n형식이 맞지 않아 제외한 항목: ${dropped.join(' · ')}\n(날짜·종류·일수 중 하나가 비었거나 잘못된 항목이에요)`;
+    }
+    if (res.warnings && res.warnings.length) {
+      msg += `\n\n${res.warnings.join('\n')}\n겹친 기간은 사용 일수가 두 번 잡힐 수 있으니 ‘등록된 휴가’에서 확인해 주세요.`;
+    }
+    const hasIssue = dropped.length > 0 || (res.warnings && res.warnings.length > 0);
+    setPendingNotice('백업 복구 결과', msg, hasIssue ? 'alert' : 'toast');
+    this.native.hapticSuccess();
+    this.native.showToast('복구했어요', 'success');
+    window.location.reload();
+    return true;
   }
 
   calculateFormTotalDays() {
