@@ -13462,11 +13462,13 @@ class NativeBridge {
  * Google Cloud Console에서 발급받은 OAuth 2.0 클라이언트 ID 두 개를 여기에 붙여 넣으면
  * 설정 > 데이터의 'Google 드라이브 자동 백업'이 바로 켜진다. 코드는 손댈 곳이 없다.
  *
- *   · androidClientId — Android 앱 클라이언트 ID
- *       패키지명 + 디버그/릴리스 서명 SHA-1 로 등록하는 클라이언트.
+ *   · androidClientId — Android 앱 클라이언트 ID (개인용 debug 패키지 com.hoon.vacationboard.debug)
+ *       패키지명 + 디버그 서명 SHA-1 로 등록하는 클라이언트.
  *       고급 설정의 '맞춤 URI 스킴 사용(Enable custom URI scheme)'을 켜야 한다.
- *       리디렉션 URI: com.hoon.vacationboard.debug:/oauth2redirect (개인용 debug)
- *                     com.hoon.vacationboard:/oauth2redirect       (스토어용 release)
+ *       리디렉션 URI: com.hoon.vacationboard.debug:/oauth2redirect
+ *   · androidClientIdRelease — 스토어 release 패키지(com.hoon.vacationboard) 클라이언트 ID
+ *       출시 서명 키의 SHA-1 로 등록. 리디렉션 URI: com.hoon.vacationboard:/oauth2redirect
+ *       (앱은 자기 패키지명을 보고 debug 용/relase 용을 골라 쓴다)
  *   · webClientId     — 웹/PWA 클라이언트 ID
  *       승인된 JavaScript 출처에 이 앱의 웹 배포 주소(예: GitHub Pages 공유본의 출처)를 등록한다.
  *       출처 주소는 개인 식별 문자열이라 스토어 번들에 남지 않게 여기에는 적지 않는다 — 발급 안내 문서 참고.
@@ -13479,8 +13481,11 @@ class NativeBridge {
  * 둘 다 비어 있으면 설정 화면에 '설정 준비 중' 안내만 보이고, 앱의 다른 기능은 그대로 동작한다.
  */
 const DRIVE_BACKUP_CONFIG = {
-  // Android 앱 OAuth 클라이언트 ID (예: '1234567890-xxxxxxxx.apps.googleusercontent.com')
+  // Android 앱 OAuth 클라이언트 ID — 개인용(debug 패키지 com.hoon.vacationboard.debug)용
   androidClientId: '',
+  // Android 앱 OAuth 클라이언트 ID — 스토어 release(패키지 com.hoon.vacationboard)용
+  //   비워 두면 androidClientId 로 대신한다. 스토어 release 는 출시 서명 키의 SHA-1 로 만든 클라이언트가 필요하다.
+  androidClientIdRelease: '',
   // 웹/PWA OAuth 클라이언트 ID (승인된 JavaScript 출처: 웹 공유본 배포 주소의 출처)
   webClientId: '',
 
@@ -13660,7 +13665,10 @@ class DriveBackup {
   }
 
   clientId() {
-    return String((this.platform() === 'native' ? this.cfg.androidClientId : this.cfg.webClientId) || '').trim();
+    if (this.platform() === 'native') {
+      return String(this.cfg.androidClientId || this.cfg.androidClientIdRelease || '').trim();
+    }
+    return String(this.cfg.webClientId || '').trim();
   }
 
   /** 클라이언트 ID 가 들어 있는가 — 비어 있으면 '설정 준비 중' */
@@ -13755,7 +13763,12 @@ class DriveBackup {
     try {
       const plug = this.nativePlugin();
       if (plug && typeof plug.connect === 'function') {
-        const res = await plug.connect({ clientId: this.cfg.androidClientId, scope: this.cfg.scope });
+        // debug·release 패키지가 다른 앱 클라이언트 ID 를 둘 다 넘기면 플러그인이 패키지명으로 고른다
+        const res = await plug.connect({
+          clientId: this.cfg.androidClientId || '',
+          clientIdRelease: this.cfg.androidClientIdRelease || '',
+          scope: this.cfg.scope
+        });
         this.meta.connected = true;
         this.meta.email = String((res && res.email) || '');
         this.meta.needsReauth = false;
