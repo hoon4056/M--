@@ -15870,8 +15870,10 @@ const LongPress = {
     el.classList.add('is-lp-done');
     setTimeout(() => el.classList.remove('is-lp-done'), 200);
     try {
+      // 32차 규칙 — 결과 진동 3종만 쓴다(hapticLight/Medium/Selection 은 폐기). 게이지가 다 차
+      // '삭제 확인' 자리로 넘어가는 순간이므로 warning 한 번.
       const app = window.vacationApp;
-      if (app && app.native && typeof app.native.hapticMedium === 'function') app.native.hapticMedium();
+      if (app && app.native && typeof app.native.hapticWarning === 'function') app.native.hapticWarning();
     } catch (err) { /* 무시 */ }
     // 기존 onclick 핸들러를 그대로 실행한다(확인 대화상자 등 안전장치 유지)
     this._suppressUntil = Date.now() + 600;   // 손을 뗄 때 브라우저가 보내는 click 은 삼킨다
@@ -15899,9 +15901,7 @@ const LongPress = {
     setTimeout(() => el.classList.remove('is-lp-hint'), 380);
     try {
       const native = window.vacationApp && window.vacationApp.native;
-      if (!native) return;
-      if (native.hapticLight) native.hapticLight();
-      if (native.showToast) native.showToast('길게 눌러 주세요', 'info');
+      if (native && native.showToast) native.showToast('길게 눌러 주세요', 'info');
     } catch (err) { /* 무시 */ }
   }
 };
