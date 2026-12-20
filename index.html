@@ -3946,6 +3946,15 @@ body {
 .cal-day.is-today .cal-num { background: var(--ink); color: #fff; }
 .cal-day.is-leave-sched .cal-num { color: var(--ink); font-weight: 600; }
 .cal-day.is-leave-ongoing .cal-num { color: var(--accent); }
+/* 73차 — 오늘 + 진행 중 휴가가 겹쳐도 날짜 숫자는 흰 글씨(3.56:1 → AA 통과). is-leave-* 가 뒤에 와도 이기게 */
+.cal-day.is-today .cal-num,
+.cal-day.is-today.is-leave-ongoing .cal-num,
+.cal-day.is-today.is-leave-sched .cal-num,
+.cal-day.is-today.is-leave-used .cal-num { background: var(--ink); color: #fff; font-weight: 700; }
+/* 73차 — '갈색 = 외출·면회' 통일: 외출은 금색, 영외면회는 짙은 갈색(월 달력·범례·홈 이번 주) */
+.cal-marks .outing-badge.outing-visit,
+.cal-legend .lg-dot.is-visit,
+.hw-dot.is-visit { background: var(--ink-2); background: color-mix(in srgb, var(--gold) 72%, var(--ink)); }
 .cal-band.is-past { background: rgb(var(--accent-rgb) / 10%); }
 .cal-band.is-sched { background: rgb(var(--accent-rgb) / 16%); border-color: rgb(var(--accent-rgb) / 45%); }
 .cal-band.is-ongoing { background: var(--accent); }
@@ -3983,14 +3992,29 @@ body {
 .mini-month .month-title { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); text-align: left; }
 .mini-month.is-current .month-title { color: var(--accent); font-weight: 700; }
 .mini-grid { gap: 2px; }
-.mini-day { border-radius: 2px; background: var(--line-soft); }
+/* 73차 — 연간 히트맵 색 규칙
+   · 모든 휴가는 연한 초록, 오늘이 포함된 달의 일정만 진한 색(휴가=진한 초록, 외출·면회=갈색).
+   · 오늘 + 일정이 겹치면 일정 색을 유지하고 가운데에 작은 검은 네모(+흰 링)를 앉힌다. */
+.mini-day { position: relative; border-radius: 2px; background: var(--line-soft); }
 .mini-day.empty { background: transparent; }
 .mini-day.is-out { background: transparent; border: 1px solid var(--line-soft); }
+.mini-day.is-leave { background: rgb(var(--accent-rgb) / 40%); }
+.mini-day.is-outing-day { background: rgb(var(--gold-rgb) / 30%); border: none; }
+.mini-day.is-strong.is-leave { background: var(--accent); }
+.mini-day.is-strong.is-outing-day { background: var(--gold); }
 .mini-day.is-today { background: var(--ink); }
+.mini-day.is-today.has-event::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 32%; height: 32%; min-width: 3px; min-height: 3px;
+  transform: translate(-50%, -50%);
+  background: var(--ink); border-radius: 1.5px;
+  box-shadow: 0 0 0 1.5px var(--card);
+  z-index: 2;
+}
 /* 연간 범례의 '오늘'도 칸과 같은 잉크색 — 금색은 옛 색이고, 실제 칸은 잉크다 */
 .cal-legend .lg-swatch.is-today { background: var(--ink); }
-.mini-day.is-leave { background: var(--accent); }
-.mini-day.is-leave-past { background: rgb(var(--accent-rgb) / 40%); }
+.cal-legend .lg-swatch.is-leave { background: rgb(var(--accent-rgb) / 40%); }
+.cal-legend .lg-swatch.is-outing-day { background: rgb(var(--gold-rgb) / 30%); }
 
 /* ══════════════════════════════════════════════════════════════
    월급 — 받은 월급 하나를 크게
@@ -4034,28 +4058,48 @@ body {
 
 .pay-timeline { padding: 22px 0 6px; }
 
-/* 68차 — 받은 월급 트랙: 한 칸 = 한 달 봉급(약 11px), 네 덩어리 = 네 계급
-   홈 복무 게이지와 같은 계급 언어를 쓰되, 연속 바가 아니라 '돈이 들어온 달'을 칸으로 센다. */
+/* 73차 — 월급 상단 게이지 C안: 계급별 4구간 스텝 바
+   · 68차의 22개 타일을 걷었다. 네 칸(이병·일병·상병·병장) 각각의 채움 = 그 계급 구간의 금액 대비 받은 비율.
+   · 지금 계급은 accent + '지금' 칩, 지난 계급은 잉크색, 앞으로 받을 계급은 흐리게. */
 .pay-track { margin-top: 18px; }
-.pay-track-groups { display: flex; gap: 8px; }
-.pay-track-group { display: flex; min-width: 0; }
-.pay-track-tiles { display: flex; align-items: flex-end; gap: 2.5px; width: 100%; height: 28px; }
-.pay-tile {
-  flex: 1 1 0; min-width: 0; height: 22px; border-radius: 4px;
-  background: transparent; box-shadow: inset 0 0 0 1px var(--line);
-}
-.pay-tile.is-past { background: var(--accent); box-shadow: none; }
-/* 이번 달 — 이 칸만 위로 솟아 '지금'을 가리킨다(색을 더하지 않는다: 이미 받은 달과 같은 에메랄드) */
-.pay-tile.is-now { height: 28px; }
-.pay-tile.is-now:not(.is-past) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.pay-track-labels { display: flex; gap: 8px; margin-top: 6px; }
-.pay-track-labels span {
-  min-width: 0; text-align: center; font-size: var(--fs-caption); font-weight: 500;
-  color: var(--muted); white-space: nowrap;
-}
-.pay-track-labels span.is-current { color: var(--accent); font-weight: 600; }
+.pay-gauge.is-c { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.pg-c-col { min-width: 0; }
+.pg-c-head { display: flex; align-items: center; gap: 4px; min-height: 20px; font-size: var(--fs-caption); font-weight: 600; color: var(--sub); white-space: nowrap; }
+.pg-c-col.is-past .pg-c-head { color: var(--ink-2); }
+.pg-c-col.is-cur .pg-c-head { color: var(--accent); font-weight: 700; }
+.pg-c-now { font-size: var(--fs-caption); font-weight: 700; line-height: 1; color: var(--accent); background: var(--accent-soft); padding: 2px 5px; border-radius: var(--r-pill); }
+.pg-c-bar { height: 8px; border-radius: 999px; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-soft); overflow: hidden; }
+.pg-c-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transform-origin: left center; }
+.pg-c-meta { display: block; margin-top: 6px; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); white-space: nowrap; }
+.pg-c-col.is-past .pg-c-meta { color: var(--sub); }
+.pg-c-col.is-cur .pg-c-meta { color: var(--accent); font-weight: 600; }
+/* 상태를 보여 주는 1회 모션 — 월급 탭에 들어올 때 계급 바가 왼쪽부터 차오른다 */
+#screen-pay.is-entering .pg-c-bar span { animation: pgBarIn 320ms var(--ease-out) both; }
+@keyframes pgBarIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-.pay-year-head { font-size: var(--fs-caption); border-top: 1px solid var(--line); padding: 14px 0 6px; margin-top: 4px; }
+/* 73차 — 월별 입금: 목적지까지 이어지는 네비게이션 진행선 */
+.pay-month-row .pay-rail { flex: none; width: 22px; align-self: stretch; position: relative; margin-right: 2px; }
+.pay-month-row .pay-rail::before { content: ''; position: absolute; left: 9px; top: -0.5px; bottom: -0.5px; width: 4px; border-radius: 2px; background: var(--line); }
+.pay-month-row.is-past .pay-rail::before,
+.pay-month-row.is-now .pay-rail::before { background: var(--accent); }
+.pay-month-row.is-first .pay-rail::before { top: 50%; border-radius: 999px 999px 2px 2px; }
+.pay-month-row.is-last .pay-rail::before { bottom: 50%; border-radius: 2px 2px 999px 999px; }
+.pay-month-row .pay-rail::after { content: ''; position: absolute; left: 6px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--paper); z-index: var(--z-inline); }
+.pay-month-row.is-future .pay-rail::after { left: 7px; width: 8px; height: 8px; margin-top: -4px; background: var(--paper); box-shadow: inset 0 0 0 1.5px rgb(var(--ink-rgb) / 22%); }
+.pay-month-row.is-now .pay-rail::after { left: 3px; top: auto; bottom: -8px; margin-top: 0; width: 16px; height: 16px; background: var(--card); box-shadow: 0 0 0 4px var(--accent), 0 0 0 6px var(--paper), 0 2px 5px rgb(var(--ink-rgb) / 22%); z-index: 3; }
+.pay-month-row.is-last .pay-rail::after { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--paper); }
+/* 전부 받은 뒤(전역 후) — 마지막 행이 now + last: 퍽이 목적지(행 가운데)에 앉는다 */
+.pay-month-row.is-now.is-last .pay-rail::after { top: 50%; bottom: auto; margin-top: -8px; left: 3px; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 4px var(--accent), 0 0 0 6px var(--paper), 0 2px 5px rgb(var(--ink-rgb) / 22%); }
+/* 받음 여부는 선과 노드가 말한다 — 체크 자리는 스크린리더용 sr-only 만 남긴다 */
+.pay-month-row .pay-month-state { width: 0; overflow: hidden; }
+.pay-month-row .pay-month-state .ico, .pay-month-row .pay-month-state svg { display: none; }
+/* 연도 머리 — 첫 해는 왼쪽 여백 0, 이후 해는 rail 열만큼 들여 진행선을 이어 준다 */
+.pay-year-head { position: relative; }
+.pay-year-head.is-first-head { padding-left: 0; }
+.pay-year-head.has-rail::before { content: ''; position: absolute; left: 9px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--line); }
+.pay-year-head.has-rail.is-paid-head::before { background: var(--accent); }
+
+.pay-year-head { font-size: var(--fs-caption); border-top: 1px solid var(--line); padding: 14px 0 6px 30px; margin-top: 4px; }
 .pay-year-note { margin-left: 6px; font-style: normal; font-weight: 500; color: var(--sub); }
 .pay-year-head:first-child { border-top: 0; }
 .pay-month-row { min-height: 46px; border-top: 1px solid var(--line-soft); }
@@ -4067,10 +4111,93 @@ body {
 .pay-note-line { font-size: var(--fs-caption); color: var(--sub); }
 .pay-unsupported { padding: 22px 0; }
 
-/* 적금 토글·스테퍼는 손가락 표적을 지킨다 */
-.pay-step-btn { width: 40px; height: 40px; border: 1px solid var(--line); background: transparent; }
+/* 적금 토글·스테퍼는 손가락 표적을 지킨다 — 73차에 40/36px → 44px 이상으로 올렸다 */
+.pay-step-btn { width: 44px; height: 44px; border: 1px solid var(--line); background: transparent; }
 .pay-step-btn:active { background: var(--sunken); }
-.pay-savings-pick { background: transparent; border: 1px solid var(--line); }
+.pay-savings-pick { background: transparent; border: 1px solid var(--line); min-height: 44px; min-width: 44px; }
+/* 73차 — 44px 미만이던 배분 스테퍼(+/-) · 적립 내역 삭제 버튼 표적 */
+.alloc-btn { width: 44px; height: 44px; }
+.accrual-item-actions .btn-del { min-width: 44px; min-height: 44px; }
+
+/* 73차 — 적금 이자 반영 토글·연이율 선택 (비과세 월적립 단리, 기본 꺼짐) */
+.pay-interest-field { cursor: pointer; }
+.pay-interest-field .pay-savings-label { flex: 1; }
+.pay-savings-field.is-rate-head { min-height: 36px; }
+.pay-rate-now { font-size: var(--fs-label); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.pay-rate-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+.pay-rate-chip { min-height: 44px; min-width: 64px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: transparent; color: var(--ink-2); font-size: var(--fs-label); font-weight: 500; }
+.pay-rate-chip.is-on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.pay-rate-custom { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.pay-rate-input { width: 104px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pay-rate-unit { font-size: var(--fs-label); font-weight: 600; color: var(--sub); }
+.pay-sum-row.is-interest b { color: var(--accent); }
+/* 73차 — 12px 메타가 --muted(종이 위 4.44:1)면 AA 미달 — 보조색(sub)으로 올린다 */
+.pay-sum-row i { color: var(--sub); }
+.pay-month-note { color: var(--sub); }
+
+/* 73차 — 롱프레스(600ms) 게이지: 누르는 동안 채워지고, 떼면 취소 */
+[data-lp] { --lp-rgb: var(--danger-rgb); position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+[data-lp="gold"] { --lp-rgb: var(--gold-rgb); }
+[data-lp] .lp-gauge { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: var(--z-inline); }
+[data-lp] .lp-gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgb(var(--lp-rgb) / 16%); }
+[data-lp] .lp-gauge::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: rgb(var(--lp-rgb)); border-radius: 0 2px 2px 0; }
+[data-lp].is-lp-holding .lp-gauge::before { animation: lpFill var(--lp-ms, 600ms) linear forwards; }
+[data-lp].is-lp-holding .lp-gauge::after { animation: lpFill var(--lp-ms, 600ms) linear forwards; }
+@keyframes lpFill { from { width: 0; } to { width: 100%; } }
+[data-lp].is-lp-done { animation: lpHoldPop 180ms var(--ease-out); }
+@keyframes lpHoldPop { 0% { transform: scale(0.97); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
+[data-lp].is-lp-hint { animation: lpHint 360ms var(--ease-std); }
+@keyframes lpHint { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+.lp-hint { margin: 8px 0 0; text-align: center; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+
+/* 73차 — 토글 노브 모션: 누르는 동안 노브가 늘어나고, 놓으면 280ms 탄성으로 자리 잡는다 */
+.ios-toggle { transition: background-color 240ms var(--ease-std); }
+.ios-toggle::after { transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
+.ios-toggle:active::after { transform: scaleX(1.16); }
+.ios-toggle:checked:active::after { transform: translateX(18px) scaleX(1.14); transform-origin: right center; }
+@media (prefers-reduced-motion: reduce) {
+  .ios-toggle { transition: none; }
+  .ios-toggle::after { transition: none; }
+  .ios-toggle:active::after { transform: none; }
+  .ios-toggle:checked:active::after { transform: translateX(18px); }
+}
+
+/* 73차 — 드롭다운 메뉴 (펼침·선택 전환 200ms 안팎) */
+.dd-menu { position: fixed; z-index: var(--z-sheet); min-width: 184px; max-width: min(280px, calc(100vw - 16px)); padding: 6px; border-radius: var(--r-lg); background: var(--card); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 8%), 0 10px 26px rgb(var(--ink-rgb) / 16%), inset 0 0 0 1px var(--line); opacity: 0; transform: translateY(-6px) scale(0.96); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.dd-menu.is-open { opacity: 1; transform: translateY(0) scale(1); }
+.dd-menu.is-closing { opacity: 0; transform: translateY(-4px) scale(0.98); transition-duration: 160ms; }
+.dd-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--r-md); background: transparent; text-align: left; color: var(--ink); font-size: var(--fs-label); font-weight: 500; }
+.dd-item:active { background: var(--sunken); }
+.dd-item.is-selected { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.dd-label { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.dd-label b { font-weight: inherit; font-size: var(--fs-label); white-space: nowrap; }
+.dd-label small { font-size: var(--fs-caption); font-weight: 500; color: var(--sub); margin-top: 1px; }
+.dd-item.is-selected .dd-label small { color: var(--accent); }
+.dd-badge { flex: none; font-size: var(--fs-caption); font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 2px 6px; border-radius: var(--r-pill); }
+.dd-item.is-selected .dd-badge { background: var(--card); }
+.dd-check { flex: none; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity 160ms var(--ease-std), transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dd-check .ico { width: 18px; height: 18px; }
+.dd-item.is-selected .dd-check { opacity: 1; transform: scale(1); }
+
+/* 73차 — 도감 시대 세그먼트 컨트롤: 흰 선택 필이 200ms 미끄러져 앉는다 */
+.dex-erachips { padding: 14px 20px 12px 20px; }
+.dex-seg { position: relative; display: flex; align-items: stretch; width: 100%; padding: 3px; border-radius: var(--r-pill); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-soft); isolation: isolate; }
+.dex-seg-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: var(--r-pill); background: var(--card); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 12%), inset 0 0 0 1px var(--line); z-index: 0; pointer-events: none; transition: transform 200ms var(--ease-out), width 200ms var(--ease-out); }
+.dex-erachips .dex-chip { position: relative; z-index: 1; flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--sub); font-size: var(--fs-label); font-weight: 500; justify-content: center; white-space: nowrap; }
+.dex-erachips .dex-chip.active { background: transparent; color: var(--ink); font-weight: 700; border: 0; }
+.dex-erachips .dex-chip:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { .dex-seg-pill { transition: none; } }
+
+/* 73차 — 마이크로인터랙션: 값이 바뀐 지점에만 짧게 반응한다 */
+@keyframes valueBump { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.is-bumped { animation: valueBump 220ms var(--ease-out); }
+.pay-combined-total.is-bumped { transform-origin: left center; }
+#paySavingsMonthly.is-bumped { transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .is-bumped { animation: none; }
+  #screen-pay.is-entering .pg-c-bar span { animation: none; }
+  [data-lp].is-lp-done, [data-lp].is-lp-hint { animation: none; }
+}
 
 /* ══════════════════════════════════════════════════════════════
    도감 — 수집 화면의 정체성은 지키고, 머리·칩·타일만 같은 종이 위로
@@ -4900,7 +5027,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
             <div class="pay-track" id="payTrack" role="img"></div>
             <div class="pay-hero-row">
               <span>본봉 합계 <b id="payTotal">0원</b></span>
-              <span id="payPct">0%</span>
+              <span id="payPct">0개월</span>
             </div>
             <div class="pay-facts">
               <div class="pay-fact">
@@ -4992,7 +5119,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
           <div class="dex-bar-left">
             <div class="dex-bar-title" id="dexBarTitle">타임 크로니클</div>
           </div>
-          <button class="dex-chip-action" type="button" id="dexPeekBtn" onclick="window.vacationApp.dexBarAction()">도감 선택</button>
+          <button class="dex-chip-action" type="button" id="dexPeekBtn" aria-haspopup="menu" aria-expanded="false" onclick="window.vacationApp.dexBarAction()">도감 선택</button>
         </div>
         <div class="dex-scroll" id="dexScroll">
           <div id="dexHero"></div>
@@ -5162,21 +5289,21 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.72 (72)</span>
+          <span class="setting-value" id="appVersionText">1.0.73 (73)</span>
         </div>
       </div>
 
       <div class="setting-group" data-settings-group="초기화">
         <div class="setting-group-title">초기화</div>
-        <button class="btn-sub" style="width:100%;" onclick="window.vacationApp.confirmRelaunchOnboarding()">군종·기본 설정 처음부터</button>
-        <div class="setting-desc">기록은 남아요</div>
+        <button class="btn-sub" style="width:100%;" data-lp="gold" onclick="window.vacationApp.confirmRelaunchOnboarding()">군종·기본 설정 처음부터</button>
+        <div class="setting-desc">길게 눌러 실행 · 기록은 남아요</div>
       </div>
 
       <!-- 기록 삭제 — 초기화(설정 다시 고르기)와 섞이지 않게 따로 둔다(43차) -->
       <div class="setting-group" data-settings-group="기록 삭제">
         <div class="setting-group-title">기록 삭제</div>
-        <button id="clearAllRecordsBtn" class="btn-sub btn-quiet-danger" style="width:100%;" onclick="window.vacationApp.confirmClearAllRecords()">모든 기록 삭제</button>
-        <div class="setting-desc">두 번 확인해요 · 되돌릴 수 없어요</div>
+        <button id="clearAllRecordsBtn" class="btn-sub btn-quiet-danger" style="width:100%;" data-lp onclick="window.vacationApp.confirmClearAllRecords()">모든 기록 삭제</button>
+        <div class="setting-desc">길게 눌러 실행 · 두 번 확인해요 · 되돌릴 수 없어요</div>
       </div>
     </div>
   </div>
@@ -5454,8 +5581,9 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
       <button id="leaveSheetSlots" type="button" class="leave-sheet-slots" style="display:none;" onclick="window.vacationApp.openLeaveSlotsFromSheet()">날짜별 약속 보기</button>
       <div class="leave-sheet-actions">
         <button class="btn-add" style="flex:1;" onclick="window.vacationApp.editLeaveFromSheet()">수정</button>
-        <button class="btn-sub btn-quiet-danger" style="flex:1;" onclick="window.vacationApp.deleteLeaveFromSheet()">삭제</button>
+        <button class="btn-sub btn-quiet-danger" style="flex:1;" data-lp onclick="window.vacationApp.deleteLeaveFromSheet()">삭제</button>
       </div>
+      <p class="lp-hint">삭제는 길게 눌러 실행해요</p>
     </div>
   </div>
 
@@ -5653,7 +5781,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.72', code: 72 };
+window.__APP_BUILD__ = { version: '1.0.73', code: 73 };
 
 const __STORE_BUILD__ = true;
 
@@ -6829,12 +6957,20 @@ function militaryPaySummary(timeline, nowInput) {
 /* ── 장병내일준비적금 — 본봉과 절대 섞지 않는다 ─────────────────
  * · 월 납입 한도 55만 원(5만 원 단위), 정부 매칭지원금은 납입 원금의 100%.
  * · 매칭지원금은 전역(만기) 때 원금과 함께 한 번에 들어오므로 '매달 받는 월급'이 아니다.
- * · 이자는 계산하지 않는다(은행·가입 시점에 따라 달라 화면에서 단정하지 않는다).
+ * · 이자는 사용자가 '이자 반영'을 켤 때만 계산한다(73차) — 은행·가입 시점에 따라 달라
+ *   모르는 채로 단정하지 않는다. 공식은 비과세 월적립 단리:
+ *     이자 = 월납입액 × n(n+1)/2 × 연이율 ÷ 12,  n = 납입 개월 수, 원 단위 절사.
+ *   매칭지원금은 이자의 100%가 아니라 **원금의 100%**만이다(이자에는 매칭 없음).
  */
 const PAY_SAVINGS_MIN = 50000;
 const PAY_SAVINGS_MAX = 550000;
 const PAY_SAVINGS_STEP = 50000;
 const PAY_SAVINGS_MATCH_RATE = 1;
+const PAY_SAVINGS_RATE_PRESETS = [5.0, 5.5, 6.0];
+const PAY_SAVINGS_RATE_DEFAULT = 5.0;
+const PAY_SAVINGS_RATE_MIN = 0;
+const PAY_SAVINGS_RATE_MAX = 10;      // 0.0~10.0%, 0.1 단위
+const PAY_SAVINGS_RATE_STEP = 0.1;
 
 function clampSavingsMonthly(value) {
   const v = roundDown10(Number(value) || 0);
@@ -6843,11 +6979,31 @@ function clampSavingsMonthly(value) {
   return Math.round(v / PAY_SAVINGS_STEP) * PAY_SAVINGS_STEP;
 }
 
+/** 연이율 0.0~10.0%, 0.1 단위로 정리한다(잘못된 값이면 기본 5.0) */
+function clampSavingsRate(value) {
+  const v = Number(value);
+  if (!isFinite(v)) return PAY_SAVINGS_RATE_DEFAULT;
+  // 0.1 단위 반올림 — 5.55 처럼 부동소수 오차(55.4999…)가 있는 값도 반올림되게 1e-9 를 더한다
+  const r = Math.round((v + (v >= 0 ? 1e-9 : -1e-9)) * 10) / 10;
+  if (r < PAY_SAVINGS_RATE_MIN) return PAY_SAVINGS_RATE_MIN;
+  if (r > PAY_SAVINGS_RATE_MAX) return PAY_SAVINGS_RATE_MAX;
+  return Math.round(r * 10) / 10;
+}
+
+/** 비과세 월적립 단리 이자 — 월납입액 × n(n+1)/2 × 연이율/12, 원 단위 절사 */
+function savingsSimpleInterest(monthly, count, ratePct) {
+  const n = Math.max(0, Math.round(Number(count) || 0));
+  const r = Number(ratePct) || 0;
+  if (n <= 0 || !(monthly > 0) || !(r > 0)) return 0;
+  return Math.floor((monthly * (n * (n + 1) / 2) * (r / 100)) / 12);
+}
+
 /**
- * 적금 만기 예상 — 납입 원금과 정부 매칭지원금을 따로 돌려준다.
- * savings = { enabled, monthly, startMonth 'YYYY-MM' }
+ * 적금 만기 예상 — 납입 원금과 정부 매칭지원금(그리고 켰을 때만 이자)을 따로 돌려준다.
+ * savings = { enabled, monthly, startMonth 'YYYY-MM', interestEnabled, interestRate }
  * 반환: { monthly, months: [{key, date, amount, paid}], count, principal, paidPrincipal,
- *         matching, paidMatching, total, paidTotal, startMonth, endMonth }
+ *         matching, paidMatching, total, paidTotal, interest, interestEnabled, interestRate,
+ *         maturity, startMonth, endMonth }
  */
 function militarySavingsPlan(timeline, savings, nowInput) {
   if (!timeline || !savings || savings.enabled !== true) return null;
@@ -6860,10 +7016,14 @@ function militarySavingsPlan(timeline, savings, nowInput) {
 
   // 납입은 입대월부터 가능하다(가입 시점·부대에 따라 입대월에 넣는 경우가 있다).
   //  기본값만 '입대 다음 달' — 처음부터 21개월을 꽉 채우는 쪽이 흔하다.
+  //  73차 — 전수점검에서 찾은 버그: 입대월의 급여일(10일, 휴일이면 전날)이 입대 **전**이면
+  //  그 달 납입은 있을 수 없다(예: 2026-04-18 입대 → 4월 납입일 4-10 < 입대일 → 5월부터).
   const earliest = monthKeyOf(enlist);
   const lastMonth = monthKeyOf(discharge);
+  const [ey, em] = earliest.split('-').map(Number);
+  const firstValid = payDayForMonth(ey, em - 1) < enlist ? nextMonthKey(enlist) : earliest;
   let startMonth = /^\d{4}-\d{2}$/.test(savings.startMonth || '') ? savings.startMonth : nextMonthKey(enlist);
-  if (startMonth < earliest) startMonth = earliest;
+  if (startMonth < firstValid) startMonth = firstValid;
   if (startMonth > lastMonth) startMonth = lastMonth;
 
   const rows = [];
@@ -6875,13 +7035,15 @@ function militarySavingsPlan(timeline, savings, nowInput) {
     guard += 1;
     const payDate = payDayForMonth(y, m);
     if (payDate > discharge) break;               // 전역 뒤에는 납입할 수 없다
-    const dateStr = formatDate(payDate);
-    rows.push({
-      key: `${y}-${String(m + 1).padStart(2, '0')}`,
-      date: dateStr,
-      amount: monthly,
-      paid: dateStr <= todayStr
-    });
+    if (payDate >= enlist) {                      // 입대 전 납입일은 건너뛴다(73차 버그 수정)
+      const dateStr = formatDate(payDate);
+      rows.push({
+        key: `${y}-${String(m + 1).padStart(2, '0')}`,
+        date: dateStr,
+        amount: monthly,
+        paid: dateStr <= todayStr
+      });
+    }
     if (y === discharge.getFullYear() && m === discharge.getMonth()) break;
     m += 1;
     if (m > 11) { m = 0; y += 1; }
@@ -6891,6 +7053,9 @@ function militarySavingsPlan(timeline, savings, nowInput) {
   const paidPrincipal = rows.filter((r) => r.paid).reduce((a, r) => a + r.amount, 0);
   const matching = Math.floor(principal * PAY_SAVINGS_MATCH_RATE);
   const paidMatching = Math.floor(paidPrincipal * PAY_SAVINGS_MATCH_RATE);
+  const interestEnabled = savings.interestEnabled === true;
+  const interestRate = clampSavingsRate(savings.interestRate);
+  const interest = interestEnabled ? savingsSimpleInterest(monthly, rows.length, interestRate) : 0;
 
   return {
     monthly,
@@ -6902,6 +7067,10 @@ function militarySavingsPlan(timeline, savings, nowInput) {
     paidMatching,
     total: principal + matching,
     paidTotal: paidPrincipal + paidMatching,
+    interestEnabled,
+    interestRate,
+    interest,
+    maturity: principal + matching + interest,
     startMonth: rows.length ? rows[0].key : startMonth,
     endMonth: rows.length ? rows[rows.length - 1].key : lastMonth,
     matchRate: PAY_SAVINGS_MATCH_RATE
@@ -10252,6 +10421,7 @@ class DexUI {
   leave() {
     const overlay = document.getElementById('dexOverlay');
     if (!overlay) return;
+    if (typeof Dropdown !== 'undefined') Dropdown.close();
     this.closeEncounter();
     this.closeDetail(true);
     this.closeStorySheet();
@@ -10403,16 +10573,42 @@ class DexUI {
     const host = document.getElementById('dexEraChips');
     if (!host) return;
     const eras = sched.eras.filter((e) => e.total > 0);
-    // 칩의 '전체 N/22'는 위의 진행 링과 같은 숫자다 — 링이 이미 말하므로 칩은 '전체'만(30차)
+    // 73차 — 시대 칩을 세그먼트 컨트롤로. '전체' + 시대 버튼(최대 4개)을 한 트랙에 두고
+    //   선택 배경(흰 필)이 200ms 동안 옮겨 앉는다. 클래스(.dex-chip · .active)와 data-era 는
+    //   스크롤 스파이·기존 테스트와의 계약 그대로 둔다. 횟수는 버튼 안 글자를 짧게 지키려고
+    //   화면에 적지 않고 aria-label 에만 남긴다(시대 섹션 머리가 이미 횟수를 말한다).
     const all = `<button type="button" class="dex-chip ${this.activeEra ? '' : 'active'}" data-era="all"
+        aria-current="${this.activeEra ? 'false' : 'true'}"
         onclick="window.vacationApp.scrollToEra('all')">전체</button>`;
-    host.innerHTML = all + eras.map((era) => {
+    const segs = eras.map((era) => {
       const prog = st.eraProgress.find((p) => p.key === era.key) || { unlocked: 0, total: era.total };
       const active = this.activeEra === era.key;
+      const name = esc(era.name.split(' · ')[0]);
       return `<button type="button" class="dex-chip ${active ? 'active' : ''}" data-era="${era.key}"
-        aria-current="${active ? 'true' : 'false'}"
-        onclick="window.vacationApp.scrollToEra('${era.key}')">${esc(era.name.split(' · ')[0])}<span class="n">${prog.unlocked}/${era.total}</span></button>`;
+        aria-current="${active ? 'true' : 'false'}" aria-label="${name} ${prog.unlocked}/${era.total}"
+        onclick="window.vacationApp.scrollToEra('${era.key}')">${name}</button>`;
     }).join('');
+    host.innerHTML = `<div class="dex-seg" role="group" aria-label="지질 시대">${all}${segs}<span class="dex-seg-pill" aria-hidden="true"></span></div>`;
+    this._syncSegPill();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this._syncSegPill());
+  }
+
+  /** 세그먼트 컨트롤의 선택 필을 지금 시대 버튼 아래로 옮긴다(200ms 슬라이드) */
+  _syncSegPill() {
+    const host = document.getElementById('dexEraChips');
+    if (!host) return;
+    const pill = host.querySelector('.dex-seg-pill');
+    const active = host.querySelector('.dex-chip.active') || host.querySelector('.dex-chip');
+    if (!pill || !active) return;
+    const w = active.offsetWidth;
+    if (!w) return;
+    if (!pill.style.width) pill.style.transition = 'none';
+    pill.style.width = `${w}px`;
+    pill.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (pill.style.transition === 'none') {
+      void pill.offsetWidth;
+      pill.style.transition = '';
+    }
   }
 
   /**
@@ -10449,6 +10645,7 @@ class DexUI {
       c.classList.toggle('active', on);
       if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
     });
+    this._syncSegPill();
   }
 
   cardState(sp, st) {
@@ -11679,13 +11876,36 @@ class DexUI {
     if (bd) Sheet.open(bd, { onRequestClose: () => this.closeTracks() });
   }
 
-  /** 도감 헤더 오른쪽 칩 — 내 도감이면 도감 선택, 엇보기 중이면 내 도감으로 돌아가기 */
+  /** 도감 헤더 오른쪽 칩 — 내 도감이면 '도감 선택' 드롭다운, 엿보기 중이면 내 도감으로 돌아가기 */
   dexBarAction() {
     if (this.peek) {
       this.pickTrack(this.myTrack());
       return;
     }
-    this.openTracks();
+    const anchor = document.getElementById('dexPeekBtn');
+    if (!anchor || typeof Dropdown === 'undefined') { this.openTracks(); return; }
+    // 73차 — 도감 선택을 드롭다운 메뉴로. 3군 트랙을 한 번에 펼쳐 고른다(200ms 펼침·선택 전환).
+    if (Dropdown.isOpen('dex-track')) { Dropdown.close(); return; }
+    const mine = this.myTrack();
+    const items = ['army', 'navy', 'air_force'].map((t) => {
+      const isMine = t === mine;
+      const label = isMine ? this.dexBranchName(this.schedule, false) : DEX_TRACK_LABEL[t];
+      return {
+        value: t,
+        label: `${label} 도감`,
+        sub: `${DEX_TOTALS[t]}종`,
+        badge: isMine ? '내 도감' : '',
+        selected: (!this.peek && t === mine) || (this.peek && t === this.viewTrack)
+      };
+    });
+    Dropdown.open({
+      id: 'dex-track',
+      anchor,
+      align: 'right',
+      label: '도감 선택',
+      items,
+      onPick: (t) => this.pickTrack(t)
+    });
   }
 
   closeTracks() {
@@ -11832,7 +12052,7 @@ function saveHomeUi(patch) {
  * 매칭지원금은 본봉과 다른 돈(전역 때 100% 지원)이므로 따로 저장하고 따로 보여준다.
  * enabled 는 "반영할지"를 사용자에게 직접 묻는 값 — 기본은 꺼짐(모르는 채로 단정하지 않는다).
  */
-const DEFAULT_PAY_SAVINGS = { enabled: false, monthly: 550000, startMonth: '' };
+const DEFAULT_PAY_SAVINGS = { enabled: false, monthly: 550000, startMonth: '', interestEnabled: false, interestRate: 5.0 };
 
 function loadPaySavings() {
   const out = { ...DEFAULT_PAY_SAVINGS };
@@ -11845,6 +12065,11 @@ function loadPaySavings() {
     const v = Number(parsed.monthly);
     out.monthly = (isFinite(v) && v >= 50000 && v <= 550000) ? Math.round(v / 50000) * 50000 : 550000;
     out.startMonth = /^\d{4}-\d{2}$/.test(String(parsed.startMonth || '')) ? String(parsed.startMonth) : '';
+    // 73차 — 이자 반영 토글·연이율. 옜 기록에 없으면 꺼짐·5.0% (모르는 채로 단정하지 않는다)
+    out.interestEnabled = parsed.interestEnabled === true;
+    const r = Number(parsed.interestRate);
+    out.interestRate = isFinite(r) && parsed.interestRate !== null && parsed.interestRate !== '' && parsed.interestRate !== undefined
+      ? clampSavingsRate(r) : PAY_SAVINGS_RATE_DEFAULT;
   } catch (e) {
     // 읽기 실패 = 기본값
   }
@@ -11858,6 +12083,8 @@ function savePaySavings(settings) {
   const v = Number(next.monthly);
   next.monthly = (isFinite(v) && v >= 50000 && v <= 550000) ? Math.round(v / 50000) * 50000 : 550000;
   next.startMonth = /^\d{4}-\d{2}$/.test(String(next.startMonth || '')) ? String(next.startMonth) : '';
+  next.interestEnabled = next.interestEnabled === true;
+  next.interestRate = clampSavingsRate(next.interestRate);
   safeStorageSet(STORAGE_KEYS.PAY_SAVINGS, JSON.stringify(next));
   return next;
 }
@@ -15550,6 +15777,303 @@ const Pressable = {
 
 
 /**
+ * ui/longpress.js — 롱프레스 게이지 (73차)
+ *
+ * 사용자(2026-12-20):
+ *   "중요한 버튼에는 롱프레스 적용하자. 일정 삭제하는 버튼들, 그리고 설정에 군종초기화랑
+ *    기록삭제버튼은 필수적용하고… 누르고있을때 그 게이지처럼 차는 그래픽도 알지?"
+ *   뮤즈(쇼츠 정리): 롱프레스는 실수가 적은 대신 발견 가능성이 낮다 → 되돌리기 어려운 동작에만,
+ *     일반 탭 경로(확인 대화상자)도 남기고, **600ms 게이지**가 차는 동안 떼면 취소된다.
+ *
+ * 동작
+ *   · 대상: `data-lp` 속성이 붙은 버튼(정적 HTML · 동적으로 그리는 목록 버튼 모두).
+ *   · pointerdown(터치·마우스) → 600ms 동안 `.lp-gauge` 가 차오른다. 손을 떼거나 10px 넘게
+ *     움직이거나 취소되면 그 자리에서 멈추고 아무 일도 일어나지 않는다.
+ *   · 600ms 를 채우면 짧은 진동 뒤 대상의 기존 onclick 을 그대로 실행한다 — 확인 대화상자 등
+ *     기존 안전장치는 하나도 걷어 내지 않는다.
+ *   · 포인터로 생긴 짧은 탭(click detail >= 1)은 막고 "길게 눌러 주세요" 안내만 띄운다.
+ *     키보드·보조기술·프로그램 호출(click detail 0)은 그대로 통과(접근성).
+ *   · 동작 방식이 예전과 같아야 하는 기존 테스트·호출부는 `data-lp` 가 없으므로 영향이 없다.
+ */
+const LongPress = {
+  MS: 600,
+  MOVE_TOLERANCE: 10,
+  _active: null,
+  _timer: 0,
+  _sx: 0,
+  _sy: 0,
+  _allow: null,
+  _suppressUntil: 0,
+  _bound: false,
+
+  init() {
+    if (this._bound) return;
+    this._bound = true;
+    document.addEventListener('pointerdown', (e) => this.onDown(e), { passive: false });
+    document.addEventListener('pointerup', () => this.cancel(), true);
+    document.addEventListener('pointercancel', () => this.cancel(), true);
+    document.addEventListener('pointermove', (e) => this.onMove(e), { passive: true });
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.closest && e.target.closest('[data-lp]')) e.preventDefault();
+    }, true);
+    document.addEventListener('click', (e) => this.onClick(e), true);
+  },
+
+  onDown(e) {
+    // 마우스 오른쪽·가운데 버튼은 대상 아님
+    if (e.button !== undefined && e.button !== 0) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-lp]') : null;
+    if (!el) return;
+    if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    // 터치에서 글자 선택·콜아웃·스크롤 들머리를 막는다(움직이면 아래 onMove 가 취소한다)
+    try { e.preventDefault(); } catch (err) { /* 무시 */ }
+    this.cancel();
+    this._active = el;
+    this._sx = e.clientX || 0;
+    this._sy = e.clientY || 0;
+    let gauge = el.querySelector(':scope > .lp-gauge');
+    if (!gauge) {
+      gauge = document.createElement('span');
+      gauge.className = 'lp-gauge';
+      gauge.setAttribute('aria-hidden', 'true');
+      el.appendChild(gauge);
+    }
+    el.style.setProperty('--lp-ms', `${this.MS}ms`);
+    // 애니메이션을 처음부터 다시 — 클래스 제거 → 강제 리플로우 → 추가
+    el.classList.remove('is-lp-holding', 'is-lp-done');
+    void el.offsetWidth;
+    el.classList.add('is-lp-holding');
+    this._timer = setTimeout(() => this.complete(), this.MS);
+  },
+
+  onMove(e) {
+    if (!this._active) return;
+    const dx = (e.clientX || 0) - this._sx;
+    const dy = (e.clientY || 0) - this._sy;
+    if (Math.hypot(dx, dy) > this.MOVE_TOLERANCE) this.cancel();
+  },
+
+  cancel() {
+    if (this._timer) clearTimeout(this._timer);
+    this._timer = 0;
+    const el = this._active;
+    this._active = null;
+    if (el) el.classList.remove('is-lp-holding');
+  },
+
+  complete() {
+    const el = this._active;
+    this._timer = 0;
+    this._active = null;
+    if (!el) return;
+    el.classList.remove('is-lp-holding');
+    el.classList.add('is-lp-done');
+    setTimeout(() => el.classList.remove('is-lp-done'), 200);
+    try {
+      const app = window.vacationApp;
+      if (app && app.native && typeof app.native.hapticMedium === 'function') app.native.hapticMedium();
+    } catch (err) { /* 무시 */ }
+    // 기존 onclick 핸들러를 그대로 실행한다(확인 대화상자 등 안전장치 유지)
+    this._suppressUntil = Date.now() + 600;   // 손을 뗄 때 브라우저가 보내는 click 은 삼킨다
+    this._allow = el;
+    try { el.click(); } catch (err) { console.error('longpress click error:', err); }
+    this._allow = null;
+  },
+
+  onClick(e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-lp]') : null;
+    if (!el) return;
+    if (this._allow && (e.target === this._allow || this._allow.contains(e.target))) return; // 롱프레스가 실행한 click
+    if (e.detail === 0) return;   // 키보드·보조기술·프로그램 click 은 늘 통과(접근성)
+    if (Date.now() < this._suppressUntil) { e.preventDefault(); e.stopPropagation(); return; } // 롱프레스 직후 따라오는 click
+    e.preventDefault();
+    e.stopPropagation();
+    this.hint(el);
+  },
+
+  /** 짧게 눌렀을 때 — 실행하지 않고 흔들림 + 한 줄 안내로 '길게'를 알려 준다 */
+  hint(el) {
+    el.classList.remove('is-lp-hint');
+    void el.offsetWidth;
+    el.classList.add('is-lp-hint');
+    setTimeout(() => el.classList.remove('is-lp-hint'), 380);
+    try {
+      const native = window.vacationApp && window.vacationApp.native;
+      if (!native) return;
+      if (native.hapticLight) native.hapticLight();
+      if (native.showToast) native.showToast('길게 눌러 주세요', 'info');
+    } catch (err) { /* 무시 */ }
+  }
+};
+
+try { window.LongPress = LongPress; } catch (e) { /* 무시 */ }
+
+
+/**
+ * ui/dropdown.js — 드롭다운 메뉴 (73차)
+ *
+ * 사용자(2026-12-20):
+ *   "드롭다운 메뉴도 적극 활용해줘. 직관성과 세련, 이 두 가지를 위해서 드롭다운 메뉴가 유용할거야."
+ *   뮤즈(쇼츠 정리): 작은 UI 모션은 150~250ms — 펼침·선택 배경 이동을 200ms 안팎으로.
+ *
+ * 쓰는 법
+ *   Dropdown.open({
+ *     id: 'dex-track',
+ *     anchor: buttonEl,                  // 기준 버튼(아래에 붙는다)
+ *     align: 'right' | 'left',           // 버튼의 어느 모서리에 맞출지 (기본 right)
+ *     label: '도감 선택',                 // role="menu" 의 이름
+ *     items: [{ value, label, sub, badge, selected }],
+ *     onPick: (value) => { … }
+ *   });
+ *   Dropdown.close();  Dropdown.isOpen(id?)
+ *
+ * · 바깥을 누르거나 ESC · 스크롤 · 화면 크기가 바뀌면 닫힌다.
+ * · 항목을 고르면 체크가 160ms 안에 뜨고, 그 뒤 onPick → 닫힘(선택 전환을 눈으로 본다).
+ * · z-index 는 시트와 같은 층(--z-sheet)이지만 대화상자(--z-dialog)보다 아래다.
+ */
+const Dropdown = {
+  DUR: 200,
+  _menu: null,
+  _opts: null,
+  _closeTimer: 0,
+  _pickTimer: 0,
+  _bound: false,
+
+  init() {
+    if (this._bound) return;
+    this._bound = true;
+    document.addEventListener('pointerdown', (e) => {
+      if (!this._menu || !this._menu.classList.contains('is-open')) return;
+      if (this._menu.contains(e.target)) return;
+      if (this._opts && this._opts.anchor && (e.target === this._opts.anchor || this._opts.anchor.contains(e.target))) return;
+      this.close();
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this._menu && this._menu.classList.contains('is-open')) {
+        e.stopPropagation();
+        this.close();
+      }
+    }, true);
+    document.addEventListener('scroll', (e) => {
+      if (!this._menu || !this._menu.classList.contains('is-open')) return;
+      if (this._menu.contains(e.target)) return;
+      this.close();
+    }, true);
+    window.addEventListener('resize', () => { if (this._menu) this.close(); });
+  },
+
+  isOpen(id) {
+    if (!this._menu || !this._menu.classList.contains('is-open')) return false;
+    if (!id) return true;
+    return !!(this._opts && this._opts.id === id);
+  },
+
+  open(opts) {
+    if (!opts || !opts.anchor) return;
+    this._clearTimers();
+    if (this._closing) { if (this._closing.parentNode) this._closing.parentNode.removeChild(this._closing); this._closing = null; }
+    if (this._menu) {
+      this._restoreAnchor();
+      this._menu.remove();
+      this._menu = null;
+    }
+    const menu = document.createElement('div');
+    menu.className = 'dd-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', opts.label || '메뉴');
+    const items = (opts.items || []).map((it) => {
+      const sel = it.selected === true;
+      return `<button type="button" role="menuitemradio" aria-checked="${sel ? 'true' : 'false'}"`
+        + ` class="dd-item${sel ? ' is-selected' : ''}" data-value="${String(it.value).replace(/"/g, '&quot;')}"${it.disabled ? ' disabled' : ''}>`
+        + `<span class="dd-label"><b>${it.label || ''}</b>${it.sub ? `<small>${it.sub}</small>` : ''}</span>`
+        + (it.badge ? `<span class="dd-badge">${it.badge}</span>` : '')
+        + `<span class="dd-check" aria-hidden="true">${typeof Icon !== 'undefined' ? Icon.svg('check') : ''}</span>`
+        + '</button>';
+    }).join('');
+    menu.innerHTML = items;
+    if (typeof Icon !== 'undefined') Icon.hydrate(menu);
+    document.body.appendChild(menu);
+    this._menu = menu;
+    this._opts = opts;
+
+    // 위치 — 기준 버튼 아래. 화면 밖으로 넘치면 위로 뒤집거나 좌우를 붙인다.
+    const rect = opts.anchor.getBoundingClientRect();
+    const mw = menu.offsetWidth;
+    const mh = menu.offsetHeight;
+    const gap = 6;
+    const margin = 8;
+    const align = opts.align || 'right';
+    let left = align === 'right' ? rect.right - mw : rect.left;
+    left = Math.max(margin, Math.min(window.innerWidth - mw - margin, left));
+    let top = rect.bottom + gap;
+    if (top + mh + margin > window.innerHeight) {
+      const above = rect.top - gap - mh;
+      top = above >= margin ? above : Math.max(margin, window.innerHeight - mh - margin);
+    }
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    const r2 = opts.anchor.getBoundingClientRect();
+    menu.style.transformOrigin = `${align === 'right' ? Math.min(mw, Math.max(0, r2.right - left)) : Math.max(0, Math.min(mw, r2.left - left))}px ${top >= rect.bottom ? 0 : mh}px`;
+    if (opts.anchor.hasAttribute('aria-haspopup')) opts.anchor.setAttribute('aria-expanded', 'true');
+
+    menu.addEventListener('click', (e) => this.onMenuClick(e));
+    void menu.offsetWidth;
+    menu.classList.add('is-open');
+  },
+
+  onMenuClick(e) {
+    const item = e.target.closest ? e.target.closest('.dd-item') : null;
+    if (!item || !this._menu || !this._opts) return;
+    if (item.disabled) return;
+    const value = item.dataset.value;
+    this._menu.querySelectorAll('.dd-item').forEach((b) => {
+      const on = b === item;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const opts = this._opts;
+    if (this._pickTimer) clearTimeout(this._pickTimer);
+    // 선택 전환(체크 표시·하이라이트)을 160ms 보여 준 뒤 실행하고 닫는다
+    this._pickTimer = setTimeout(() => {
+      this._pickTimer = 0;
+      try { if (opts.onPick) opts.onPick(value); } catch (err) { console.error('dropdown pick error:', err); }
+      this.close();
+    }, 160);
+  },
+
+  close() {
+    this._clearTimers();
+    if (!this._menu) return;
+    const menu = this._menu;
+    const opts = this._opts;
+    this._menu = null;
+    this._opts = null;
+    this._restoreAnchor(opts && opts.anchor);
+    menu.classList.remove('is-open');
+    menu.classList.add('is-closing');
+    this._closing = menu;
+    this._closeTimer = setTimeout(() => {
+      this._closeTimer = 0;
+      if (menu.parentNode) menu.parentNode.removeChild(menu);
+      if (this._closing === menu) this._closing = null;
+    }, this.DUR + 40);
+  },
+
+  _restoreAnchor(anchor) {
+    const a = anchor || (this._opts && this._opts.anchor);
+    if (a && a.hasAttribute('aria-haspopup')) a.setAttribute('aria-expanded', 'false');
+  },
+
+  _clearTimers() {
+    if (this._pickTimer) { clearTimeout(this._pickTimer); this._pickTimer = 0; }
+    if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = 0; }
+  }
+};
+
+try { window.Dropdown = Dropdown; } catch (e) { /* 무시 */ }
+
+
+/**
  * ui/motion.js — 화면을 '잇는' 모션 한 곳 (62차 신설 · 63차 재작성)
  *
  * 사용자(2026-12-10):
@@ -16344,7 +16868,11 @@ const CalendarScreen = {
 
   /**
    * 연간 히트맵의 한 달 — 숫자 없이 날짜 칸만. 색이 곧 상태다.
-   *   진한 그린 = 지나간 휴가 · 옅은 그린 = 예정 휴가 · 회색 = 복무 기간 밖
+   *   73차 새 규칙: 오늘이 포함된 달의 일정만 진한 색, 다른 달은 연한 색.
+   *     휴가 = 초록(연한/진한), 외출·영외면회 = 갈색(연한/진한) · 우선순위 휴가 > 외출
+   *     오늘(일정 없음) = 잉크 칸 · 오늘 + 일정 = 일정 색 유지 + 안쪽 검은 네모
+   *     복무 기간 밖 = 투명 + 링
+   *   (44차에 '연간에서 외출·면회는 표식하지 않는다'로 바꿨던 것을 73차 사용자 요청으로 되돌렸다)
    * 한 칸을 눌러도 되지만, 손가락이 닿는 표적은 달 전체(카드)다.
    */
   createMiniMonth(year, month, today, timeline) {
@@ -16369,6 +16897,8 @@ const CalendarScreen = {
     const todayStr = formatDate(today);
     const enlistStr = timeline ? formatDate(timeline.enlistDate) : '';
     const dischargeStr = timeline ? formatDate(timeline.dischargeDate) : '';
+    const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
+    const strong = monthKey === todayStr.slice(0, 7);     // 오늘이 포함된 달 — 일정을 진한 색으로
 
     for (let i = 0; i < firstDay; i++) {
       const e = document.createElement('i'); e.className = 'mini-day empty'; grid.appendChild(e);
@@ -16377,13 +16907,21 @@ const CalendarScreen = {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const day = document.createElement('i');
       day.className = 'mini-day';
+      const out = dateStr < enlistStr || dateStr > dischargeStr;
       if (dateStr === todayStr) day.classList.add('is-today');
-      if (dateStr < enlistStr || dateStr > dischargeStr) day.classList.add('is-out');
-      if ((app.leaves || []).some(l => dateStr >= l.start && dateStr <= l.end)) {
-        day.classList.add(dateStr < todayStr ? 'is-leave-past' : 'is-leave');
+      if (out) day.classList.add('is-out');
+      // 복무 밖 날에 데이터가 있어도 일정 색을 입히지 않는다(링이 우선)
+      const leaveHit = !out && (app.leaves || []).some(l => dateStr >= l.start && dateStr <= l.end);
+      const outing = !out && app.outings ? app.outings[dateStr] : null;   // '평일외출' | '영외면회'
+      const hasEvent = leaveHit || !!outing;
+      if (leaveHit) {
+        day.classList.add('is-leave');
+        if (strong) day.classList.add('is-strong');
+      } else if (outing) {   // 한 칸에 하나의 색 — 휴가(초록) 우선
+        day.classList.add('is-outing-day');
+        if (strong) day.classList.add('is-strong');
       }
-      // 44차 — 연간 히트맵에서 외출·면회는 표식하지 않는다. 칸이 작아 휴가 색과 구분되지 않고,
-      // 복무 밖 링과 같은 모양으로 보여 뜻이 뒤바뀌었다. 외출은 달력 월 보기가 이미 맡는다.
+      if (dateStr === todayStr && hasEvent) day.classList.add('has-event');
       grid.appendChild(day);
     }
     // 달마다 높이를 같게 — 5주짜리 달과 6주짜리 달이 섞이면 히트맵 줄이 들쭉날쭉해진다
@@ -16454,8 +16992,9 @@ const CalendarScreen = {
     if (!el || !this.app.profile) return;
     // 연간은 도트만 있으니 색의 뜻을 그 자리에서 말해 준다 (월 보기의 배지 범례는 해당 없음)
     if (this.expanded) {
-      el.innerHTML = '<span><i class="lg-swatch is-past"></i>지난 휴가</span>'
-        + '<span><i class="lg-swatch is-sched"></i>예정 휴가</span>'
+      // 73차 — 연간 범례: 휴가(연한 초록) · 외출·면회(연한 갈색) · 오늘(잉크) · 복무 밖(링)
+      el.innerHTML = '<span><i class="lg-swatch is-leave"></i>휴가</span>'
+        + '<span><i class="lg-swatch is-outing-day"></i>외출·면회</span>'
         + '<span><i class="lg-swatch is-today"></i>오늘</span>'
         + '<span><i class="lg-swatch is-out"></i>복무 밖</span>';
       return;
@@ -16722,8 +17261,6 @@ const PayScreen = {
     this.renderTimeline(s);
     this.renderSavings();
     this.renderNote();
-    // 홈의 월급 카드도 같은 값으로 — 토글·납입액을 바꾸면 홈 머리의 '매칭 포함'도 바로 바뀌다
-    if (this.app && typeof this.app.renderHomePayCard === 'function') this.app.renderHomePayCard();
   },
 
   renderHero(s) {
@@ -16733,7 +17270,9 @@ const PayScreen = {
     };
     set('payReceived', formatWon(s.received));
     set('payTotal', `${formatWon(s.total)}원`);
-    set('payPct', `${s.pct.toFixed(1)}%`);
+    // 73차 — 우측은 퍼센트 대신 '22개월 중 8개월'. 받은 비율은 아래 계급 스텝 바가 금액으로 보여 준다.
+    const paidMonths = s.months.filter((mo) => mo.depositDate <= s.todayStr).length;
+    set('payPct', `${s.months.length}개월 중 ${paidMonths}개월`);
     this.renderTrack(s);
 
     if (s.nextDeposit) {
@@ -16759,34 +17298,39 @@ const PayScreen = {
   },
 
   /**
-   * 68차 — 받은 월급을 '월 타일'로. 한 칸 = 한 달 봉급.
-   *   · 계급 구간(이병·일병·상병·병장)을 네 덩어리로 가른다 — 홈 복무 게이지와 같은 계급 언어다.
-   *   · 이미 들어온 달은 에메랄드로 채우고, 이번 달 칸은 테두리로 '지금'을 가리킨다.
-   *   · 타일 폭은 flex 로 균등하게 나뉜다(360에서 약 11px) — 숫자를 세지 않고도 비율이 읽힌다.
+   * 73차 — 계급별 4구간 스텝 바 (C안).
+   *   · 68차의 22개 타일을 걷고, 이병·일병·상병·병장 네 칸이 각 계급 구간의 진행을 보여 준다.
+   *   · 채움 비율은 그 계급 구간의 **금액 대비 받은 비율**(일병 4,500,000 / 5,400,000 = 83.3%).
+   *     네 칸의 채움 질량을 합치면 받은 비율 26.06% 가 된다 — 핀 좌표가 금액 누적 기준인 것과 합뀩다.
+   *   · 지금 계급은 accent + '지금' 칩, 이미 지난 계급은 잉크색, 앞으로 받을 계급은 흐리게.
    */
   renderTrack(s) {
     const host = document.getElementById('payTrack');
     if (!host) return;
-    const todayKey = s.todayStr.slice(0, 7);
-    const groups = s.byRank.filter((r) => r.months > 0);
-    // 개월이 0이면(사회복무·데이터 없음) 트랙을 비우고 라벨도 남기지 않는다
-    if (!groups.length || !s.months.length) { host.innerHTML = ''; host.removeAttribute('aria-label'); return; }
-    const rowsOf = (r) => s.months.filter((mo) => mo.rank === r.rank);
+    const ranks = s.byRank.filter((r) => r.months > 0);
+    if (!ranks.length || !s.months.length) { host.innerHTML = ''; host.removeAttribute('aria-label'); return; }
 
-    const tiles = groups.map((r) => {
-      const rows = rowsOf(r);
-      const inner = rows.map((mo) => {
-        const paid = mo.depositDate <= s.todayStr;
-        const now = mo.key === todayKey;
-        const label = `${mo.month}월 ${mo.rank} ${formatWon(mo.amount)}원 ${paid ? '받음' : '예정'}`;
-        return `<i class="pay-tile${paid ? ' is-past' : ''}${now ? ' is-now' : ''}" title="${label}"></i>`;
-      }).join('');
-      return `<div class="pay-track-group${r.current ? ' is-current' : ''}" style="flex:${rows.length} 1 0;" data-rank="${r.rank}"><span class="pay-track-tiles">${inner}</span></div>`;
+    const cols = ranks.map((r) => {
+      const rows = s.months.filter((mo) => mo.rank === r.rank);
+      const paidRows = rows.filter((mo) => mo.depositDate <= s.todayStr);
+      const paidAmt = paidRows.reduce((a, mo) => a + mo.amount, 0);
+      const pct = r.amount > 0 ? Math.max(0, Math.min(100, (paidAmt / r.amount) * 100)) : 0;
+      const cls = r.current ? ' is-cur' : (r.future ? '' : ' is-past');
+      return `<div class="pg-c-col${cls}" data-rank="${r.rank}">`
+        + `<div class="pg-c-head">${r.rank}${r.current ? '<span class="pg-c-now">지금</span>' : ''}</div>`
+        + `<div class="pg-c-bar"><span style="width:${Math.round(pct * 10) / 10}%"></span></div>`
+        + `<span class="pg-c-meta">${paidRows.length}/${rows.length}개월</span>`
+        + '</div>';
     }).join('');
 
-    const labels = groups.map((r) => `<span class="${r.current ? 'is-current' : ''}" style="flex:${rowsOf(r).length} 1 0;">${r.rank}</span>`).join('');
-    host.innerHTML = `<div class="pay-track-groups">${tiles}</div><div class="pay-track-labels">${labels}</div>`;
-    host.setAttribute('aria-label', `군 봉급 ${s.months.length}개월 중 ${s.months.filter((mo) => mo.depositDate <= s.todayStr).length}개월 받음 · 본봉 합계 ${formatWon(s.total)}원 중 ${formatWon(s.received)}원`);
+    host.classList.add('pay-gauge', 'is-c');
+    host.innerHTML = cols;
+    const label = ranks.map((r) => {
+      const rows = s.months.filter((mo) => mo.rank === r.rank);
+      const paid = rows.filter((mo) => mo.depositDate <= s.todayStr).length;
+      return `${r.rank} ${paid}/${rows.length}개월`;
+    }).join(', ');
+    host.setAttribute('aria-label', `계급별 진행 — ${label}`);
   },
 
   renderRanks(s) {
@@ -16822,29 +17366,44 @@ const PayScreen = {
     }).join('');
   },
 
+  /**
+   * 73차 — 월별 입금 목록을 '목적지까지 이어지는 네비게이션 진행선'으로.
+   *   · 받은 달은 도톰한 에메랄드 선(4px)과 채운 점, 앞으로 받을 달은 연한 트랙 선과 속 빈 점.
+   *   · 마지막으로 받은 달의 아래 끝(다음 달 경계)에 흰 퍽 + 에메랄드 링을 앉힌다 — '지금 위치'.
+   *   · 체크 표시는 걷고 스크린리더용 '받음'만 남긴다.
+   */
   renderTimeline(s) {
     const host = document.getElementById('payMonthList');
     const sub = document.getElementById('payTimelineSub');
     if (!host) return;
-    if (sub) sub.innerText = `${s.months.length}개월분`;
+    const paidFlags = s.months.map((mo) => mo.depositDate <= s.todayStr);
+    const paidCount = paidFlags.filter(Boolean).length;
+    const lastPaidIdx = paidFlags.reduce((acc, ok, i) => (ok ? i : acc), -1);
+    if (sub) sub.innerText = `${paidCount} / ${s.months.length}개월 · ${s.pct.toFixed(1)}%`;
 
     let lastYear = null;
+    let yearHeads = 0;
     let html = '';
-    s.months.forEach((mo) => {
+    s.months.forEach((mo, i) => {
       if (mo.year !== lastYear) {
         lastYear = mo.year;
         const yearTotal = s.months.filter((x) => x.year === mo.year).reduce((a, x) => a + x.amount, 0);
-        html += `<div class="pay-year-head"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원</span></div>`;
+        const yearHasPaid = s.months.some((x) => x.year === mo.year && x.depositDate <= s.todayStr);
+        const headCls = `pay-year-head${yearHeads === 0 ? ' is-first-head' : ' has-rail'}${yearHasPaid ? ' is-paid-head' : ''}`;
+        yearHeads += 1;
+        html += `<div class="${headCls}"><span>${mo.year}년</span><span>${formatWon(yearTotal)}원</span></div>`;
       }
-      const paid = mo.depositDate <= s.todayStr;
+      const paid = paidFlags[i];
+      const state = !paid ? 'future' : (i === lastPaidIdx ? 'now' : 'past');
       const note = mo.merged ? `${Number(mo.depositDate.slice(5, 7))}.${mo.depositDate.slice(8, 10)} 함께` : '';
       html += `
-        <div class="pay-month-row${paid ? ' is-paid' : ''}">
+        <div class="pay-month-row is-${state}${i === 0 ? ' is-first' : ''}${i === s.months.length - 1 ? ' is-last' : ''}">
+          <span class="pay-rail" aria-hidden="true"></span>
           <span class="pay-month-name">${mo.month}월${mo.merged ? '분' : ''}${note ? `<i class="pay-month-note">${note}</i>` : ''}</span>
           <span class="pay-rank-pill">${mo.rank}</span>
           <span class="pay-month-days">${mo.isFull ? '' : `${mo.days}일`}</span>
           <span class="pay-month-amt">${formatWon(mo.amount)}원</span>
-          <span class="pay-month-state">${paid ? `<span class="sr-only">받음</span>${Icon.svg('check')}` : ''}</span>
+          <span class="pay-month-state">${paid ? '<span class="sr-only">받음</span>' : ''}</span>
         </div>`;
     });
     host.innerHTML = html;
@@ -16881,16 +17440,48 @@ const PayScreen = {
     //   값이 안 바뀌는 버튼을 '고장'으로 보지 않게, 누를 수 없음을 미리 보여 준다.
     const atMin = plan.monthly <= PAY_SAVINGS_MIN;
     const atMax = plan.monthly >= PAY_SAVINGS_MAX;
-    // 합산 — 본봉 총액 + 정부 매칭지원금 = 전역까지 실질 총 수령.
+    // 73차 — 이자 반영 토글·연이율(비과세 월적립 단리). 기본은 꺼짐 — 켜야 계산한다.
+    const rate = plan.interestRate;
+    const rateOn = plan.interestEnabled === true;
+    const isPreset = PAY_SAVINGS_RATE_PRESETS.indexOf(rate) !== -1;
+    const customOpen = rateOn && (!isPreset || this._customRateOpen === true);
+    // 합산 — 본봉 총액 + 정부 매칭지원금 (+ 이자 반영 시 이자) = 전역까지 실질 총 수령.
     // 적금 원금은 본봉에서 나간 돈이므로 여기에 더하지 않는다(중복 계산 방지).
-    const combined = s.total + plan.matching;
+    const combined = s.total + plan.matching + plan.interest;
+    const prev = this._lastVals || {};
+    const bumpedCombined = prev.combined !== undefined && prev.combined !== combined;
+    const bumpedMonthly = prev.monthly !== undefined && prev.monthly !== plan.monthly;
+    this._lastVals = { combined, monthly: plan.monthly };
+
+    const formulaInterest = rateOn ? ` + 이자 <b>${formatWon(plan.interest)}</b>` : '';
+    const interestRow = rateOn
+      ? `<div class="pay-sum-row is-interest"><span>이자 <i>비과세</i></span><b>+${formatWon(plan.interest)}원</b></div>`
+      : '';
+    const rateChips = rateOn ? `
+      <div class="pay-savings-field is-rate-head">
+        <span class="pay-savings-label">연 이자율</span>
+        <b class="pay-rate-now" id="payRateNow">${rate.toFixed(1)}%</b>
+      </div>
+      <div class="pay-rate-chips" role="group" aria-label="연 이자율 선택">
+        ${PAY_SAVINGS_RATE_PRESETS.map((p) => {
+          const on = !customOpen && rate === p;
+          return `<button type="button" class="pay-rate-chip${on ? ' is-on' : ''}" aria-pressed="${on ? 'true' : 'false'}" onclick="window.vacationApp.setSavingsRate(${p})">${p.toFixed(1)}%</button>`;
+        }).join('')}
+        <button type="button" class="pay-rate-chip${customOpen ? ' is-on' : ''}" aria-pressed="${customOpen ? 'true' : 'false'}" onclick="window.vacationApp.openSavingsRateInput()">직접 입력</button>
+      </div>
+      ${customOpen ? `<div class="pay-rate-custom">
+        <input type="number" inputmode="decimal" step="0.1" min="0" max="10" class="pay-rate-input" id="payRateInput" aria-label="연 이자율 직접 입력" value="${Number.isInteger(rate) ? rate.toFixed(1) : String(rate)}" onchange="window.vacationApp.setSavingsRate(this.value)">
+        <span class="pay-rate-unit">%</span>
+      </div>` : ''}` : '';
+    const maturityNote = rateOn ? `이자 포함 · ${rate.toFixed(1)}% 비과세` : '이자 제외';
+
     body.innerHTML = `
       <!-- 합산 요약 — 토글을 켜면 가장 먼저 보이는 숫자. 본봉과 매칭을 한 줄로 가른다.
-           47차 비평 반영: 민트 카드 안에 또 흰 박스를 넣지 않고 타이포와 구분선으로만 나눈다. -->
+           47차 비평 반영: 민투 카드 안에 또 흰 박스를 넣지 않고 타이포와 구분선으로만 나눈다. -->
       <div class="pay-combined">
         <span class="pay-combined-kicker">전역까지 받는 돈</span>
-        <span class="pay-combined-total"><b>${formatWon(combined)}</b><i>원</i></span>
-        <span class="pay-combined-formula">본봉 <b>${formatWon(s.total)}</b> + 매칭지원금 <b>${formatWon(plan.matching)}</b></span>
+        <span class="pay-combined-total${bumpedCombined ? ' is-bumped' : ''}"><b>${formatWon(combined)}</b><i>원</i></span>
+        <span class="pay-combined-formula">본봉 <b>${formatWon(s.total)}</b> + 매칭지원금 <b>${formatWon(plan.matching)}</b>${formulaInterest}</span>
         <span class="pay-combined-sub">이미 받은 월급 ${formatWon(s.received)}원</span>
         <span class="pay-combined-sub">앞으로 본봉 ${formatWon(s.upcoming)}원 + 매칭 ${formatWon(plan.matching)}원</span>
       </div>
@@ -16899,7 +17490,7 @@ const PayScreen = {
         <span class="pay-savings-label">월 납입액</span>
         <div class="pay-savings-stepper">
           <button type="button" class="pay-step-btn" aria-label="5만 원 줄이기"${atMin ? ' disabled aria-disabled="true"' : ''} onclick="window.vacationApp.stepSavingsMonthly(-1)"><span data-icon="minus"></span></button>
-          <b id="paySavingsMonthly">${formatWon(plan.monthly)}원</b>
+          <b id="paySavingsMonthly"${bumpedMonthly ? ' class="is-bumped"' : ''}>${formatWon(plan.monthly)}원</b>
           <button type="button" class="pay-step-btn" aria-label="5만 원 늘리기"${atMax ? ' disabled aria-disabled="true"' : ''} onclick="window.vacationApp.stepSavingsMonthly(1)"><span data-icon="plus"></span></button>
         </div>
       </div>
@@ -16911,10 +17502,18 @@ const PayScreen = {
       </div>
       <p class="pay-savings-range">${startLabel} – ${endLabel} · ${plan.count}개월${plan.count ? '' : ' (납입 가능한 달이 없어요)'}</p>
 
+      <!-- 73차 — 이자 반영 토글. 라벨을 누르면 스위치가 같이 움직인다(44px 표적) -->
+      <label class="pay-savings-field pay-interest-field" for="payInterestToggle">
+        <span class="pay-savings-label">이자 반영</span>
+        <input type="checkbox" class="ios-toggle" id="payInterestToggle" aria-label="이자 반영" ${rateOn ? 'checked' : ''} onchange="window.vacationApp.setSavingsInterest(this.checked)">
+      </label>
+      ${rateChips}
+
       <div class="pay-savings-divider"></div>
       <div class="pay-sum-row"><span>내 납입 원금</span><b>${formatWon(plan.principal)}원</b></div>
       <div class="pay-sum-row is-match"><span>정부 매칭지원금 <i>100%</i></span><b>+${formatWon(plan.matching)}원</b></div>
-      <div class="pay-sum-row is-total"><span>적금 만기 <i>이자 제외</i></span><b>${formatWon(plan.total)}원</b></div>
+      ${interestRow}
+      <div class="pay-sum-row is-total"><span>적금 만기 <i>${maturityNote}</i></span><b>${formatWon(plan.maturity)}원</b></div>
       <p class="pay-savings-foot">전역 때 원금과 함께 매칭지원금도 들어와요</p>`;
   },
 
@@ -16936,6 +17535,38 @@ const PayScreen = {
   setSavingsEnabled(on) {
     savePaySavings({ enabled: !!on });
     this.render();
+  },
+
+  /** 73차 — 이자 반영 토글 */
+  setSavingsInterest(on) {
+    savePaySavings({ interestEnabled: !!on });
+    if (!on) this._customRateOpen = false;
+    this.render();
+  },
+
+  /** 73차 — 연이율 선택·저장. 빈값·숫자가 아니면 직전 값을 그대로 둔다. */
+  setSavingsRate(raw) {
+    const text = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    const cur = loadPaySavings();
+    if (text === '' || !isFinite(Number(text))) {
+      this._customRateOpen = PAY_SAVINGS_RATE_PRESETS.indexOf(cur.interestRate) === -1;
+      this.render();
+      return;
+    }
+    const rate = clampSavingsRate(Number(text));
+    this._customRateOpen = PAY_SAVINGS_RATE_PRESETS.indexOf(rate) === -1;
+    savePaySavings({ interestRate: rate });
+    this.render();
+  },
+
+  /** 73차 — '직접 입력' 칩 → 연이율 입력칸을 연다 */
+  openSavingsRateInput() {
+    this._customRateOpen = true;
+    this.render();
+    const input = document.getElementById('payRateInput');
+    if (input) {
+      try { input.focus(); input.select(); } catch (e) { /* 무시 */ }
+    }
   },
 
   stepSavingsMonthly(dir) {
@@ -18886,6 +19517,10 @@ class VacationApp {
     window.setSavingsEnabled = (on) => PayScreen.setSavingsEnabled(!!on);
     window.stepSavingsMonthly = (d) => PayScreen.stepSavingsMonthly(d);
     window.pickSavingsStart = () => PayScreen.pickSavingsStart();
+    // 73차 — 적금 이자 반영 토글·연이율 선택
+    window.setSavingsInterest = (on) => PayScreen.setSavingsInterest(!!on);
+    window.setSavingsRate = (v) => PayScreen.setSavingsRate(v);
+    window.openSavingsRateInput = () => PayScreen.openSavingsRateInput();
 
     // 타임 크로니클 도감 (Phase B)
     window.openDex = () => this.openDex();
@@ -18920,6 +19555,9 @@ class VacationApp {
     SelectField.init();
     Stepper.init();
     Pressable.init();
+    // 73차 — 롱프레스 게이지(삭제·초기화 등 파괴적 동작)
+    if (typeof LongPress !== 'undefined') LongPress.init();
+    if (typeof Dropdown !== 'undefined') Dropdown.init();
     CalendarScreen.init(this);
     PayScreen.init(this);
     AppNav.init(this, {
@@ -19450,6 +20088,20 @@ class VacationApp {
   /** 54차 — 납입 시작월 선택 시트. 화면은 window.vacationApp.pickSavingsStart() 을 부른다. */
   pickSavingsStart() {
     PayScreen.pickSavingsStart();
+  }
+
+  /** 73차 — 적금 이자 반영 토글 */
+  setSavingsInterest(on) {
+    PayScreen.setSavingsInterest(!!on);
+  }
+
+  /** 73차 — 적금 연이율 선택(프리셋·직접 입력) */
+  setSavingsRate(v) {
+    PayScreen.setSavingsRate(v);
+  }
+
+  openSavingsRateInput() {
+    PayScreen.openSavingsRateInput();
   }
 
   /* ══════════════ 홈 파트너 생물 ══════════════
@@ -21292,7 +21944,7 @@ class VacationApp {
       div.className = 'detail-item';
       div.style.borderColor = 'rgba(255,255,255,0.8)';
       const displayLabel = this.outings[this.activeModalDate] === '평일외출' ? '외출' : '영외면회';
-      div.innerHTML = `<span>${displayLabel}</span><button class="btn-del" onclick="window.vacationApp.removeOuting()">해제</button>`;
+      div.innerHTML = `<span>${displayLabel}</span><button class="btn-del" data-lp onclick="window.vacationApp.removeOuting()">해제</button>`;
       listEl.appendChild(div);
     }
 
@@ -21300,7 +21952,7 @@ class VacationApp {
     items.forEach((txt, idx) => {
       const div = document.createElement('div');
       div.className = 'detail-item';
-      div.innerHTML = `<span>${escapeHtml(txt)}</span><button class="btn-del" onclick="window.vacationApp.deleteDailyPlan(${idx})">삭제</button>`;
+      div.innerHTML = `<span>${escapeHtml(txt)}</span><button class="btn-del" data-lp onclick="window.vacationApp.deleteDailyPlan(${idx})">삭제</button>`;
       listEl.appendChild(div);
     });
 
@@ -21552,7 +22204,7 @@ class VacationApp {
           const doneChip = done ? '<span class="accrual-done">사용 완료</span>' : '';
           const autoChip = item.auto ? '<span class="accrual-auto">자동</span>' : '';
           const delBtn = item.auto ? ''
-            : `<button class="btn-del" onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>`;
+            : `<button class="btn-del" data-lp onclick="window.vacationApp.deleteEarnedLeave(${item.id}, '${kind}')">삭제</button>`;
           const usedPart = item.used > 0
             ? (item.left > 0 ? `${item.days}일 중 ${item.used}일 사용` : `${item.used}일 사용`)
             : '';
