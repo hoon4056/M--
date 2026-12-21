@@ -4315,8 +4315,9 @@ label.card-head.toggle-row { margin-bottom: 0; }
    ══════════════════════════════════════════════════════════════ */
 .modal-backdrop { background: rgb(var(--ink-rgb) / var(--sheet-backdrop-alpha)); }
 /* 시트 위 시트 금지 — 새 시트가 열린 동안 아래 시트는 화면에서만 잠시 내린다(.active 유지)
-   visibility:hidden 이라 내부 스크롤 위치(scrollTop)가 그대로 보존된다(display:none 은 0으로 되돌린다) */
-.modal-backdrop.is-shelved, .dex-sheet-backdrop.is-shelved { visibility: hidden; pointer-events: none; }
+   display:none 은 내부 스크롤을 0으로 되돌리므로 Sheet.open 이 스크롤 위치를 저장했다가 복원한다.
+   (visibility:hidden 은 화면에는 안 보이지만 innerText·스크린리더 읽기를 비워 버려 쓰지 않는다) */
+.modal-backdrop.is-shelved, .dex-sheet-backdrop.is-shelved { display: none; }
 /* 드래그 손잡이·헤더는 제스처를 시트가 직접 받는다(WebView 스크롤 가로채기로 pointercancel 되는 것 방지) */
 .modal-handle, .modal-header, .dex-sheet-head { touch-action: none; }
 /* 축하 팝업·확인 대화상자는 시트가 아니라 별도 층 — 더 눅눅하게(55%) 뒤를 덮는다 */
@@ -15107,7 +15108,9 @@ const Sheet = {
       const prevIsOnboarding = prev && (prev.classList.contains('onboarding-backdrop') || prev.id === 'onboardingModalBackdrop');
       if (prev && prev !== el && !prevIsDialog && !prevIsOnboarding && !prev._sheetSuspendedBy) {
         // .active 는 남겨 둔다(아래 시트가 스스로를 '열림'으로 알고 요약을 다시 그린다) —
-        // 대신 .is-shelved 로 화면에서만 잠시 내린다.
+        // 대신 .is-shelved 로 화면에서만 잠시 내리고, display:none 이 되돌리는 스크롤 위치는 저장해 둔다.
+        const scrollEls = [prev, ...prev.querySelectorAll('.modal-box, .dex-sheet, .detail-list, .dex-track-list, .info-body')];
+        prev._shelvedScroll = scrollEls.map((node) => [node, node.scrollTop]);
         prev.classList.add('is-shelved');
         prev._sheetSuspendedBy = el;
         el._sheetSuspendedParent = prev;
@@ -15154,6 +15157,10 @@ const Sheet = {
     if (parent) {
       if (parent._sheetSuspendedBy === el) parent._sheetSuspendedBy = null;
       parent.classList.remove('is-shelved');
+      if (parent._shelvedScroll) {
+        parent._shelvedScroll.forEach(([node, top]) => { try { node.scrollTop = top; } catch (e) { /* 무시 */ } });
+        parent._shelvedScroll = null;
+      }
       if (this._stack.includes(parent) && !this.isOpen(parent)) {
         parent.classList.add('active');
         parent.removeAttribute('aria-hidden');
