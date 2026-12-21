@@ -4314,6 +4314,13 @@ label.card-head.toggle-row { margin-bottom: 0; }
    시트·모달 — 떠 있는 층은 흰 면 그대로. 모서리·제목만 다듬는다.
    ══════════════════════════════════════════════════════════════ */
 .modal-backdrop { background: rgb(var(--ink-rgb) / var(--sheet-backdrop-alpha)); }
+/* 시트 위 시트 금지 — 새 시트가 열린 동안 아래 시트는 화면에서만 잠시 내린다(.active 유지)
+   visibility:hidden 이라 내부 스크롤 위치(scrollTop)가 그대로 보존된다(display:none 은 0으로 되돌린다) */
+.modal-backdrop.is-shelved, .dex-sheet-backdrop.is-shelved { visibility: hidden; pointer-events: none; }
+/* 드래그 손잡이·헤더는 제스처를 시트가 직접 받는다(WebView 스크롤 가로채기로 pointercancel 되는 것 방지) */
+.modal-handle, .modal-header, .dex-sheet-head { touch-action: none; }
+/* 축하 팝업·확인 대화상자는 시트가 아니라 별도 층 — 더 눅눅하게(55%) 뒤를 덮는다 */
+.celebration-backdrop, .app-dialog-backdrop { background: var(--scrim-strong); }
 .modal-box { border-radius: var(--sheet-radius-top) var(--sheet-radius-top) 0 0; border-top: 0; box-shadow: 0 -1px 0 var(--line); max-height: var(--sheet-max-h); }
 .modal-header h4 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
 .modal-handle { background: var(--line); width: var(--sheet-handle-w); }
@@ -10683,7 +10690,7 @@ class DexUI {
   }
 
   /** 세그먼트 필을 지금 선택 칸 아래로 옮긴다 — 토큰(--seg-dur/ease)이 속도를 맡는다 */
-  _syncSegPill() {
+  _syncSegPill(instant) {
     const host = document.getElementById('dexEraChips');
     if (!host) return;
     const pill = host.querySelector('.dex-seg-pill');
@@ -10691,7 +10698,7 @@ class DexUI {
     if (!pill || !active) return;
     const w = active.offsetWidth;
     if (!w) return;
-    const silent = !pill.style.width;
+    const silent = instant === true || !pill.style.width;
     if (silent) pill.style.transition = 'none';
     pill.style.width = `${w}px`;
     pill.style.transform = `translateX(${active.offsetLeft}px)`;
@@ -10701,11 +10708,11 @@ class DexUI {
     }
   }
 
-  /** 74차 — 리사이즈·회전 시 필 재정렬(한 번만 바인딩) */
+  /** 74차 — 리사이즈·회전 시 필 재정렬(한 번만 바인딩) — 창 크기가 바뀌면 미끄러지지 않고 즉시 앉힌다 */
   bindSegResize() {
     if (this._segResizeBound || typeof window === 'undefined') return;
     this._segResizeBound = true;
-    const sync = () => { if (this.isOpen()) this._syncSegPill(); };
+    const sync = () => { if (this.isOpen()) this._syncSegPill(true); };
     window.addEventListener('resize', sync, { passive: true });
     window.addEventListener('orientationchange', sync, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', sync, { passive: true });
@@ -12885,7 +12892,7 @@ function importBackupJson(jsonString, opts) {
 
     return { ok: true, skipped, counts, warnings };
   } catch (err) {
-    // 74차 P0 — JSON.parse 의 영문 SyntaxError("Expected property name or '}' in JSON at position 1 …")가
+    // 74차 P0 — JSON.parse 의 영문 SyntaxError("Expected property name … in JSON at position 1 …")가
     // 화면에 그대로 뜨지 않게 사용자 언어로 바꾼다.
     const raw = String((err && err.message) || '');
     const lookLikeParse = /JSON|Unexpected|Expected|position|SyntaxError|token/i.test(raw);
@@ -15099,7 +15106,9 @@ const Sheet = {
       const prevIsDialog = prev && (prev.classList.contains('app-dialog-backdrop') || prev.id === 'appDialogBackdrop');
       const prevIsOnboarding = prev && (prev.classList.contains('onboarding-backdrop') || prev.id === 'onboardingModalBackdrop');
       if (prev && prev !== el && !prevIsDialog && !prevIsOnboarding && !prev._sheetSuspendedBy) {
-        prev.classList.remove('active');
+        // .active 는 남겨 둔다(아래 시트가 스스로를 '열림'으로 알고 요약을 다시 그린다) —
+        // 대신 .is-shelved 로 화면에서만 잠시 내린다.
+        prev.classList.add('is-shelved');
         prev._sheetSuspendedBy = el;
         el._sheetSuspendedParent = prev;
       }
@@ -15138,11 +15147,13 @@ const Sheet = {
       panel.style.transform = '';
     }
     this._stack = this._stack.filter((x) => x !== el);
+    el.classList.remove('is-shelved');
     // 잠시 내려 둔 아래 시트를 다시 올린다(시트 위 시트 중첩 금지의 복원)
     const parent = el._sheetSuspendedParent;
     el._sheetSuspendedParent = null;
     if (parent) {
       if (parent._sheetSuspendedBy === el) parent._sheetSuspendedBy = null;
+      parent.classList.remove('is-shelved');
       if (this._stack.includes(parent) && !this.isOpen(parent)) {
         parent.classList.add('active');
         parent.removeAttribute('aria-hidden');
@@ -15263,9 +15274,11 @@ const Sheet = {
           if (last.t - samples[i].t <= this.FLICK_WINDOW) first = samples[i]; else break;
         }
         const sdt = last.t - first.t;
-        if (sdt > 0) speed = ((last.y - first.y) / sdt) * 1000;
+        // 극단적으로 짧은 간격(1~2ms)의 흔들림은 속도로 치지 않는다(16ms 바닥)
+        if (sdt > 0) speed = ((last.y - first.y) / Math.max(sdt, 16)) * 1000;
       }
-      const projected = dy + Math.max(0, speed) * 0.2;   // = drag + speed × 0.2초
+      // 아주 작은 흔들림(dy<12px)에는 플릭 가속을 주지 않는다
+      const projected = dy + (dy >= 12 ? Math.max(0, speed) * 0.2 : 0);   // = drag + speed × 0.2초
       if (projected > this.PROJECTED_CLOSE) {
         panel.style.transform = `translateY(100%)`;
         // 닫힘 애니메이션이 끝난 뒤 상태를 정리한다(즉시 지우면 튄다)
@@ -15974,9 +15987,15 @@ const LongPress = {
     [0.67, '조금만 더…'],
     [1.01, '거의 다 됐어요…']
   ],
+  SHORT_STAGES: [
+    [0.34, '길게…'],
+    [0.67, '조금만…'],
+    [1.01, '거의…']
+  ],
   DONE_TEXT: '✓ 완료',
   _active: null,
   _timer: 0,
+  _restoreTimer: 0,
   _raf: 0,
   _start: 0,
   _sx: 0,
@@ -16026,6 +16045,12 @@ const LongPress = {
     if (lab) lab.textContent = text;
   },
 
+  /** 좁은 버튼(삭제·해제 같은 2자)은 짧은 문구로 — 홀드 중 버튼 폭이 출렁이지 않게 */
+  _stagesFor(el) {
+    const orig = (el && el.dataset && el.dataset.lpOrig) ? el.dataset.lpOrig : '';
+    return orig.length <= 2 ? this.SHORT_STAGES : this.STAGES;
+  },
+
   _restoreLabel(el) {
     const lab = el.querySelector(':scope > .lp-label');
     if (lab && el.dataset.lpOrig) lab.textContent = el.dataset.lpOrig;
@@ -16039,11 +16064,12 @@ const LongPress = {
     this._progress = p;
     el.style.setProperty('--lp-p', p.toFixed(4));
     // 홀드 중 문구가 단계별로 바뀐다 — 진행이 글자로도 보인다
+    const stages = this._stagesFor(el);
     let stage = 0;
-    for (let i = 0; i < this.STAGES.length; i++) { if (p < this.STAGES[i][0]) { stage = i; break; } }
+    for (let i = 0; i < stages.length; i++) { if (p < stages[i][0]) { stage = i; break; } }
     if (stage !== this._stage) {
       this._stage = stage;
-      this._setLabel(el, this.STAGES[stage][1]);
+      this._setLabel(el, stages[stage][1]);
     }
     if (p < 1) this._raf = requestAnimationFrame(() => this._frame());
   },
@@ -16057,6 +16083,7 @@ const LongPress = {
     // 터치에서 글자 선택·콜아웃·스크롤 들머리를 막는다(움직이면 아래 onMove 가 취소한다)
     try { e.preventDefault(); } catch (err) { /* 무시 */ }
     this.cancel(true);
+    if (this._restoreTimer) { clearTimeout(this._restoreTimer); this._restoreTimer = 0; }
     this._active = el;
     this._sx = e.clientX || 0;
     this._sy = e.clientY || 0;
@@ -16078,7 +16105,7 @@ const LongPress = {
     el.classList.remove('is-lp-holding', 'is-lp-done', 'is-lp-hint');
     void el.offsetWidth;
     el.classList.add('is-lp-holding');
-    this._setLabel(el, this.STAGES[0][1]);
+    this._setLabel(el, this._stagesFor(el)[0][1]);
     this._start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     if (typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame(() => this._frame());
     this._timer = setTimeout(() => this.complete(), this.MS);
@@ -16127,8 +16154,11 @@ const LongPress = {
     el.style.setProperty('--lp-p', '1');
     el.classList.add('is-lp-done');
     // 완료 표시는 같은 버튼 안에 남는다
-    this._setLabel(el, this.DONE_TEXT);
-    setTimeout(() => {
+    const compact = (el.dataset.lpOrig || '').length <= 2;
+    this._setLabel(el, compact ? '✓' : this.DONE_TEXT);
+    if (this._restoreTimer) clearTimeout(this._restoreTimer);
+    this._restoreTimer = setTimeout(() => {
+      this._restoreTimer = 0;
       el.classList.remove('is-lp-done');
       el.style.setProperty('--lp-p', '0');
       this._restoreLabel(el);
@@ -24766,7 +24796,11 @@ class VacationApp {
     try {
       this.applyBackupImport(text);
     } finally {
-      setTimeout(() => { this._importing = false; }, 600);
+      // 결과 대화상자가 이미 떳으면 그 창이 아래 버튼을 막으므로 잠금을 바로 풀고,
+      // 아니면(새로고침 등) 600ms 잠근다
+      const dlg = document.getElementById('appDialogBackdrop');
+      if (dlg && dlg.classList.contains('active')) this._importing = false;
+      else setTimeout(() => { this._importing = false; }, 600);
     }
   }
 }
