@@ -4836,6 +4836,654 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .partner-change { min-height: 44px; margin-top: -8px; }
 
 </style>
+  <!-- 75차 시그니처 — CRYSTAL EMERALD (빛을 머금은 유리 판). 반드시 맨 마지막 CSS -->
+  <style>
+/* ══════════════════════════════════════════════════════════════
+   crystal.css — 75차 시그니처 「CRYSTAL EMERALD (에메랄드 크리스탈)」
+
+   74차 에디토리얼(웜 페이퍼 + 헤어라인) 위에 '빛을 머금은 유리 판' 층을 얹는다.
+   애플 리퀴드 글래스의 재질감(반투명·1px 광학 하이라이트·깊이감·탄성 모션)에서
+   영감을 받되, 색은 우리 것 하나 — 종이 위에 드는 에메랄드 빛과 옅은 금빛뿐이다.
+   보라 그라디언트·어두운 네온·리퀴드 글래스 버튼은 쓰지 않는다.
+
+   세 겹의 규칙
+   ① 빛의 장 (Light Field) — 앱 바탕에 고정된 아주 옅은 에메랄드·금빛 글로우
+   ② 크리스탈 판 (Crystal Plate) — 카드는 1px 빛 테두리(rim) + 위쪽 스페큘러 하이라이트
+      + 두 겹 그림자. 흰 면은 64~86%만 불투명해 종이 빛이 살짝 비친다.
+   ③ 떠 있는 글래스 — 하단 도크·스크롤 헤더·시트·히어로 카드에만 backdrop-filter.
+      (Android WebView 성능: 동시에 보이는 블러 층을 최대 2개로 제한한다)
+
+   절대 원칙 '세련·직관'
+   · 글자는 언제나 잉크 위 — 투명한 판이어도 흰 면이 64% 이상이라 본문 대비 7:1 이상.
+   · 누를 수 있는 것 = 잉크/에메랄드, 변하는 값 = 에메랄드. 장식 모션은 상태가 바뀔 때만.
+   · prefers-reduced-motion / prefers-reduced-transparency / backdrop-filter 미지원 폴백.
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── 크리스탈 재질 토큰 ───────────────────────────────────── */
+  --crystal-fill:        rgb(var(--card-rgb) / 74%);
+  --crystal-fill-strong: rgb(var(--card-rgb) / 88%);
+  --crystal-fill-soft:   rgb(var(--card-rgb) / 58%);
+  --crystal-edge:        rgb(var(--card-rgb) / 82%);
+  --crystal-rim:         rgb(var(--ink-rgb) / 7%);
+  --crystal-line:        rgb(var(--ink-rgb) / 6%);
+  --crystal-shade:       rgb(var(--ink-rgb) / 5%);
+  --crystal-glow:        rgb(var(--accent-rgb) / 12%);
+  --crystal-shadow:      0 1px 2px rgb(var(--ink-rgb) / 4%), 0 16px 32px -24px rgb(var(--ink-rgb) / 26%);
+  --crystal-shadow-lift: 0 2px 4px rgb(var(--ink-rgb) / 5%), 0 26px 48px -28px rgb(var(--ink-rgb) / 30%);
+  --crystal-blur:        18px;
+  --crystal-sat:         1.35;
+  /* 모션 — 눌림 120ms · 일상 180ms · 착지 스프링 360ms (일상 UI 바운스 금지) */
+  --crystal-spring:      cubic-bezier(0.34, 1.4, 0.64, 1);
+  --crystal-morph:       360ms;
+  --crystal-stagger:     30ms;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ① 빛의 장 — 앱 바탕. 화면(.screen)은 투명해져 이 빛이 비친다.
+   ══════════════════════════════════════════════════════════════ */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--paper);
+}
+.app-shell::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 72% at 88% -8%, rgb(var(--accent-rgb) / 16%) 0%, rgb(var(--accent-rgb) / 5%) 36%, transparent 66%),
+    radial-gradient(90% 54% at -12% 40%, rgb(var(--gold-rgb) / 9%) 0%, transparent 58%),
+    radial-gradient(110% 60% at 50% 112%, rgb(var(--accent-rgb) / 9%) 0%, transparent 64%),
+    var(--paper);
+}
+.screen { position: relative; z-index: var(--z-inline); background: transparent; }
+.dex-overlay { background: transparent; }
+
+/* 스크롤 위의 헤더 — 평소엔 투명, 스크롤을 시작하면 유리 띠가 된다 */
+.app-header { background: transparent; }
+.app-header.is-scrolled {
+  background: rgb(var(--card-rgb) / 74%);
+  -webkit-backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
+  backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
+  box-shadow: inset 0 -1px 0 var(--crystal-line), 0 10px 24px -22px rgb(var(--ink-rgb) / 34%);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.app-header::after { opacity: 0 !important; }
+.dex-bar { background: transparent; }
+
+.icon-btn {
+  background: var(--crystal-fill);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-circle);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 92%), 0 2px 8px -6px rgb(var(--ink-rgb) / 30%);
+}
+.icon-btn:active { background: rgb(var(--sunken-rgb) / 84%); }
+
+/* ══════════════════════════════════════════════════════════════
+   ② 크리스탈 판 — 카드는 빛 테두리와 그림자로 떠 있는다.
+   ══════════════════════════════════════════════════════════════ */
+/* 유리 강도 2단 — 일반 카드는 흰 면 92→80% 에 그림자 1겹(읽기 충실),
+   히어로·시트·도크만 더 투명한 프로스트로 '닿는 곳만 유리'가 되게 한다. */
+.glass-card {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgb(var(--card-rgb) / 92%) 0%, rgb(var(--card-rgb) / 80%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-xl);
+  padding: 20px 18px;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 96%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 1px 2px rgb(var(--ink-rgb) / 4%),
+    0 12px 24px -22px rgb(var(--ink-rgb) / 22%);
+}
+.glass-card + .glass-card { border-top: 1px solid var(--crystal-edge); }
+
+/* 내부 구분선은 6% 잉크로 가라앉힌다 — 테두리 다이어트 */
+.hero-facts, .pay-facts, .pay-rank-row, .pay-month-row, .stat-row,
+.leave-table tr[data-seg], .record-row, .next-row, .setting-link {
+  border-color: var(--crystal-line) !important;
+}
+.next-row { border-top: 1px solid var(--crystal-line) !important; }
+.glass-card + .glass-card { border-top: 1px solid var(--crystal-edge) !important; }
+
+/* 에메랄드 프리즘 — 주요 강조 바·진행에 유리 광택 한 겹 */
+.g-seg { background: rgb(var(--ink-rgb) / 8%); box-shadow: inset 0 1px 1px rgb(var(--ink-rgb) / 8%); }
+.g-seg i, .stat-bar-used, .stat-bar-sched, .pg-c-bar span, .progress-bar-fill {
+  background-image: linear-gradient(180deg, rgb(var(--card-rgb) / 26%) 0%, transparent 55%);
+}
+.stat-bar-bg, .pg-c-bar { background: rgb(var(--ink-rgb) / 8%); box-shadow: inset 0 1px 1px rgb(var(--ink-rgb) / 8%); }
+
+/* ══════════════════════════════════════════════════════════════
+   ③ 플로팅 글래스 도크 — 하단 5탭
+   높이 52 + 아래 여백 4 = 56 (74차와 같은 '탭바 위' 경계를 지켜 홈 높이를 보존)
+   ══════════════════════════════════════════════════════════════ */
+.app-tabbar {
+  position: relative;
+  z-index: var(--z-tabbar);
+  height: calc(52px + var(--safe-area-inset-bottom, 0px));
+  margin: 0 12px 4px;
+  padding-bottom: var(--safe-area-inset-bottom, 0px);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-pill);
+  background: rgb(var(--card-rgb) / 70%);
+  -webkit-backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
+  backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 96%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 2px 6px rgb(var(--ink-rgb) / 6%),
+    0 18px 34px -20px rgb(var(--ink-rgb) / 38%);
+  overflow: hidden;
+}
+.app-tabbar .tab { position: relative; z-index: var(--z-inline); height: 100%; padding: 4px 0; }
+.tab-lens {
+  position: absolute; top: 4px; left: 0; height: calc(100% - 8px);
+  width: 0; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 94%) 0%, rgb(var(--accent-rgb) / 16%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 98%),
+    inset 0 0 0 1.5px rgb(var(--accent-rgb) / 38%),
+    0 6px 16px -10px rgb(var(--accent-rgb) / 55%);
+  transform: translateX(0);
+  transition: transform var(--dur-push) var(--ease-out), width var(--dur-push) var(--ease-out);
+  pointer-events: none;
+  z-index: 0;
+}
+.tab.is-active .tab-ico { animation: tabPop 320ms var(--crystal-spring); }
+.tab:active { transform: scale(0.94); transition: transform var(--dur-press) var(--ease-std); }
+
+/* ══════════════════════════════════════════════════════════════
+   홈 — 복무 · 파트너 · 다음 일정
+   ══════════════════════════════════════════════════════════════ */
+#homeStack { gap: 0; }
+#homeStack > .glass-card {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 92%) 0%, rgb(var(--card-rgb) / 80%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-xl);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 96%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 1px 2px rgb(var(--ink-rgb) / 4%),
+    0 12px 24px -22px rgb(var(--ink-rgb) / 22%);
+}
+#homeStack > .glass-card:first-child { border-top: 1px solid var(--crystal-edge); padding-top: 14px; }
+
+/* 복무 카드 — 유리 판 안에 들어앉은 D-day. 블러는 이 카드 하나에만 */
+#homeStack > .hero-card {
+  padding: 10px 16px 8px;
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 68%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 98%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 2px 4px rgb(var(--ink-rgb) / 5%),
+    0 22px 44px -26px rgb(var(--ink-rgb) / 32%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+#homeStack > .hero-card:first-child { padding-top: 10px; }
+#homeStack > .hero-card .hero-facts { margin-top: 8px; }
+#homeStack > .hero-card .hero-fact { min-height: 32px; }
+#homeStack > .hero-card .hero-dday-row { margin-top: 2px; }
+#homeStack > .hero-card .hero-gauge { margin-top: 8px; }
+#homeStack > .hero-card .hero-meta { margin-top: 4px; }
+.hero-pct { color: var(--accent); }
+.hero-dday-row { gap: 2px; }
+.hero-dday { white-space: nowrap; }
+.hero-pct-wrap { padding: 0 7px 0 9px; border-radius: var(--r-pill); background: rgb(var(--accent-rgb) / 9%); }
+/* 감춘 홈(파트너 OFF)은 D-day가 한 줄에 64px로 서야 한다 — 360에서 퍼센트 알약을 조금 조인다 */
+#screen-home.is-partner-off .hero-pct { font-size: 1.125rem; }
+/* 감춘 홈은 '이번 주'가 함께 서므로 카드 안 상하 여백을 조인다(360×800 한 화면 유지) */
+#screen-home.is-partner-off #homeStack > .hero-card { padding-top: 8px; padding-bottom: 8px; }
+#screen-home.is-partner-off #homeStack > .hero-card .hero-facts { margin-top: 10px; }
+#screen-home.is-partner-off #homeStack > .next-card { padding-top: 10px; padding-bottom: 2px; }
+@media (max-width: 379px) {
+  #homeStack > .hero-card { padding-left: 14px; padding-right: 14px; }
+}
+
+/* 파트너 — 서식지 프레임에 빛 테두리 */
+#homeStack > .partner-card {
+  margin: 8px 0;
+  padding: 0;
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-xl);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 70%),
+    0 1px 2px rgb(var(--ink-rgb) / 4%),
+    0 12px 24px -22px rgb(var(--ink-rgb) / 22%);
+}
+/* 무대 — 생물을 카드 높이의 68%(104~164px)로 키우고 지면을 살짝 올린다(뮤즈 감수) */
+#homeStack > .partner-card .partner-art { height: clamp(104px, 68%, 164px); }
+#homeStack > .partner-card .partner-ground { bottom: 14px; }
+.partner-discovery { filter: drop-shadow(0 6px 12px rgb(var(--ink-rgb) / 8%)); }
+.partner-change { border-radius: var(--r-pill); }
+
+/* 다음 일정 — 유리 판 + 유리 알약 배지 */
+#homeStack > .next-card { padding: 10px 16px 4px; }
+#homeStack > .next-card .card-head { margin-bottom: 2px; }
+#homeStack > .next-card .next-row { min-height: 44px; }
+.card-link { color: var(--accent); }
+
+/* ══════════════════════════════════════════════════════════════
+   버튼 — 에메랄드 크리스탈(주) · 글래스(보조) · 필드
+   ══════════════════════════════════════════════════════════════ */
+button.btn-add, .leave-register-btn:not(.btn-sub), .empty-cta {
+  background: var(--accent) !important;
+  border: 1px solid rgb(var(--accent-rgb) / 80%) !important;
+  border-radius: var(--r-lg) !important;
+  color: var(--card) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 32%),
+    inset 0 -1px 0 rgb(var(--ink-rgb) / 16%),
+    0 8px 18px -12px rgb(var(--accent-rgb) / 70%);
+  transition: transform var(--dur-press) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), background-color var(--dur-base) var(--ease-std);
+}
+button.btn-add:active, .leave-register-btn:not(.btn-sub):active, .empty-cta:active {
+  transform: scale(0.97);
+  box-shadow: inset 0 2px 4px rgb(var(--ink-rgb) / 22%), 0 2px 6px -6px rgb(var(--accent-rgb) / 60%);
+}
+button.btn-sub, .field-btn, .cal-today-btn, .cal-view-toggle, .leave-accrual-btn {
+  background: rgb(var(--card-rgb) / 62%) !important;
+  border: 1px solid rgb(var(--ink-rgb) / 10%) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 90%), 0 1px 2px rgb(var(--ink-rgb) / 4%);
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std);
+}
+button.btn-sub:active, .field-btn:active { background: rgb(var(--sunken-rgb) / 86%) !important; transform: scale(0.985); }
+button.btn-sub:disabled { background: rgb(var(--card-rgb) / 40%) !important; box-shadow: none; opacity: 0.55 !important; }
+.btn-quiet-danger { color: var(--danger) !important; border-color: rgb(var(--danger-rgb) / 28%) !important; background: rgb(var(--danger-rgb) / 5%) !important; }
+.cal-view-toggle.is-on { background: var(--card) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+
+input, textarea, .setting-input {
+  background: rgb(var(--card-rgb) / 74%);
+  border: 1px solid rgb(var(--ink-rgb) / 12%);
+  box-shadow: inset 0 1px 2px rgb(var(--ink-rgb) / 5%);
+  border-radius: var(--r-md);
+}
+input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
+
+/* 토글 — 유리 트랙 위 흰 노브. 74차 모션 계약(220ms·스트레치)은 그대로 */
+.ios-toggle {
+  background-color: rgb(var(--ink-rgb) / 14%);
+  box-shadow: inset 0 1px 2px rgb(var(--ink-rgb) / 14%), inset 0 0 0 1px rgb(var(--ink-rgb) / 5%);
+}
+.ios-toggle:checked {
+  background-color: var(--accent);
+  box-shadow: inset 0 1px 2px rgb(var(--ink-rgb) / 22%), 0 2px 8px -5px rgb(var(--accent-rgb) / 70%);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   휴가 탭 — KPI·현황·목록
+   ══════════════════════════════════════════════════════════════ */
+.kpi-grid { border-top-color: var(--crystal-line); border-bottom-color: var(--crystal-line); }
+.kpi-card:last-child .value { color: var(--accent); }
+.leave-accrual-btn { min-height: 48px; }
+.stat-row { padding: 16px 2px; }
+.stat-chev { color: var(--muted); }
+.segment-btn.is-on::after { background: var(--accent); border-radius: var(--r-pill); }
+.leave-table tr[data-seg] { padding: 16px 2px; }
+.row-open {
+  width: 44px; height: 44px; border-radius: var(--r-circle);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; color: var(--sub);
+}
+.leave-table tr[data-seg]:active { background: rgb(var(--accent-rgb) / 5%); }
+.leave-gesture-hint { font-size: var(--fs-caption); color: var(--sub); white-space: nowrap; flex: none; text-align: right; }
+
+/* ══════════════════════════════════════════════════════════════
+   월급 탭
+   ══════════════════════════════════════════════════════════════ */
+.pay-hero { padding: 20px 18px 24px; }
+.pay-savings { padding: 18px; }
+.pay-ranks { padding: 20px 18px 8px; }
+.pay-timeline { padding: 20px 18px 8px; }
+.pay-amount b { color: var(--ink); }
+.pay-hero {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 88%) 0%, rgb(var(--card-rgb) / 72%) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+/* 계급 바 — 지금 구간만 에메랄드, 지난 구간은 잉크 35% — '사용/남음' 의미를 색으로 구분 */
+.pay-gauge.is-c .pg-c-col.is-past .pg-c-bar span { background: rgb(var(--ink-rgb) / 35%); }
+.pay-gauge.is-c .pg-c-col:not(.is-past):not(.is-cur) .pg-c-bar span { background: rgb(var(--accent-rgb) / 22%); }
+/* 시트가 열려 있는 동안 배경 카드 그림자를 내려 깊이와 성능을 동시에 */
+#appShell.has-sheet .glass-card, #appShell.has-sheet .cal-records-list, #appShell.has-sheet .cal-annual .mini-month { box-shadow: none; }
+.pay-fact + .pay-fact { border-left: 1px solid var(--crystal-line); }
+.pay-rank-now, .pay-rank-pill, .pg-c-now { background: rgb(var(--accent-rgb) / 12%); }
+
+/* ══════════════════════════════════════════════════════════════
+   달력 탭 — 달이 유리 판 위에 놓인다
+   ══════════════════════════════════════════════════════════════ */
+.cal-nav { margin-bottom: 2px; }
+.cal-nav-btn { border-radius: var(--r-circle); }
+.cal-nav-btn:active { background: rgb(var(--ink-rgb) / 6%); }
+.cal-legend { border-bottom-color: var(--crystal-line); }
+.cal-gesture-hint {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 calc(var(--page-x) * -1) 10px;
+  padding: 0 var(--page-x);
+  font-size: var(--fs-caption); color: var(--sub);
+}
+.cal-gesture-hint::before {
+  content: ''; width: 6px; height: 6px; border-radius: var(--r-circle);
+  background: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 14%); flex: none;
+}
+#screen-calendar.is-annual .cal-gesture-hint { display: none; }
+
+#calendarBody .month-block {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 66%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-xl);
+  padding: 6px 10px 4px;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 96%), var(--crystal-shadow);
+}
+.cal-day { border-bottom: 0; border-radius: var(--r-md); transition: background-color var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-std); }
+.cal-day.empty { border-bottom: 0; }
+/* 날짜 칸의 옛 상자 테두리·배경은 걷는다 — 띠(cal-band)와 오늘 숫자만 말한다 */
+.cal-day.is-today, .cal-day.is-leave-sched, .cal-day.is-leave-ongoing, .cal-day.is-leave-used {
+  background: transparent; border-color: transparent;
+}
+.cal-day:not(.empty):not(.out-of-service):active { background: rgb(var(--ink-rgb) / 6%); }
+.cal-day:not(.empty):not(.out-of-service) { cursor: pointer; }
+.cal-day.is-quick-holding {
+  background: rgb(var(--accent-rgb) / 12%);
+  box-shadow: inset 0 0 0 2px rgb(var(--accent-rgb) / 45%), 0 6px 14px -10px rgb(var(--accent-rgb) / 70%);
+  transform: scale(0.94);
+}
+.cal-day.is-today .cal-num { box-shadow: 0 2px 8px -4px rgb(var(--ink-rgb) / 55%); }
+.cal-band { box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 30%); }
+.cal-band.is-ongoing { background: var(--accent); box-shadow: 0 4px 10px -6px rgb(var(--accent-rgb) / 75%); }
+
+.cal-annual .mini-month {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 78%) 0%, rgb(var(--card-rgb) / 58%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-lg);
+  padding: 10px 10px 12px;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 90%), 0 8px 18px -18px rgb(var(--ink-rgb) / 26%);
+}
+.mini-month:active { background: rgb(var(--card-rgb) / 70%); }
+.cal-records { margin-top: 22px; }
+.cal-records-head { border-bottom-color: var(--ink); }
+.cal-records-list {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 82%) 0%, rgb(var(--card-rgb) / 62%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-xl);
+  padding: 4px 14px;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 96%), var(--crystal-shadow);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   도감 탭 — 확장형 서치바 · 유리 히어로 · 크리스탈 타일
+   ══════════════════════════════════════════════════════════════ */
+.dex-bar-left { gap: 2px; min-width: 0; flex: 1 1 auto; }
+.dex-bar-left .dex-bar-title { flex: 0 1 auto; }
+.dex-search-btn {
+  width: 44px; height: 44px; flex: none; margin-left: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--crystal-edge); border-radius: var(--r-circle);
+  background: var(--crystal-fill); color: var(--ink);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 92%), 0 2px 8px -6px rgb(var(--ink-rgb) / 30%);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std);
+}
+.dex-search-btn:active { transform: scale(0.94); background: rgb(var(--accent-rgb) / 12%); }
+.dex-search-btn[aria-expanded="true"] { background: var(--accent); color: var(--card); border-color: var(--accent); }
+.dex-search-btn .ico { width: 20px; height: 20px; }
+
+.dex-search-panel {
+  flex: none; overflow: hidden;
+  max-height: 0; opacity: 0;
+  padding: 0 calc(16px + var(--safe-area-inset-right, 0px)) 0 calc(16px + var(--safe-area-inset-left, 0px));
+  transform: translateY(-6px);
+  transition: max-height var(--seg-dur) var(--ease-out), opacity var(--dur-base) var(--ease-std), transform var(--seg-dur) var(--ease-out), padding-bottom var(--seg-dur) var(--ease-out);
+  pointer-events: none;
+}
+.dex-search-panel.is-open {
+  max-height: 180px; opacity: 1; transform: none; padding-bottom: 10px; pointer-events: auto;
+  overflow: visible;
+}
+.dex-search-field {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 0 8px 0 14px;
+  background: var(--crystal-fill-strong);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 96%), inset 0 1px 3px rgb(var(--ink-rgb) / 5%), var(--crystal-shadow);
+}
+.dex-search-field > .ico { width: 18px; height: 18px; color: var(--sub); flex: none; }
+.dex-search-field input {
+  flex: 1; min-width: 0; height: 44px; padding: 0; border: 0 !important; box-shadow: none !important;
+  background: transparent !important; color: var(--ink); font-size: var(--fs-body); font-weight: 500;
+  outline: none;
+}
+.dex-search-field input::placeholder { color: var(--sub); }
+.dex-search-clear {
+  width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: var(--sub);
+  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-circle); cursor: pointer;
+}
+.dex-search-clear:active { background: rgb(var(--ink-rgb) / 6%); }
+.dex-search-chips { display: flex; gap: 8px; padding: 8px 4px 0; }
+.dex-sfilter {
+  min-height: 44px; padding: 0 14px; border-radius: var(--r-pill);
+  border: 1px solid rgb(var(--ink-rgb) / 10%);
+  background: rgb(var(--card-rgb) / 55%);
+  color: var(--ink-2); font-size: var(--fs-label); font-weight: 600;
+  display: inline-flex; align-items: center;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 88%);
+  transition: background-color var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-std);
+}
+.dex-sfilter:active { transform: scale(0.96); }
+.dex-sfilter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 30%), 0 6px 14px -10px rgb(var(--accent-rgb) / 70%); }
+.dex-search-meta { padding: 8px 6px 0; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+.dex-search-empty { padding: 36px 8px; text-align: center; color: var(--sub); font-size: var(--fs-label); }
+.dex-search-empty b { display: block; margin-bottom: 6px; font-size: var(--fs-body); color: var(--ink); }
+
+.dex-hero-next {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 84%) 0%, rgb(var(--card-rgb) / 62%) 100%);
+  border: 1px solid var(--crystal-edge);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 96%), var(--crystal-shadow);
+}
+.dex-hero-links button { background: rgb(var(--card-rgb) / 58%); border-color: rgb(var(--ink-rgb) / 10%); border-radius: var(--r-md); }
+.dex-seg {
+  background: rgb(var(--ink-rgb) / 6%) !important;
+  box-shadow: inset 0 1px 2px rgb(var(--ink-rgb) / 8%), inset 0 0 0 1px rgb(var(--card-rgb) / 50%);
+}
+.dex-seg-pill {
+  background: var(--card) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 98%), 0 2px 8px -4px rgb(var(--ink-rgb) / 26%) !important;
+}
+.dex-card { border-bottom: 0; padding-bottom: 4px; }
+.dex-card-art {
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px rgb(var(--card-rgb) / 40%), 0 8px 18px -14px rgb(var(--ink-rgb) / 34%);
+}
+.dex-card.is-found:active .dex-card-art { transform: scale(0.985); }
+.dex-card-name { color: var(--ink); }
+.dex-era-head { padding-bottom: 8px; }
+
+/* ══════════════════════════════════════════════════════════════
+   시트·모달 — 떠 있는 프로스트 유리
+   ══════════════════════════════════════════════════════════════ */
+.modal-backdrop, .dex-sheet-backdrop {
+  background: rgb(var(--ink-rgb) / var(--sheet-backdrop-alpha));
+}
+.modal-box, .dex-sheet {
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 96%) 0%, rgb(var(--card-rgb) / 90%) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
+  border: 1px solid var(--crystal-edge);
+  border-bottom: 0;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    0 -1px 0 rgb(var(--card-rgb) / 70%),
+    0 -28px 56px -26px rgb(var(--ink-rgb) / 38%);
+}
+.modal-handle {
+  background: rgb(var(--ink-rgb) / 16%);
+  box-shadow: 0 0 0 1px rgb(var(--card-rgb) / 60%), 0 2px 6px -2px rgb(var(--ink-rgb) / 25%);
+}
+.btn-close, .dex-sheet-close {
+  background: rgb(var(--card-rgb) / 76%);
+  border: 1px solid rgb(var(--ink-rgb) / 10%);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 95%), 0 2px 8px -6px rgb(var(--ink-rgb) / 30%);
+}
+.celebration-box, .app-dialog-box { border-radius: var(--r-lg); border-bottom: 1px solid var(--crystal-edge); }
+.setting-group { border-top: 1px solid var(--crystal-line); }
+.setting-link { border-bottom: 1px solid var(--crystal-line); }
+
+/* 빠른 메뉴 시트 (날짜 롱프레스 · 휴가 롱프레스) */
+.quick-box { padding-top: 14px; }
+.quick-sub { margin: 2px 0 14px; font-size: var(--fs-label); color: var(--sub); }
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 6px; }
+.quick-action {
+  min-height: 56px; padding: 0 14px; border-radius: var(--r-lg);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgb(var(--card-rgb) / 70%); border: 1px solid rgb(var(--ink-rgb) / 10%);
+  color: var(--ink); font-size: var(--fs-body); font-weight: 600; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 95%), 0 2px 8px -6px rgb(var(--ink-rgb) / 30%);
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
+  white-space: nowrap;
+}
+.quick-action .ico { width: 20px; height: 20px; }
+.quick-action:active { transform: scale(0.97); background: rgb(var(--sunken-rgb) / 86%); }
+.quick-action.is-primary {
+  background: var(--accent); border-color: var(--accent); color: var(--card);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 30%), 0 10px 20px -14px rgb(var(--accent-rgb) / 70%);
+}
+.quick-action.is-danger { color: var(--danger); border-color: rgb(var(--danger-rgb) / 26%); background: rgb(var(--danger-rgb) / 6%); }
+.quick-action.is-wide { grid-column: 1 / -1; }
+.quick-action.is-off { opacity: 0.42; }
+
+/* 스토리 카드 — 공유 전 표시 토글 */
+.story-vis {
+  display: flex; gap: 8px; padding: 2px 2px 0;
+}
+.story-vis-btn {
+  flex: 1 1 0; min-height: 44px; border-radius: var(--r-pill);
+  border: 1px solid rgb(var(--ink-rgb) / 10%);
+  background: rgb(var(--card-rgb) / 58%);
+  color: var(--ink-2); font-size: var(--fs-label); font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 90%);
+  cursor: pointer; transition: background-color var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-std);
+  white-space: nowrap;
+}
+.story-vis-btn::before { content: ''; width: 8px; height: 8px; border-radius: var(--r-circle); background: rgb(var(--ink-rgb) / 16%); flex: none; }
+.story-vis-btn.is-on { color: var(--ink); border-color: rgb(var(--accent-rgb) / 40%); background: rgb(var(--accent-rgb) / 10%); }
+.story-vis-btn.is-on::before { background: var(--accent); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 16%); }
+.story-vis-btn:active { transform: scale(0.96); }
+.story-vis-hint { margin: 6px 4px 0; font-size: var(--fs-caption); color: var(--sub); }
+.dex-story-actions button {
+  border-radius: var(--r-lg) !important;
+  border: 1px solid rgb(var(--ink-rgb) / 10%) !important;
+  background: rgb(var(--card-rgb) / 62%) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 90%), 0 1px 2px rgb(var(--ink-rgb) / 4%);
+}
+.dex-story-actions button.primary {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--card) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 32%), 0 8px 18px -12px rgb(var(--accent-rgb) / 70%);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   드라이브 백업 — 대기 구간 스켈레톤 · 진행 표시 · 낙관적 상태
+   ══════════════════════════════════════════════════════════════ */
+.drive-status-wrap { margin-top: 8px; min-height: 24px; }
+.drive-status-wrap .setting-desc { margin-top: 0 !important; }
+.drive-progress { margin-top: 6px; }
+.drive-progress-bar {
+  display: block; height: 4px; border-radius: var(--r-pill); overflow: hidden;
+  background: rgb(var(--ink-rgb) / 8%);
+  box-shadow: inset 0 1px 1px rgb(var(--ink-rgb) / 8%);
+}
+.drive-progress-bar b {
+  display: block; width: 36%; height: 100%; border-radius: var(--r-pill);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 20%) 0%, var(--accent) 50%, rgb(var(--accent-rgb) / 20%) 100%);
+  animation: driveSlide 1200ms var(--ease-std) infinite;
+}
+@keyframes driveSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+.drive-skel {
+  display: block; height: 10px; margin-top: 8px; border-radius: var(--r-pill);
+  background: linear-gradient(90deg, rgb(var(--ink-rgb) / 5%) 0%, rgb(var(--ink-rgb) / 11%) 42%, rgb(var(--ink-rgb) / 5%) 84%);
+  background-size: 220% 100%;
+  animation: driveShimmer 1400ms ease-in-out infinite;
+}
+.drive-skel.is-short { width: 58%; }
+@keyframes driveShimmer { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+#driveBackupStatus.is-loading { color: var(--ink-2); font-weight: 600; }
+#driveBackupStatus.is-saving::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px;
+  border-radius: var(--r-circle); background: var(--accent);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 14%);
+  animation: driveDot 1400ms ease-in-out infinite;
+}
+@keyframes driveDot { 0%, 100% { opacity: 0.45; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1); } }
+
+/* ══════════════════════════════════════════════════════════════
+   롱프레스 빠른 동작 — 0.1초 안에 반응하는 눌림 피드백
+   ══════════════════════════════════════════════════════════════ */
+[data-quick] { -webkit-touch-callout: none; }
+.leave-table tr[data-leave-id] { transition: background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std); }
+.leave-table tr[data-leave-id].is-quick-holding {
+  background: rgb(var(--accent-rgb) / 9%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 28%);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   행 스태거 — 목록이 다시 그려질 때 30ms 간격으로 떠오른다 (최대 6행)
+   ══════════════════════════════════════════════════════════════ */
+.stagger-in { animation: crystalRowIn 240ms var(--ease-out) both; }
+#leaveTableBody tr[data-seg]:not(.is-off) { animation: crystalRowIn 240ms var(--ease-out) both; }
+#leaveTableBody tr[data-seg]:nth-child(1) { animation-delay: 0ms; }
+#leaveTableBody tr[data-seg]:nth-child(2) { animation-delay: var(--crystal-stagger); }
+#leaveTableBody tr[data-seg]:nth-child(3) { animation-delay: 60ms; }
+#leaveTableBody tr[data-seg]:nth-child(4) { animation-delay: 90ms; }
+#leaveTableBody tr[data-seg]:nth-child(5) { animation-delay: 120ms; }
+#leaveTableBody tr[data-seg]:nth-child(n+6) { animation-delay: 150ms; }
+#homeNextList .next-row { animation: crystalRowIn 240ms var(--ease-out) both; }
+#homeNextList .next-row:nth-child(2) { animation-delay: 30ms; }
+#homeNextList .next-row:nth-child(3) { animation-delay: 60ms; }
+#calRecords .record-row { animation: crystalRowIn 240ms var(--ease-out) both; }
+#calRecords .record-row:nth-child(2) { animation-delay: 30ms; }
+#calRecords .record-row:nth-child(3) { animation-delay: 60ms; }
+#calRecords .record-row:nth-child(n+4) { animation-delay: 90ms; }
+@keyframes crystalRowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes crystalSheetIn {
+  0% { opacity: 0; transform: translateY(16px) scale(0.985); }
+  100% { opacity: 1; transform: none; }
+}
+.quick-box { animation: crystalSheetIn var(--crystal-morph) var(--crystal-spring) both; }
+.modal-backdrop.active .modal-box.quick-box { animation: crystalSheetIn var(--crystal-morph) var(--crystal-spring) both; }
+
+/* ══════════════════════════════════════════════════════════════
+   폴백 · 접근성 — 투명도·블러·모션을 끄는 기기에서도 선명하게
+   ══════════════════════════════════════════════════════════════ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-tabbar, .modal-box, .dex-sheet, #homeStack > .hero-card { background: var(--card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-tabbar, .modal-box, .dex-sheet, #homeStack > .hero-card, .app-header.is-scrolled,
+  .glass-card, #homeStack > .glass-card, .cal-records-list, .cal-annual .mini-month, .dex-search-field {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: var(--card) !important;
+  }
+  .app-shell::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-lens, .dex-search-panel, .cal-day, .quick-action, .story-vis-btn, button.btn-add, button.btn-sub, .field-btn { transition: none !important; }
+  #leaveTableBody tr[data-seg], #homeNextList .next-row, #calRecords .record-row,
+  .quick-box, .modal-backdrop.active .modal-box.quick-box, .tab.is-active .tab-ico,
+  .drive-progress-bar b, .drive-skel, #driveBackupStatus.is-saving::before { animation: none !important; }
+  .cal-day.is-quick-holding { transform: none; }
+}
+
+</style>
 </head>
 <body>
   <!-- ══════════════════════════════════════════════════════════════
@@ -5067,6 +5715,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
               <button class="segment-btn is-on" type="button" data-leave-seg="upcoming" aria-pressed="true" onclick="window.vacationApp.setLeaveSegment('upcoming')">예정</button>
               <button class="segment-btn" type="button" data-leave-seg="past" aria-pressed="false" onclick="window.vacationApp.setLeaveSegment('past')">다녀옴</button>
             </div>
+            <span class="leave-gesture-hint">길게 눌러 빠른 메뉴</span>
           </div>
 
           <section class="glass-card leave-list-card">
@@ -5199,6 +5848,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         <div class="container">
           <div id="calNav" class="cal-nav"></div>
           <div id="calLegend" class="cal-legend" aria-hidden="true"></div>
+          <div id="calGestureHint" class="cal-gesture-hint">날짜를 길게 누르면 휴가·외출을 바로 넣어요</div>
           <div id="calendarBody" class="calendar-body">
             <!-- screens/calendar.js 가 월 또는 연간을 그린다 -->
           </div>
@@ -5213,8 +5863,25 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         <div class="dex-bar">
           <div class="dex-bar-left">
             <div class="dex-bar-title" id="dexBarTitle">타임 크로니클</div>
+            <button class="dex-search-btn" type="button" id="dexSearchBtn" aria-label="도감 검색" aria-expanded="false" aria-controls="dexSearchPanel" onclick="window.vacationApp.dex.toggleSearch()">
+              <span data-icon="search"></span>
+            </button>
           </div>
           <button class="dex-chip-action" type="button" id="dexPeekBtn" aria-haspopup="menu" aria-expanded="false" onclick="window.vacationApp.dexBarAction()">도감 선택</button>
+        </div>
+        <!-- 75차 — 확장형 서치바: 돋보기로 접혔다 펴지고 이름·시대·발견 여부를 즉시 거른다 -->
+        <div class="dex-search-panel" id="dexSearchPanel" aria-hidden="true">
+          <div class="dex-search-field">
+            <span data-icon="search" aria-hidden="true"></span>
+            <input type="text" id="dexSearchInput" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="이름 · 시대 · 발견 여부" aria-label="도감 검색">
+            <button class="dex-search-clear" type="button" id="dexSearchClear" aria-label="검색 지우기"><span data-icon="close"></span></button>
+          </div>
+          <div class="dex-search-chips" role="group" aria-label="발견 여부 필터">
+            <button type="button" class="dex-sfilter" data-dex-filter="all" aria-pressed="true">전체</button>
+            <button type="button" class="dex-sfilter" data-dex-filter="found" aria-pressed="false">발견</button>
+            <button type="button" class="dex-sfilter" data-dex-filter="locked" aria-pressed="false">미발견</button>
+          </div>
+          <div class="dex-search-meta" id="dexSearchMeta" aria-live="polite"></div>
         </div>
         <div class="dex-scroll" id="dexScroll">
           <div id="dexHero"></div>
@@ -5230,6 +5897,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
     <!-- 하단 탭바 — 활성 탭은 색 + 면 아이콘으로 함께 구분한다 -->
     <nav class="app-tabbar" id="tabbar" role="tablist" aria-label="화면">
+      <span class="tab-lens" id="tabLens" aria-hidden="true"></span>
       <button class="tab is-active" type="button" role="tab" data-tab="home" aria-selected="true" aria-controls="screen-home">
         <span data-icon="home" data-icon-class="ico tab-ico"></span>
         <span class="tab-label">홈</span>
@@ -5286,7 +5954,12 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
           <input type="checkbox" id="driveBackupToggle" class="ios-toggle" onchange="window.setDriveBackupEnabled(this.checked)">
         </label>
         <div class="setting-desc" id="driveBackupDesc">연결하면 기록이 바뀔 때마다 내 Google 드라이브에 자동으로 저장해요</div>
-        <div class="setting-desc" id="driveBackupStatus" style="margin-top:8px;"></div>
+        <div class="drive-status-wrap" id="driveStatusWrap">
+          <div class="setting-desc" id="driveBackupStatus" aria-live="polite"></div>
+          <div class="drive-progress" id="driveBackupProgress" hidden aria-hidden="true">
+            <span class="drive-progress-bar"><b></b></span>
+          </div>
+        </div>
         <div style="display:flex; gap:10px; margin-top:10px;">
           <button class="btn-sub" id="driveBackupNowBtn" style="flex:1;" onclick="window.driveBackupNow()" disabled>지금 백업</button>
           <button class="btn-sub" id="driveRestoreBtn" style="flex:1;" onclick="window.driveRestoreNow()" disabled>드라이브에서 복원</button>
@@ -5384,7 +6057,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.74 (74)</span>
+          <span class="setting-value" id="appVersionText">1.0.75 (75)</span>
         </div>
       </div>
 
@@ -5585,6 +6258,11 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         <button class="dex-sheet-close" type="button" aria-label="닫기" onclick="window.vacationApp.closeMeetStory()"><span data-icon="close"></span></button>
       </div>
       <div class="dex-story-preview" id="meetStoryPreview"></div>
+      <!-- 75차 — 공유 전 미리보기: 휴가 이름(메모)·만날 곳을 카드에서 끌 수 있다 -->
+      <div class="story-vis" role="group" aria-label="스토리 카드에 표시할 내용">
+        <button type="button" class="story-vis-btn is-on" id="storyVisTitle" aria-pressed="true" onclick="window.vacationApp.toggleStoryVisible('title')">휴가 이름</button>
+        <button type="button" class="story-vis-btn is-on" id="storyVisPlace" aria-pressed="true" onclick="window.vacationApp.toggleStoryVisible('place')">만날 곳</button>
+      </div>
       <div class="dex-story-note" id="meetStoryNote">9:16 · 스토리에 그대로 올릴 수 있어요</div>
       <div class="dex-story-actions">
         <button type="button" onclick="window.vacationApp.saveMeetStory()">이미지로 저장</button>
@@ -5661,6 +6339,32 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
       <div id="modalDetailList" class="detail-list"></div>
 
       <button id="dayLeaveCta" class="btn-add day-leave-cta" style="width:100%;" onclick="window.vacationApp.registerLeaveFromDate()">이 날짜로 휴가 등록</button>
+    </div>
+  </div>
+
+  <!-- 75차 — 날짜 롱프레스 빠른 추가 시트 -->
+  <div id="dateQuickBackdrop" class="modal-backdrop quick-backdrop" aria-hidden="true">
+    <div class="modal-box quick-box">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h4 id="dateQuickTitle">빠른 추가</h4>
+        <button class="btn-close" type="button" onclick="window.vacationApp.closeDateQuickAdd()" aria-label="닫기"><span data-icon="close"></span></button>
+      </div>
+      <p class="quick-sub" id="dateQuickSub">이 날짜에 무엇을 넣을까요?</p>
+      <div class="quick-grid" id="dateQuickGrid"></div>
+    </div>
+  </div>
+
+  <!-- 75차 — 휴가 목록 롱프레스 빠른 메뉴 시트 -->
+  <div id="leaveQuickBackdrop" class="modal-backdrop quick-backdrop" aria-hidden="true">
+    <div class="modal-box quick-box">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h4 id="leaveQuickTitle">빠른 메뉴</h4>
+        <button class="btn-close" type="button" onclick="window.vacationApp.closeLeaveQuickMenu()" aria-label="닫기"><span data-icon="close"></span></button>
+      </div>
+      <p class="quick-sub" id="leaveQuickSub"></p>
+      <div class="quick-grid" id="leaveQuickGrid"></div>
     </div>
   </div>
 
@@ -5876,7 +6580,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.74', code: 74 };
+window.__APP_BUILD__ = { version: '1.0.75', code: 75 };
 
 const __STORE_BUILD__ = true;
 
@@ -7223,6 +7927,10 @@ const ICON_PATHS = {
   'trash': '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9L17.5 7"/><path d="M10.5 10.5v6M13.5 10.5v6"/>',
   'edit': '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 6.5l3 3"/>',
   'arrow-up-right': '<path d="M7 17L17 7M9 7h8v8"/>',
+  // 75차 — 도감 확장형 서치바 돋보기
+  'search': '<circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/>',
+  // 75차 — 휴가 빠른 메뉴 '복제'
+  'copy': '<rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M15.5 8.5V6.9A2.4 2.4 0 0 0 13.1 4.5H7A2.5 2.5 0 0 0 4.5 7v6.1a2.4 2.4 0 0 0 2.4 2.4h1.6"/>',
   // 45차 홈 구성 — 목록 맨 위로 (줄 위로 화살표)
   'to-top': '<path d="M12 20V7"/><path d="M6.5 12.5L12 7l5.5 5.5"/><path d="M5 4h16"/>',
   'swap': '<path d="M4 8.5h13M13.6 5.1L17 8.5l-3.4 3.4"/><path d="M20 15.5H7M10.4 12.1L7 15.5l3.4 3.4"/>',
@@ -10379,6 +11087,12 @@ class DexUI {
     this._cardIO = null;
     this._spyBound = false;
     this._lockedId = null;
+    // 75차 — 확장형 서치바: 돋보기로 펼쳐 이름·시대·발견 여부를 거른다
+    this.searchOpen = false;
+    this.searchQuery = '';
+    this.searchFilter = 'all';
+    this._searchBound = false;
+    this._searchTimer = 0;
   }
 
   /* ───────────── 데이터 ───────────── */
@@ -10508,6 +11222,7 @@ class DexUI {
     this.bindScrollSpy();
     // 74차 — 창 크기·회전이 바뀌면 선택 필을 지금 칸 아래로 다시 맞춘다
     this.bindSegResize();
+    this.bindSearch();
     const sc = document.getElementById('dexScroll');
     if (sc) sc.scrollTop = 0;
     this._syncEraChip();
@@ -10525,6 +11240,7 @@ class DexUI {
     this.closeTracks();
     this.closeLocked();
     if (this._cardIO) { this._cardIO.disconnect(); this._cardIO = null; }
+    this.closeSearch(true);
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
     this._pushMode(false);
@@ -10567,7 +11283,8 @@ class DexUI {
     this.renderEraChips(sched, st);
     this.renderList(sched, st);
     this.renderFooter(sched, st);
-    this._syncEraChip();
+    if (!this.searchActive()) this._syncEraChip();
+    this._syncSearchVisibility();
     // 화면 제목은 '타임 크로니클' 하나 — 엇보기 중에도 어느 군 도감인지는 아래 부제가 알려준다
     // 헤더 제목은 '공군 도감' — 브랜드('타임 크로니클')는 히어로가 맡는다(같은 글자를 두 번 쓰지 않는다)
     const bar = document.getElementById('dexBarTitle');
@@ -10735,7 +11452,130 @@ class DexUI {
   }
 
   /** 지금 화면 위쪽에 걸친 시대를 찾아 칩만 바꾼다(목록 재렌더 없이 — 스크롤이 튀지 않게) */
+  /* ───────────── 75차 — 확장형 서치바 ───────────── */
+
+  /** 검색어나 발견 여부 필터가 걸려 있는지 */
+  searchActive() {
+    return String(this.searchQuery || '').trim() !== '' || this.searchFilter !== 'all';
+  }
+
+  _syncSearchVisibility() {
+    const active = this.searchActive();
+    // 검색 중에는 거대한 히어로·오늘 카드를 접어 결과가 바로 아래에 보이게 한다
+    ['dexEraChips', 'dexHero', 'dexToday'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = active ? 'none' : '';
+    });
+  }
+
+  /** 돋보기 버튼 — 좁은 화면에서는 접혀 있다가 펴진다 */
+  toggleSearch(force) {
+    const open = typeof force === 'boolean' ? force : !this.searchOpen;
+    this.searchOpen = open;
+    const panel = document.getElementById('dexSearchPanel');
+    const btn = document.getElementById('dexSearchBtn');
+    if (panel) {
+      panel.classList.toggle('is-open', open);
+      panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const input = document.getElementById('dexSearchInput');
+    if (open && input) {
+      setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }, 80);
+    } else if (input) {
+      input.blur();
+    }
+    return open;
+  }
+
+  closeSearch(silent) {
+    if (this._searchTimer) { clearTimeout(this._searchTimer); this._searchTimer = 0; }
+    this.searchQuery = '';
+    this.searchFilter = 'all';
+    const input = document.getElementById('dexSearchInput');
+    if (input) input.value = '';
+    this._syncFilterChips();
+    if (silent === true) {
+      this.searchOpen = false;
+      const panel = document.getElementById('dexSearchPanel');
+      const btn = document.getElementById('dexSearchBtn');
+      if (panel) { panel.classList.remove('is-open'); panel.setAttribute('aria-hidden', 'true'); }
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    } else if (this.isOpen()) {
+      this._rerenderList();
+    }
+  }
+
+  clearSearch() {
+    this.closeSearch(false);
+    const input = document.getElementById('dexSearchInput');
+    if (input && this.searchOpen) { try { input.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } }
+  }
+
+  _syncFilterChips() {
+    document.querySelectorAll('[data-dex-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.dexFilter === this.searchFilter ? 'true' : 'false');
+    });
+  }
+
+  setSearchFilter(f) {
+    if (!['all', 'found', 'locked'].includes(f)) return;
+    this.searchFilter = f;
+    this._syncFilterChips();
+    if (this.isOpen()) this._rerenderList();
+  }
+
+  _rerenderList() {
+    const sched = this.peek ? this.viewSchedule() : this.schedule;
+    const st = this.peek ? this.viewState() : this.state;
+    if (!sched || !st) return;
+    this.renderList(sched, st);
+    this._syncSearchVisibility();
+  }
+
+  bindSearch() {
+    if (this._searchBound) return;
+    this._searchBound = true;
+    const input = document.getElementById('dexSearchInput');
+    if (input) {
+      input.addEventListener('input', () => {
+        if (this._searchTimer) clearTimeout(this._searchTimer);
+        this._searchTimer = setTimeout(() => {
+          this._searchTimer = 0;
+          this.searchQuery = input.value || '';
+          this._rerenderList();
+        }, 70);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); this.toggleSearch(false); }
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      });
+    }
+    const clear = document.getElementById('dexSearchClear');
+    if (clear) clear.addEventListener('click', () => this.clearSearch());
+    document.querySelectorAll('[data-dex-filter]').forEach((b) => {
+      b.addEventListener('click', () => this.setSearchFilter(b.dataset.dexFilter || 'all'));
+    });
+  }
+
+  /** 한 종이 검색어·필터에 맞나 — 이름·시대·서식지·발견 여부를 모두 잇는다 */
+  _searchMatch(sp, era, st, tokens) {
+    const state = this.cardState(sp, st);
+    const found = state === 'found' || state === 'today';
+    if (this.searchFilter === 'found' && !found) return false;
+    if (this.searchFilter === 'locked' && found) return false;
+    if (!tokens.length) return true;
+    const stateWords = found ? '발견 오늘' : (state === 'next' ? '미발견 다음 잠김' : '미발견 잠김');
+    const hay = [sp.name || '', sp.id || '', era.name || '', era.rank || '', habitatShort(sp.id) || '', stateWords].join(' ').toLowerCase();
+    return tokens.every((tok) => {
+      if (tok === '발견' || tok === '해금') return found;
+      if (tok === '미발견' || tok === '잠김' || tok === '잠긴') return !found;
+      return hay.includes(tok);
+    });
+  }
+
   _syncEraChip() {
+    if (this.searchActive()) return;
     const sc = document.getElementById('dexScroll');
     const list = document.getElementById('dexList');
     const chips = document.getElementById('dexEraChips');
@@ -10768,19 +11608,38 @@ class DexUI {
   renderList(sched, st) {
     const host = document.getElementById('dexList');
     if (!host) return;
+    const active = this.searchActive();
+    const tokens = String(this.searchQuery || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
     let seq = 0;
-    host.innerHTML = sched.eras.filter((era) => era.total > 0).map((era) => {
+    let matched = 0;
+    let matchedFound = 0;
+    let allCount = 0;
+    const eraNames = sched.eras.filter((era) => era.total > 0);
+    eraNames.forEach((era) => { allCount += era.species.length; });
+    const html = eraNames.map((era) => {
       const prog = st.eraProgress.find((p) => p.key === era.key) || { unlocked: 0, total: era.total };
-      const cards = era.species.map((sp) => this.cardMarkup(sp, st, era, seq++)).join('');
+      const species = active ? era.species.filter((sp) => this._searchMatch(sp, era, st, tokens)) : era.species;
+      if (active) {
+        species.forEach((sp) => { matched += 1; const s = this.cardState(sp, st); if (s === 'found' || s === 'today') matchedFound += 1; });
+      }
+      if (!species.length) return '';
+      const cards = species.map((sp) => this.cardMarkup(sp, st, era, seq++)).join('');
       return `
         <section class="dex-era" id="dex-era-${era.key}">
           <header class="dex-era-head">
             <div class="dex-era-title" style="--era:${era.accent}"><i></i>${esc(era.name.split(' · ')[0])} <span>${esc(era.rank)}</span></div>
-            <div class="dex-era-count">${prog.unlocked}/${era.total}</div>
+            <div class="dex-era-count">${active ? `${species.length}/${era.species.length}` : `${prog.unlocked}/${era.total}`}</div>
           </header>
           <div class="dex-grid">${cards}</div>
         </section>`;
     }).join('');
+    if (active && matched === 0) {
+      host.innerHTML = `<div class="dex-search-empty"><b>검색 결과가 없어요</b>다른 이름·시대·발견 여부로 찾아보세요<div style="margin-top:14px;"><button type="button" class="btn-sub" onclick="window.vacationApp.dex.clearSearch()">검색 지우기</button></div></div>`;
+    } else {
+      host.innerHTML = html;
+    }
+    const meta = document.getElementById('dexSearchMeta');
+    if (meta) meta.textContent = active ? `${matched}종 찾음 · 발견 ${matchedFound}종 · 전체 ${allCount}종` : '';
     this._observeCards();
   }
 
@@ -16721,6 +17580,7 @@ const AppNav = {
       }
     });
     this.renderTabbar();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.syncTabLens(true));
     this.fitHeight();
     this.bind();
   },
@@ -16736,6 +17596,13 @@ const AppNav = {
         if (!btn) return;
         this.go(btn.dataset.tab);
       });
+    }
+    // 75차 — 플로팅 글래스 도크의 에메랄드 렌즈가 선택 탭 아래로 미끄러진다
+    if (typeof window !== 'undefined') {
+      const sync = () => this.syncTabLens(true);
+      window.addEventListener('resize', sync, { passive: true });
+      window.addEventListener('orientationchange', sync, { passive: true });
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', sync, { passive: true });
     }
 
     // 탭별 스크롤 위치 — 떠날 때가 아니라 스크롤할 때마다 적어 둔다
@@ -16791,6 +17658,25 @@ const AppNav = {
         if (holder.dataset.icon !== name) Icon.apply(holder, name);
       }
     });
+    this.syncTabLens();
+  },
+
+  /** 75차 — 활성 탭 칸 위로 에메랄드 렌즈를 옮긴다(숨긴 탭이 있으면 보이는 칸 폭으로 계산) */
+  syncTabLens(instant) {
+    const bar = document.getElementById('tabbar');
+    if (!bar) return;
+    const lens = document.getElementById('tabLens');
+    const active = bar.querySelector('.tab.is-active');
+    if (!lens || !active) return;
+    const w = active.offsetWidth;
+    if (!w) return;
+    if (instant) lens.style.transition = 'none';
+    lens.style.width = `${w}px`;
+    lens.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (instant) {
+      void lens.offsetWidth;
+      lens.style.transition = '';
+    }
   },
 
   /**
@@ -16816,6 +17702,7 @@ const AppNav = {
       this.stack.length = 0;
       this.go(this.available.includes('home') ? 'home' : this.available[0], { keepStack: true, toTop: true });
     }
+    this.syncTabLens(true);
   },
 
   /**
@@ -17081,6 +17968,10 @@ const CalendarScreen = {
 
       if (inService) {
         cell.onclick = () => app.openDayModal(dateStr);
+        // 75차 — 날짜를 길게 누르면 그 날짜로 빠른 추가(휴가·외출·메모) 시트가 열린다.
+        //   일반 탭은 그대로 날짜 시트 — 보조 경로가 숏컷이다.
+        if (typeof app.bindQuickPress === 'function') app.bindQuickPress(cell, () => app.openDateQuickAdd(dateStr));
+        cell.setAttribute('aria-description', '길게 누르면 빠른 추가');
       } else {
         cell.classList.add('out-of-service');
         cell.title = dateStr < enlistStr ? '입대 전' : '전역 후';
@@ -18955,9 +19846,12 @@ function meetRangeDot(leave) {
   return `${head} – ${tail}`;
 }
 
-/** 휴가 한 건 → 포스터 모델. 숫자·문장은 여기서 한 번만 정한다(그리는 쪽은 배치만) */
-function meetPosterModel(leave, app, place, todayStr) {
+/** 휴가 한 건 → 포스터 모델. 숫자·문장은 여기서 한 번만 정한다(그리는 쪽은 배치만)
+ *  opts.showTitle === false 면 휴가 이름(메모)을 카드에서 뺀다(75차 공유 전 표시 토글).
+ *  기본값은 true — 직접 부르는 기존 호출·테스트는 그대로다. */
+function meetPosterModel(leave, app, place, todayStr, opts) {
   if (!leave || !isIsoDateStr(leave.start) || !isIsoDateStr(leave.end)) return null;
+  const showTitle = !(opts && opts.showTitle === false);
   const start = leave.start;
   const end = leave.end;
   if (start > end) return null;      // 거꾸로 된 기간은 포스터를 만들지 않는다(앱의 다른 화면과 같은 규칙)
@@ -19005,7 +19899,7 @@ function meetPosterModel(leave, app, place, todayStr) {
     leaveId: leave.id,
     start,
     kicker: '휴가 기록',
-    title: name === '휴가' ? '' : name,
+    title: (!showTitle || name === '휴가') ? '' : name,
     hero,
     meta,
     chips,
@@ -19288,11 +20182,49 @@ const SlotUI = {
 
   /* ── ③ 스토리 카드 (9:16) ─────────────────────────────────────── */
 
-  /** 지금 보고 있는 휴가로 1080×1920 카드를 만든다 */
+  /** 스토리 카드 표시 설정 — 공유 전에 이름(메모)·만날 곳을 끌 수 있다(75차). 기본은 둘 다 표시 */
+  storyPrefs() {
+    const def = { title: true, place: true };
+    try {
+      const raw = JSON.parse(localStorage.getItem('spck_af_story_vis') || '{}');
+      return { title: raw && raw.title !== false, place: raw && raw.place !== false };
+    } catch (e) { return def; }
+  },
+
+  saveStoryPrefs(p) {
+    try {
+      if (typeof safeStorageSet === 'function') safeStorageSet('spck_af_story_vis', JSON.stringify(p));
+      else localStorage.setItem('spck_af_story_vis', JSON.stringify(p));
+    } catch (e) { /* 설정 저장 실패해도 카드 그리기는 계속된다 */ }
+  },
+
+  syncStoryVis() {
+    const p = this.storyPrefs();
+    const set = (id, on) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.classList.toggle('is-on', !!on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    set('storyVisTitle', p.title);
+    set('storyVisPlace', p.place);
+  },
+
+  toggleStoryVisible(kind) {
+    if (kind !== 'title' && kind !== 'place') return;
+    const p = this.storyPrefs();
+    p[kind] = !p[kind];
+    this.saveStoryPrefs(p);
+    this.syncStoryVis();
+    if (this.isOpen()) this.renderStory();
+  },
+
+  /** 지금 보고 있는 휴가로 1080×1920 카드를 만든다 — 표시 설정에 따라 이름·만날 곳을 뺀다 */
   storyModel() {
     const leave = this.leave();
     if (!leave) return null;
-    return meetPosterModel(leave, this.app, this.place(leave.id));
+    const prefs = this.storyPrefs();
+    return meetPosterModel(leave, this.app, prefs.place ? this.place(leave.id) : '', undefined, { showTitle: prefs.title });
   },
 
   storyFileName(model) {
@@ -19305,6 +20237,7 @@ const SlotUI = {
     if (!this.enabled() || !this.app) return false;
     const model = this.storyModel();
     if (!model) return false;
+    this.syncStoryVis();
     this.app.setModalActive('meetStoryBackdrop', true);
     await this.renderStory();
     return true;
@@ -19624,13 +20557,13 @@ const INFO_DOCS = {
         <li>설정에서 'Google 드라이브 자동 백업'을 직접 연결했을 때 — 기록이 바뀔 때마다 앱 전용 백업 파일 하나(백업 JSON)를 <b>내 Google 드라이브</b>의 앱 전용 숨김 폴더에 올리고, 내려받을 때는 그 파일만 읽어요. 비민감 스코프(drive.appdata)만 쓰고, 개발자 서버로는 아무것도 가지 않아요. 연결을 해제하면 앱이 더 이상 드라이브에 접근하지 않습니다</li>
         <li>휴대폰의 자동 백업(구글 계정)이 켜져 있을 때 — 기기 저장소에 둔 기록 사본이 사용자의 구글 백업으로(개발자에게는 가지 않아요)</li>
         <li>설정에서 '기기 캘린더로 내보내기'를 켰을 때 — 휴가 일정만 기기 캘린더에 들어가요</li>
-        <li>스토리 카드를 '이미지로 저장'·'공유하기'로 보냈을 때 — 사용자가 고른 곳으로 그 이미지만</li>
+        <li>스토리 카드를 '이미지로 저장'·'공유하기'로 보냈을 때 — 사용자가 고른 곳으로 그 이미지만. 휴가 카드에서는 공유 전에 휴가 이름(메모)과 '만날 곳'을 카드에 표시할지 각각 켜고 끌 수 있고, 끈 항목은 이미지에 들어가지 않아요</li>
       </ul>
       <h5>알림</h5>
       <p>휴가 출발·복귀 알림은 기기 안에서 예약해요. 알림 내용은 기기 밖으로 나가지 않습니다.</p>
       <h5>지우기</h5>
       <p>설정의 '모든 기록 삭제'로 휴가·외출·면회·메모·점심·저녁 약속·만날 곳·도감 기록을 한 번에 지울 수 있어요(두 번 확인해요). 입대일 같은 기본 설정은 남습니다. Google 드라이브 자동 백업을 연결한 상태라면 이 삭제로 드라이브의 백업 파일도 빈 상태로 덮어써져요(연결을 해제하면 드라이브에 남아 있는 파일은 그대로 있어요). 앱을 지우면 이 기기의 기록도 함께 지워져요.</p>
-      <p class="info-note">시행일 2026년 11월 11일 · 최종 개정 2026년 12월 20일 · 버전 1.0.0</p>
+      <p class="info-note">시행일 2026년 11월 11일 · 최종 개정 2026년 12월 22일 · 버전 1.0.0</p>
     `
   },
   oss: {
@@ -21275,6 +22208,9 @@ class VacationApp {
       const open = () => this.openLeaveSheet(item.id);
       tr.addEventListener('click', open);
       tr.querySelector('.row-open').addEventListener('click', (e) => { e.stopPropagation(); open(); });
+      // 75차 — 휴가 줄을 길게 누르면 빠른 메뉴(편집·복제·삭제) · 일반 탭은 그대로 상세
+      if (typeof this.bindQuickPress === 'function') this.bindQuickPress(tr, () => this.openLeaveQuickMenu(item.id));
+      tr.setAttribute('aria-description', '길게 누르면 빠른 메뉴');
       tbody.appendChild(tr);
     };
 
@@ -22126,6 +23062,203 @@ class VacationApp {
     this.native.showToast(`${date.replace(/-/g, '.')}로 휴가 등록을 시작해요`, 'info');
   }
 
+  /* ==========================================================================
+   * 75차 — 롱프레스 빠른 경로 (달력 날짜 · 휴가 줄)
+   * · 누른 지 0.1초 안에 눌림 반응, 420ms 채우면 실행 · 손가락이 12px 넘게
+   *   움직이면 스크롤로 보고 취소한다. 실행 뒤 따라오는 click 은 막는다.
+   * · 일반 탭 경로(달력 → 날짜 시트, 휴가 줄 → 휴가 시트)는 그대로 남긴다 —
+   *   긴 누르기는 보조 숏컷이다.
+   * ========================================================================== */
+  bindQuickPress(el, onLong, ms = 420) {
+    if (!el || el.dataset.quickBound === '1') return;
+    el.dataset.quickBound = '1';
+    let start = null;
+    let timer = 0;
+    const cancel = () => {
+      if (timer) { clearTimeout(timer); timer = 0; }
+      start = null;
+      el.classList.remove('is-quick-holding');
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target && e.target.closest && e.target.closest('button, input, textarea')) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      el.classList.add('is-quick-holding');
+      timer = setTimeout(() => {
+        timer = 0;
+        if (!start) return;
+        start = null;
+        el.classList.remove('is-quick-holding');
+        el._quickFiredAt = Date.now();
+        try { this.native.hapticSelection && this.native.hapticSelection(); } catch (err) { /* 진동은 선택 */ }
+        try { onLong && onLong(); } catch (err) { console.error('quick press error:', err); }
+      }, ms);
+    }, { passive: true });
+    el.addEventListener('pointermove', (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      if (Math.abs(e.clientX - start.x) > 12 || Math.abs(e.clientY - start.y) > 12) cancel();
+    }, { passive: true });
+    el.addEventListener('pointerup', cancel, { passive: true });
+    el.addEventListener('pointercancel', cancel, { passive: true });
+    el.addEventListener('pointerleave', cancel, { passive: true });
+    el.addEventListener('contextmenu', (e) => { if (el.dataset.quickBound === '1') e.preventDefault(); });
+    // 길게 누르기가 실행된 직후의 click 만 삼킨다(보통 탭은 그대로 통과)
+    el.addEventListener('click', (e) => {
+      if (el._quickFiredAt && Date.now() - el._quickFiredAt < 700) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        el._quickFiredAt = 0;
+      }
+    }, true);
+  }
+
+  /** 달력 날짜 롱프레스 → 그 날짜의 빠른 추가 시트 */
+  openDateQuickAdd(dateStr) {
+    if (!dateStr) return false;
+    if (this.profile) {
+      const tl = getAppTimeline(this.profile);
+      const enlistStr = formatDate(tl.enlistDate);
+      const dischargeStr = formatDate(tl.dischargeDate);
+      if (dateStr < enlistStr || dateStr > dischargeStr) {
+        this.native.hapticWarning();
+        this.native.showToast(dateStr < enlistStr ? '입대 전 날짜예요' : '전역 후 날짜예요', 'warning');
+        return false;
+      }
+    }
+    this.quickAddDate = dateStr;
+    this.renderDateQuick();
+    this.setModalActive('dateQuickBackdrop', true);
+    return true;
+  }
+
+  renderDateQuick() {
+    const dateStr = this.quickAddDate;
+    if (!dateStr) return;
+    const d = parseDate(dateStr);
+    const wd = d ? '일월화수목금토'[d.getDay()] : '';
+    const title = document.getElementById('dateQuickTitle');
+    if (title) title.innerText = `${dateStr.replace(/-/g, '.')} (${wd})`;
+    const leave = this.leaveOnDate(dateStr);
+    const outing = (this.outings || {})[dateStr] || '';
+    const sub = document.getElementById('dateQuickSub');
+    if (sub) {
+      if (leave) {
+        const dayNo = getDaysDiff(leave.start, dateStr) + 1;
+        const nm = (leave.memo && leave.memo.trim()) ? leave.memo.trim() : '휴가';
+        sub.innerText = `${nm} ${dayNo}일차예요 · 이 날짜는 휴가 기간이에요`;
+      } else if (outing) sub.innerText = `${outing}이 등록된 날이에요`;
+      else sub.innerText = '이 날짜에 무엇을 넣을까요?';
+    }
+    const grid = document.getElementById('dateQuickGrid');
+    if (!grid) return;
+    const btn = (kind, label, icon, cls = '') => `<button type="button" class="quick-action ${cls}" data-quick-kind="${kind}" onclick="window.vacationApp.dateQuickPick('${kind}')">${Icon.svg(icon)}<span>${label}</span></button>`;
+    if (leave) {
+      const slotsOn = !!(this.slots && this.slots.enabled());
+      grid.innerHTML = btn('leave', '휴가 상세', 'leave', 'is-primary')
+        + btn('day', '날짜 메모·약속', 'edit')
+        + (slotsOn ? btn('slots', '점심·저녁 약속 보기', 'users', 'is-wide') : '');
+    } else {
+      grid.innerHTML = btn('leave', '휴가 등록', 'plus', 'is-primary')
+        + btn('day', '날짜 메모', 'edit')
+        + btn('outing-work', '평일외출', 'sun')
+        + btn('outing-visit', '영외면회', 'users');
+    }
+  }
+
+  closeDateQuickAdd() {
+    this.setModalActive('dateQuickBackdrop', false);
+    this.quickAddDate = null;
+  }
+
+  dateQuickPick(kind) {
+    const d = this.quickAddDate;
+    if (!d) return;
+    this.closeDateQuickAdd();
+    if (kind === 'leave') {
+      const lv = this.leaveOnDate(d);
+      if (lv) this.openLeaveSheet(lv.id);
+      else this.openFormCard(d);
+    } else if (kind === 'day') {
+      this.openDayModal(d);
+    } else if (kind === 'slots') {
+      const lv = this.leaveOnDate(d);
+      if (lv) this.openLeaveSlots(lv.id);
+    } else if (kind === 'outing-work' || kind === 'outing-visit') {
+      this.activeModalDate = d;
+      this.addOuting(kind === 'outing-work' ? '평일외출' : '영외면회');
+      const dayOpen = document.getElementById('modalBackdrop')?.classList.contains('active');
+      if (!dayOpen && !document.getElementById('appDialogBackdrop')?.classList.contains('active')) this.activeModalDate = null;
+    }
+  }
+
+  /** 휴가 목록 롱프레스 → 빠른 메뉴 시트 */
+  openLeaveQuickMenu(id) {
+    const lv = (this.leaves || []).find(l => l.id === id);
+    if (!lv) return false;
+    this.leaveQuickId = id;
+    const nm = (lv.memo && lv.memo.trim()) ? lv.memo.trim() : '휴가';
+    const title = document.getElementById('leaveQuickTitle');
+    if (title) title.innerText = nm;
+    const d1 = lv.start.replace(/-/g, '.');
+    const d2 = lv.end.slice(0, 4) === lv.start.slice(0, 4) ? lv.end.slice(5).replace(/-/g, '.') : lv.end.replace(/-/g, '.');
+    const sub = document.getElementById('leaveQuickSub');
+    if (sub) sub.innerText = `${d1} – ${d2} · ${getDaysDiff(lv.start, lv.end)}일`;
+    const grid = document.getElementById('leaveQuickGrid');
+    if (grid) {
+      const slotsOn = !!(this.slots && this.slots.enabled());
+      const btn = (kind, label, icon, cls = '') => `<button type="button" class="quick-action ${cls}" data-quick-kind="${kind}" onclick="window.vacationApp.leaveQuickPick('${kind}')">${Icon.svg(icon)}<span>${label}</span></button>`;
+      grid.innerHTML = btn('edit', '편집', 'edit', 'is-primary')
+        + btn('duplicate', '복제', 'copy')
+        + (slotsOn ? btn('slots', '약속 보기', 'users', 'is-wide') : '')
+        + btn('delete', '삭제', 'trash', 'is-danger is-wide');
+    }
+    this.setModalActive('leaveQuickBackdrop', true);
+    return true;
+  }
+
+  closeLeaveQuickMenu() {
+    this.setModalActive('leaveQuickBackdrop', false);
+    this.leaveQuickId = null;
+  }
+
+  leaveQuickPick(kind) {
+    const id = this.leaveQuickId;
+    if (!id) return;
+    if (kind === 'duplicate') { this.duplicateLeave(id); return; }
+    this.closeLeaveQuickMenu();
+    if (kind === 'edit') this.startEditLeave(id);
+    else if (kind === 'slots') this.openLeaveSlots(id);
+    else if (kind === 'delete') this.deleteLeave(id);
+  }
+
+  /** 휴가 한 건의 기간·종류를 등록 시트에 복사해 둔다 — 날짜를 고쳐 새로 등록 */
+  duplicateLeave(id) {
+    const lv = (this.leaves || []).find(l => l.id === id);
+    if (!lv) return false;
+    this.closeLeaveQuickMenu();
+    if (this.editingLeaveId) this.exitEditMode();
+    this.resetLeaveFormDraft();
+    if (document.getElementById('startDate')) document.getElementById('startDate').value = lv.start;
+    if (document.getElementById('endDate')) document.getElementById('endDate').value = lv.end;
+    if (document.getElementById('memoInput')) document.getElementById('memoInput').value = lv.memo || '';
+    const types = (lv.types && lv.types.length) ? lv.types : [{ kind: lv.kind || '연가', days: Number(lv.days) || 1 }];
+    const container = document.getElementById('leaveTypeContainer');
+    if (container) {
+      container.innerHTML = '';
+      types.forEach(t => container.appendChild(this.buildTypeRow(t.kind, t.days)));
+    }
+    this._formDaysTouched = true;
+    DateField.sync('startDate');
+    DateField.sync('endDate');
+    this.calculateFormTotalDays();
+    this.updateFormAllocationHint();
+    this.updateFormAllocWarn();
+    this.syncFormAllocs();
+    this.openFormCard();
+    this.native.showToast('내용을 복사했어요 · 날짜를 고친 뒤 등록해 주세요', 'info');
+    return true;
+  }
+
   /* ===== 등록된 휴가 한 건 — 시트에서 수정·삭제 ===== */
   openLeaveSheet(id) {
     const lv = (this.leaves || []).find(l => l.id === id);
@@ -22206,6 +23339,11 @@ class VacationApp {
   /** 요약의 '스토리 카드' — 이 표를 9:16 한 장으로 그린다(39차 · 43차부터 두 빌드 공통) */
   openMeetStory() {
     return this.slots ? this.slots.openStory() : false;
+  }
+
+  /** 75차 — 스토리 카드에서 휴가 이름·만날 곳 표시를 공유 전에 끄고 켠다 */
+  toggleStoryVisible(kind) {
+    if (this.slots && typeof this.slots.toggleStoryVisible === 'function') this.slots.toggleStoryVisible(kind);
   }
 
   closeMeetStory() {
@@ -22702,6 +23840,8 @@ class VacationApp {
       settingsModalBackdrop: () => this.closeSettingsModal(),
       modalBackdrop: () => this.closeDayModal(),
       leaveSheetBackdrop: () => this.closeLeaveSheet(),
+      dateQuickBackdrop: () => this.closeDateQuickAdd(),
+      leaveQuickBackdrop: () => this.closeLeaveQuickMenu(),
       accrualModalBackdrop: () => this.closeAccrualModal(),
       backupModalBackdrop: () => this.closeBackupModal(),
       leaveFormSheetBackdrop: () => this.closeLeaveFormSheet(),
@@ -22744,6 +23884,9 @@ class VacationApp {
       }
     }
     this.lockBodyScroll(Sheet.anyOpen());
+    // 75차 — 시트가 떠 있는 동안 배경 카드 그림자를 내려 유리 깊이와 성능을 함께 잡는다
+    const shell = document.getElementById('appShell');
+    if (shell) shell.classList.toggle('has-sheet', Sheet.anyOpen());
   }
 
   /**
@@ -23685,20 +24828,29 @@ class VacationApp {
     const status = document.getElementById('driveBackupStatus');
     const nowBtn = document.getElementById('driveBackupNowBtn');
     const resBtn = document.getElementById('driveRestoreBtn');
+    const progress = document.getElementById('driveBackupProgress');
     if (!this.drive || !t) return;
     const configured = this.drive.isConfigured();
     const connected = configured && this.drive.meta.connected === true;
     const connecting = configured && this.drive._connecting === true;
+    const busy = !!overrideText;
     t.checked = connected || connecting;
     t.disabled = !configured || connecting;
-    if (nowBtn) nowBtn.disabled = !connected;
-    if (resBtn) resBtn.disabled = !connected;
+    // 75차 — 백업·복원 대기 구간: 버튼 잠금 + 스켈레톤·진행 바(분모를 모르는 일은 진행률 대신 흐름만)
+    if (nowBtn) nowBtn.disabled = !connected || busy;
+    if (resBtn) resBtn.disabled = !connected || busy;
+    if (nowBtn) nowBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+    if (resBtn) resBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
+    if (progress) progress.hidden = !busy;
 
     if (desc) {
       if (connected) desc.textContent = this.drive.meta.email ? `연결된 계정 · ${this.drive.meta.email}` : 'Google 드라이브에 연결됨';
       else desc.textContent = '연결하면 기록이 바뀔 때마다 내 Google 드라이브에 자동으로 저장해요';
     }
     if (!status) return;
+    status.classList.toggle('is-loading', busy);
+    status.classList.remove('is-saving');
+    status.setAttribute('aria-busy', busy ? 'true' : 'false');
     if (overrideText) { status.textContent = overrideText; return; }
     if (!configured) { status.textContent = '설정 준비 중이에요'; return; }
     if (!connected) {
@@ -23712,6 +24864,8 @@ class VacationApp {
     else if (this.drive.meta.pending) text += ' · 저장 대기 중';
     else if (this.drive.meta.lastError) text += ' · 마지막 저장에 실패했어요';
     status.textContent = text;
+    // 낙관적 상태 — 줄에 변경이 생기면 기록이 바뀌고 저장을 기다리는 중임을 바로 보여 준다
+    status.classList.toggle('is-saving', !this.drive.meta.needsReauth && !this.drive.meta.lastError && !!(this.drive.meta.pending || this.drive._uploading));
   }
 
   /** 스위치: Google 드라이브 연결 / 해제 */
