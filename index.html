@@ -10,6 +10,19 @@
   <meta name="application-name" content="외출·휴가판">
   <meta name="theme-color" content="#030A1A">
   <meta name="description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="외출·휴가판">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="외출·휴가판 — 복무 기록">
+  <meta property="og:description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
+  <meta property="og:url" content="https://hoon4056.github.io/M--/">
+  <meta property="og:image" content="https://hoon4056.github.io/M--/icons/icon-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="외출·휴가판 — 복무 기록">
+  <meta name="twitter:description" content="군 복무 D-day와 휴가를 기록하는 오프라인 앱. 서버·계정·광고 없이 기기에만 저장한다.">
+  <meta name="twitter:image" content="https://hoon4056.github.io/M--/icons/icon-512.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -133,6 +146,38 @@
   --header-h: 48px;
   --tap: 44px;        /* 손가락이 닿아야 하는 최소 면 */
   --hairline: 1px;
+
+  /* ── 74차 컴포넌트 토큰 — 화면마다 달라지지 않게 여기서만 정의 ── */
+  /* 토글: 노브 이동 220ms ease-out, 4속성(배경·위치·너비·체크) 동시 모프 */
+  --toggle-dur: 220ms;
+  --toggle-ease: cubic-bezier(0.2, 0, 0, 1);
+  --toggle-w: 48px;
+  --toggle-h: 30px;
+  --toggle-knob: 24px;
+  --toggle-travel: 18px;
+  --toggle-stretch: 4px;
+  /* 세그먼트: 필 글라이드 220ms ease-in-out · 안쪽 반경 = 바깥 반경 − 패딩 */
+  --seg-dur: 220ms;
+  --seg-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --seg-pad: 3px;
+  --seg-radius: var(--r-pill);
+  --seg-inner-radius: calc(var(--seg-radius) - var(--seg-pad));
+  --seg-gap: 0px;
+  --seg-label-pad: 6px;
+  --seg-fill: var(--card);
+  --seg-track: var(--sunken);
+  /* 바텀 시트: 핸들 너비·상단 반경·최대 높이·백드롭 불투명도 */
+  --sheet-handle-w: 36px;
+  --sheet-radius-top: 20px;
+  --sheet-max-h: 90vh;
+  --sheet-dex-max-h: 92vh;
+  --sheet-backdrop-alpha: 34%;
+  --sheet-closed-distance: 100px;   /* projected = drag + speed × 0.2s > 100px */
+  --sheet-flick-window: 0.2s;
+  /* 롱프레스: 누른 지 0.1초 안에 눌림 반응, 600ms 게이지, 취소 역재생 180ms */
+  --lp-ms: 600ms;
+  --lp-press-dur: 90ms;
+  --lp-release-dur: 180ms;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -549,7 +594,11 @@ input, select, textarea {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 select option { background: var(--card); color: var(--ink); }
-input:focus, select:focus, textarea:focus { outline: none; background: var(--card); border-color: var(--line); }
+input:not([type="checkbox"]):focus, select:focus, textarea:focus { background: var(--card); border-color: var(--line); }
+/* 74차 P0 — input:focus{outline:none} 이 :focus-visible 를 덮어 체크박스 토글의 키보드 포커스 링이 사라졌다.
+   outline 제거는 키보드가 아닌 포커스(:focus:not(:focus-visible))에만 적용하고, 키보드 포커스에는 링을 남긴다. */
+input:focus:not(:focus-visible), select:focus:not(:focus-visible), textarea:focus:not(:focus-visible) { outline: none; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -3907,15 +3956,17 @@ body {
 .cal-segment { background: transparent; border-radius: 0; padding: 0; gap: 14px; }
 /* 68차 — 한 칸 토글. 폭 68px 고정이라 라벨이 바뀌어도 이웃이 움직이지 않는다. */
 .cal-view-toggle {
-  flex: none; width: 70px; min-height: var(--tap); padding: 0 6px; border-radius: 999px;
+  flex: none; width: 70px; min-height: var(--tap); padding: 0 var(--seg-label-pad); border-radius: var(--seg-radius);
   border: 1px solid var(--line); background: transparent;
   color: var(--ink-2); font-size: var(--fs-caption); font-weight: 600; letter-spacing: -0.01em;
+  /* 74차 — 세그먼트와 같은 토큰으로 속도를 맞춘다(단일 칸 토글이라 필 슬라이드는 없다) */
+  transition: background-color var(--seg-dur) var(--seg-ease), color var(--seg-dur) var(--seg-ease), border-color var(--seg-dur) var(--seg-ease);
   /* 제미나이 검수 — 12px 4자+공백이 2줄로 접히지 않게 못 박는다 */
   white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
-.cal-view-toggle.is-on { color: var(--ink); border-color: var(--ink); }
+.cal-view-toggle.is-on { color: var(--ink); border-color: var(--ink); background: var(--seg-fill); }
 /* .cal-seg-btn 의 각진 모서리를 이기고 '오늘'과 같은 알약 모양으로 */
-.cal-seg-btn.cal-view-toggle { border-radius: 999px; }
+.cal-seg-btn.cal-view-toggle { border-radius: var(--seg-radius); }
 .cal-view-toggle:active { background: var(--sunken); }
 .cal-seg-btn {
   min-height: 44px; min-width: 44px; padding: 0 6px; border-radius: 0;
@@ -4135,31 +4186,60 @@ body {
 .pay-sum-row i { color: var(--sub); }
 .pay-month-note { color: var(--sub); }
 
-/* 73차 — 롱프레스(600ms) 게이지: 누르는 동안 채워지고, 떼면 취소 */
-[data-lp] { --lp-rgb: var(--danger-rgb); position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* 74차 — 롱프레스(600ms) 게이지: 누른 지 0.1초 안에 눌림 반응(축소), 게이지는 GPU 친화적인 scaleX,
+   일찍 떼면 뚝 0이 아니라 180ms 역재생으로 되돌아간다. 진행은 --lp-p(0~1) 하나를 JS 가 갱신한다. */
+[data-lp] { --lp-rgb: var(--danger-rgb); --lp-p: 0; position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 [data-lp="gold"] { --lp-rgb: var(--gold-rgb); }
 [data-lp] .lp-gauge { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: var(--z-inline); }
-[data-lp] .lp-gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgb(var(--lp-rgb) / 16%); }
-[data-lp] .lp-gauge::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: rgb(var(--lp-rgb)); border-radius: 0 2px 2px 0; }
-[data-lp].is-lp-holding .lp-gauge::before { animation: lpFill var(--lp-ms, 600ms) linear forwards; }
-[data-lp].is-lp-holding .lp-gauge::after { animation: lpFill var(--lp-ms, 600ms) linear forwards; }
-@keyframes lpFill { from { width: 0; } to { width: 100%; } }
+[data-lp] .lp-gauge::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgb(var(--lp-rgb) / 16%); transform: scaleX(var(--lp-p)); transform-origin: left center; transition: transform var(--lp-release-dur, 180ms) var(--ease-out); }
+[data-lp] .lp-gauge::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: rgb(var(--lp-rgb)); border-radius: 0 2px 2px 0; transform: scaleX(var(--lp-p)); transform-origin: left center; transition: transform var(--lp-release-dur, 180ms) var(--ease-out); }
+/* 누르는 동안에는 전환을 끄고 rAF 가 --lp-p 를 직접 올린다(역재생 없음 — 게이지가 바로 찬다) */
+[data-lp].is-lp-holding .lp-gauge::before, [data-lp].is-lp-holding .lp-gauge::after { transition: none; }
+[data-lp].is-lp-holding { transform: scale(0.97); transition: transform var(--lp-press-dur, 90ms) var(--ease-out); }
+[data-lp] .lp-label { position: relative; z-index: calc(var(--z-inline) + 1); }
 [data-lp].is-lp-done { animation: lpHoldPop 180ms var(--ease-out); }
 @keyframes lpHoldPop { 0% { transform: scale(0.97); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
 [data-lp].is-lp-hint { animation: lpHint 360ms var(--ease-std); }
 @keyframes lpHint { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
 .lp-hint { margin: 8px 0 0; text-align: center; font-size: var(--fs-caption); font-weight: 500; color: var(--sub); }
+@media (prefers-reduced-motion: reduce) {
+  [data-lp] .lp-gauge::before, [data-lp] .lp-gauge::after { transition: none; }
+  [data-lp].is-lp-holding { transform: none; transition: none; }
+}
 
-/* 73차 — 토글 노브 모션: 누르는 동안 노브가 늘어나고, 놓으면 280ms 탄성으로 자리 잡는다 */
-.ios-toggle { transition: background-color 240ms var(--ease-std); }
-.ios-toggle::after { transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1); will-change: transform; }
-.ios-toggle:active::after { transform: scaleX(1.16); }
-.ios-toggle:checked:active::after { transform: translateX(18px) scaleX(1.14); transform-origin: right center; }
+/* 74차 — 토글: 노브 이동 220ms ease-out · 배경·위치·너비·체크 4속성 동시 모프
+   · 레일은 48×30 유지(iOS식 형태) · 노브는 ``:active`` 에서 너비가 늘어(scaleX 아님)
+   · 상태는 색 하나로만 구분하지 않는다 — 노브 위치 + 색 + 체크 단서(흰 노브 안의 에메랄드 체크)
+   · 행 전체(toggle-row)가 탭 영역이다 — 44px 이상, 스위치만 정확히 누르지 않아도 된다 */
+.toggle-row { cursor: pointer; }
+label.toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: var(--tap); margin-bottom: 8px; padding: 0;
+  font-size: var(--fs-body); font-weight: 500; color: var(--ink); cursor: pointer;
+}
+label.card-head.toggle-row { margin-bottom: 0; }
+.setting-row.toggle-row { min-height: var(--tap); margin-bottom: 8px; }
+.pay-savings .card-head.toggle-row { min-height: var(--tap); }
+.ios-toggle { transition: background-color var(--toggle-dur) var(--toggle-ease), box-shadow var(--toggle-dur) var(--toggle-ease); }
+.ios-toggle::after { transition: transform var(--toggle-dur) var(--toggle-ease), width var(--toggle-dur) var(--toggle-ease), box-shadow var(--toggle-dur) var(--toggle-ease); will-change: transform, width; }
+.ios-toggle::before {
+  content: ''; position: absolute; z-index: 2; pointer-events: none;
+  top: 9px; left: 29px; width: 5px; height: 9px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg) scale(0.5); transform-origin: center;
+  opacity: 0; transition: opacity var(--toggle-dur) var(--toggle-ease), transform var(--toggle-dur) var(--toggle-ease);
+}
+.ios-toggle:checked::before { opacity: 1; transform: rotate(45deg) scale(1); }
+.ios-toggle:active::after { width: calc(var(--toggle-knob) + var(--toggle-stretch)); }
+.ios-toggle:checked:active::after { transform: translateX(calc(var(--toggle-travel) - var(--toggle-stretch))); transform-origin: right center; }
+.ios-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ios-toggle:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .ios-toggle { transition: none; }
   .ios-toggle::after { transition: none; }
-  .ios-toggle:active::after { transform: none; }
-  .ios-toggle:checked:active::after { transform: translateX(18px); }
+  .ios-toggle::before { transition: none; }
+  .ios-toggle:active::after { width: var(--toggle-knob); }
+  .ios-toggle:checked:active::after { transform: translateX(var(--toggle-travel)); }
 }
 
 /* 73차 — 드롭다운 메뉴 (펼침·선택 전환 200ms 안팎) */
@@ -4179,14 +4259,19 @@ body {
 .dd-check .ico { width: 18px; height: 18px; }
 .dd-item.is-selected .dd-check { opacity: 1; transform: scale(1); }
 
-/* 73차 — 도감 시대 세그먼트 컨트롤: 흰 선택 필이 200ms 미끄러져 앉는다 */
+/* 74차 — 세그먼트 컨트롤 공용 토큰(tokens.css):
+   필 글라이드 var(--seg-dur) ease-in-out · 안쪽 반경 = 바깥 반경 − 패딩 · 선택 필 옆 디바이더 숨김 */
 .dex-erachips { padding: 14px 20px 12px 20px; }
-.dex-seg { position: relative; display: flex; align-items: stretch; width: 100%; padding: 3px; border-radius: var(--r-pill); background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-soft); isolation: isolate; }
-.dex-seg-pill { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: var(--r-pill); background: var(--card); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 12%), inset 0 0 0 1px var(--line); z-index: 0; pointer-events: none; transition: transform 200ms var(--ease-out), width 200ms var(--ease-out); }
-.dex-erachips .dex-chip { position: relative; z-index: 1; flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--sub); font-size: var(--fs-label); font-weight: 500; justify-content: center; white-space: nowrap; }
-.dex-erachips .dex-chip.active { background: transparent; color: var(--ink); font-weight: 700; border: 0; }
+.dex-seg { position: relative; display: flex; align-items: stretch; gap: var(--seg-gap); width: 100%; padding: var(--seg-pad); border-radius: var(--seg-radius); background: var(--seg-track); box-shadow: inset 0 0 0 1px var(--line-soft); isolation: isolate; }
+.dex-seg-pill { position: absolute; top: var(--seg-pad); bottom: var(--seg-pad); left: 0; width: 0; border-radius: var(--seg-inner-radius); background: var(--seg-fill); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 12%), inset 0 0 0 1px var(--line); z-index: 0; pointer-events: none; transition: transform var(--seg-dur) var(--seg-ease), width var(--seg-dur) var(--seg-ease); }
+.dex-erachips .dex-chip { position: relative; z-index: 1; flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 var(--seg-label-pad); border: 0; border-radius: var(--seg-inner-radius); background: transparent; color: var(--sub); font-size: var(--fs-label); font-weight: 500; justify-content: center; white-space: nowrap;
+  /* 74차 — 라벨 색은 필이 도착하는 경계(절반)에서 바뀐다 */
+  transition: color 90ms linear 0ms; }
+.dex-erachips .dex-chip + .dex-chip::before { content: ''; position: absolute; left: 0; top: 50%; width: 1px; height: 16px; margin-top: -8px; background: rgb(var(--ink-rgb) / 12%); transition: opacity 120ms linear; }
+.dex-erachips .dex-chip.active::before, .dex-erachips .dex-chip.active + .dex-chip::before { opacity: 0; }
+.dex-erachips .dex-chip.active { background: transparent; color: var(--ink); font-weight: 700; border: 0; transition-delay: 110ms; }
 .dex-erachips .dex-chip:active { transform: none; }
-@media (prefers-reduced-motion: reduce) { .dex-seg-pill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dex-seg-pill { transition: none; } .dex-erachips .dex-chip { transition: none; } }
 
 /* 73차 — 마이크로인터랙션: 값이 바뀐 지점에만 짧게 반응한다 */
 @keyframes valueBump { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
@@ -4228,9 +4313,10 @@ body {
 /* ══════════════════════════════════════════════════════════════
    시트·모달 — 떠 있는 층은 흰 면 그대로. 모서리·제목만 다듬는다.
    ══════════════════════════════════════════════════════════════ */
-.modal-box { border-radius: 20px 20px 0 0; border-top: 0; box-shadow: 0 -1px 0 var(--line); }
+.modal-backdrop { background: rgb(var(--ink-rgb) / var(--sheet-backdrop-alpha)); }
+.modal-box { border-radius: var(--sheet-radius-top) var(--sheet-radius-top) 0 0; border-top: 0; box-shadow: 0 -1px 0 var(--line); max-height: var(--sheet-max-h); }
 .modal-header h4 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; }
-.modal-handle { background: var(--line); }
+.modal-handle { background: var(--line); width: var(--sheet-handle-w); }
 .modal-summary { font-size: var(--fs-label); color: var(--sub); }
 label, .form-label { font-size: var(--fs-caption); color: var(--sub); }
 input, select, textarea { border-radius: 8px; }
@@ -4239,7 +4325,8 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .setting-group { background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0 4px; margin-bottom: 4px; }
 .setting-group-title { font-size: var(--fs-caption); color: var(--sub); letter-spacing: 0.02em; }
 .setting-link { border-bottom: 1px solid var(--line-soft); }
-.dex-sheet { border-radius: 20px 20px 0 0; }
+.dex-sheet-backdrop { background: rgb(var(--ink-rgb) / var(--sheet-backdrop-alpha)); }
+.dex-sheet { border-radius: var(--sheet-radius-top) var(--sheet-radius-top) 0 0; max-height: var(--sheet-dex-max-h); }
 .dex-sheet-head h3 { font-size: 1.125rem; font-weight: 700; }
 
 /* 축하 팝업 · 다이얼로그 — 흰 면 유지, 라운드만 낮춘다 */
@@ -5048,13 +5135,13 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
                47차 — 히어로 바로 아래로 옮겼다. 켜면 '본봉 + 매칭 = 전역까지 받는 돈'을
                     이 카드 안에서 가장 큰 숫자로 먼저 보여 준다(계급 구간보다 앞). -->
           <section class="glass-card pay-savings" id="paySavingsCard">
-            <div class="card-head">
-              <div class="card-head-left">
-                <h2 class="card-title">장병내일준비적금</h2>
+            <label class="card-head toggle-row" for="paySavingsToggle">
+              <span class="card-head-left">
+                <span class="card-title">장병내일준비적금</span>
                 <span class="card-sub" id="paySavingsHint">매칭지원금</span>
-              </div>
-              <input type="checkbox" class="ios-toggle" id="paySavingsToggle" aria-label="매칭지원금 반영" onchange="window.vacationApp.setSavingsEnabled(this.checked)">
-            </div>
+              </span>
+              <input type="checkbox" class="ios-toggle" id="paySavingsToggle" aria-label="장병내일준비적금 매칭지원금 반영" onchange="window.vacationApp.setSavingsEnabled(this.checked)">
+            </label>
             <div class="pay-savings-body" id="paySavingsBody"></div>
           </section>
 
@@ -5177,19 +5264,19 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </div>
         <div id="lastBackupStatus" class="setting-desc" style="margin-top:8px;"></div>
 
-        <div class="setting-row" style="margin-top:16px;">
-          <label class="setting-label" for="calendarSyncToggle">기기 캘린더로 내보내기</label>
+        <label class="setting-row toggle-row" style="margin-top:16px;" for="calendarSyncToggle">
+          <span class="setting-label">기기 캘린더로 내보내기</span>
           <input type="checkbox" id="calendarSyncToggle" class="ios-toggle" onchange="window.toggleCalendarSync(this.checked)">
-        </div>
+        </label>
         <div class="setting-desc" id="calendarSyncDesc">휴가 일정만 내보내요</div>
         <button class="btn-sub" id="calendarSyncNowBtn" style="width:100%; margin-top:10px;" onclick="window.syncCalendarNow()">지금 보내기</button>
         <div id="calendarSyncStatus" class="setting-desc" style="margin-top:8px;"></div>
 
         <!-- 72차 — Google 드라이브 자동 백업(선택). 비민감 스코프(drive.appdata)만 · 내 드라이브에만 저장 -->
-        <div class="setting-row" style="margin-top:16px;">
-          <label class="setting-label" for="driveBackupToggle">Google 드라이브 자동 백업</label>
+        <label class="setting-row toggle-row" style="margin-top:16px;" for="driveBackupToggle">
+          <span class="setting-label">Google 드라이브 자동 백업</span>
           <input type="checkbox" id="driveBackupToggle" class="ios-toggle" onchange="window.setDriveBackupEnabled(this.checked)">
-        </div>
+        </label>
         <div class="setting-desc" id="driveBackupDesc">연결하면 기록이 바뀔 때마다 내 Google 드라이브에 자동으로 저장해요</div>
         <div class="setting-desc" id="driveBackupStatus" style="margin-top:8px;"></div>
         <div style="display:flex; gap:10px; margin-top:10px;">
@@ -5235,10 +5322,10 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         <div class="setting-desc" id="expectedLeaveDesc">군 규정 연가예요. 다르면 고쳐 주세요</div>
 
         <div id="settingsCrewBlock">
-          <div class="setting-row" style="margin-top:14px;">
-            <label class="setting-label" for="crewToggle">크루제 교대근무</label>
+          <label class="setting-row toggle-row" style="margin-top:14px;" for="crewToggle">
+            <span class="setting-label">크루제 교대근무</span>
             <input type="checkbox" id="crewToggle" class="ios-toggle">
-          </div>
+          </label>
           <div class="setting-desc">6주마다 교대위로휴가 1일이 붙어요</div>
         </div>
         <div id="crewDateDiv" class="field-row" style="margin-top:12px; display:none;">
@@ -5253,29 +5340,29 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
       <div class="setting-group" data-settings-group="알림">
         <div class="setting-group-title">알림</div>
-        <div class="setting-row">
-          <label class="setting-label" for="leaveAlertToggle">휴가 출발·복귀 알림</label>
+        <label class="setting-row toggle-row" for="leaveAlertToggle">
+          <span class="setting-label">휴가 출발·복귀 알림</span>
           <input type="checkbox" id="leaveAlertToggle" class="ios-toggle">
-        </div>
+        </label>
         <div class="setting-desc" id="leaveAlertDesc">출발일 아침 · 복귀 전날 저녁</div>
         <div id="leaveAlertStatus" class="setting-desc"></div>
       </div>
 
       <div class="setting-group" data-settings-group="화면">
         <div class="setting-group-title">화면</div>
-        <div class="setting-row">
-          <label class="setting-label" for="partnerVisibleToggle">홈에 파트너 표시</label>
+        <label class="setting-row toggle-row" for="partnerVisibleToggle">
+          <span class="setting-label">홈에 파트너 표시</span>
           <input type="checkbox" id="partnerVisibleToggle" class="ios-toggle" checked onchange="window.vacationApp.setPartnerVisible(this.checked)">
-        </div>
+        </label>
         <div class="setting-desc" id="partnerVisibleDesc">끄면 홈에서 공룡 카드를 감춰요 · 기록은 그대로예요</div>
       </div>
 
       <div class="setting-group" data-settings-group="도감">
         <div class="setting-group-title">도감</div>
-        <div class="setting-row">
-          <label class="setting-label" for="dexSoundToggle">도감 발견 효과음</label>
+        <label class="setting-row toggle-row" for="dexSoundToggle">
+          <span class="setting-label">도감 발견 효과음</span>
           <input type="checkbox" id="dexSoundToggle" class="ios-toggle">
-        </div>
+        </label>
         <div class="setting-desc" id="dexSoundDesc">22:00~06:30 소등 시간엔 조용해요</div>
       </div>
 
@@ -5289,7 +5376,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.73 (73)</span>
+          <span class="setting-value" id="appVersionText">1.0.74 (74)</span>
         </div>
       </div>
 
@@ -5781,7 +5868,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.73', code: 73 };
+window.__APP_BUILD__ = { version: '1.0.74', code: 74 };
 
 const __STORE_BUILD__ = true;
 
@@ -10411,6 +10498,8 @@ class DexUI {
     this.render();
     this.bindDetailSwipe();
     this.bindScrollSpy();
+    // 74차 — 창 크기·회전이 바뀌면 선택 필을 지금 칸 아래로 다시 맞춘다
+    this.bindSegResize();
     const sc = document.getElementById('dexScroll');
     if (sc) sc.scrollTop = 0;
     this._syncEraChip();
@@ -10593,7 +10682,7 @@ class DexUI {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this._syncSegPill());
   }
 
-  /** 세그먼트 컨트롤의 선택 필을 지금 시대 버튼 아래로 옮긴다(200ms 슬라이드) */
+  /** 세그먼트 필을 지금 선택 칸 아래로 옮긴다 — 토큰(--seg-dur/ease)이 속도를 맡는다 */
   _syncSegPill() {
     const host = document.getElementById('dexEraChips');
     if (!host) return;
@@ -10602,13 +10691,24 @@ class DexUI {
     if (!pill || !active) return;
     const w = active.offsetWidth;
     if (!w) return;
-    if (!pill.style.width) pill.style.transition = 'none';
+    const silent = !pill.style.width;
+    if (silent) pill.style.transition = 'none';
     pill.style.width = `${w}px`;
     pill.style.transform = `translateX(${active.offsetLeft}px)`;
-    if (pill.style.transition === 'none') {
+    if (silent && pill.style.transition === 'none') {
       void pill.offsetWidth;
       pill.style.transition = '';
     }
+  }
+
+  /** 74차 — 리사이즈·회전 시 필 재정렬(한 번만 바인딩) */
+  bindSegResize() {
+    if (this._segResizeBound || typeof window === 'undefined') return;
+    this._segResizeBound = true;
+    const sync = () => { if (this.isOpen()) this._syncSegPill(); };
+    window.addEventListener('resize', sync, { passive: true });
+    window.addEventListener('orientationchange', sync, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', sync, { passive: true });
   }
 
   /**
@@ -12785,7 +12885,16 @@ function importBackupJson(jsonString, opts) {
 
     return { ok: true, skipped, counts, warnings };
   } catch (err) {
-    return { ok: false, error: err.message };
+    // 74차 P0 — JSON.parse 의 영문 SyntaxError("Expected property name or '}' in JSON at position 1 …")가
+    // 화면에 그대로 뜨지 않게 사용자 언어로 바꾼다.
+    const raw = String((err && err.message) || '');
+    const lookLikeParse = /JSON|Unexpected|Expected|position|SyntaxError|token/i.test(raw);
+    return {
+      ok: false,
+      error: lookLikeParse
+        ? '백업 파일이 손상됐거나 이 앱의 백업 파일이 아니에요. 파일을 다시 확인해 주세요'
+        : '백업 파일을 읽지 못했어요. 파일을 다시 확인해 주세요'
+    };
   }
 }
 
@@ -14917,10 +15026,13 @@ function downloadLeaveIcs(leaves, options) {
  *  · 스크린리더에 '대화상자'라고 말해 주지 않았다.
  * 이 파일이 그 다섯 가지를 한 곳에서 맡는다. 화면 코드는 open/close 만 부른다.
  *
- * 물리
+ * 물리 (74차)
  *  · 끌어내리면 손가락을 따라온다(위로는 20% 저항)
- *  · 손을 떼었을 때 96px 이상 내려갔거나 속도가 0.4px/ms 를 넘으면 닫힌다
- *  · 아니면 제자리로 돌아온다(260ms, ease-out)
+ *  · 닫힘 판정은 거리보다 플릭 속도 — projected = drag + speed × 0.2초, 100px 를 넘으면 닫힌다
+ *    (빠른 40px 플릭은 닫히고, 느린 90px 드래그는 제자리로 돌아온다)
+ *  · 목록 시트는 본문 스크롤과 핸들 드래그 영역을 분리한다 — 내용을 쓸어도 시트가 닫히지 않는다
+ *  · 시트 위에 시트를 쌓지 않는다 — 새 시트가 열리면 아래 시트를 잠시 내리고, 닫으면 다시 올린다
+ *    (확인 대화상자·온보딩 전체 화면은 제외)
  *
  * 접근성
  *  · 패널에 role="dialog" aria-modal="true" — 제목이 있으면 aria-labelledby 로 잇는다
@@ -14937,6 +15049,9 @@ function downloadLeaveIcs(leaves, options) {
 const Sheet = {
   CLOSE_DISTANCE: 96,
   CLOSE_VELOCITY: 0.4,
+  PROJECTED_CLOSE: 100,   /* px — projected = drag + speed × 0.2s > 100px */
+  FLICK_WINDOW: 200,      /* ms — 마지막 100~200ms 속도를 잰다 */
+  GRIP_ZONE: 48,          /* px — 핸들·헤더가 있는 위쪽 띠 */
   _stack: [],
   _lastFocus: null,
 
@@ -14968,6 +15083,26 @@ const Sheet = {
       if (opts.onRequestClose) el._sheetOnClose = opts.onRequestClose;
       this._syncLabels(el, panel);
       return;
+    }
+    // 아래 시트가 같은 것이 스택에 있고 잠시 내려가 있으면 다시 올리는 중복 호출로 본다
+    if (this._stack.includes(el)) {
+      if (opts.onRequestClose) el._sheetOnClose = opts.onRequestClose;
+      return;
+    }
+
+    // 74차 — 시트 위 시트 중첩 금지: 아래 시트를 잠시 내리고, 이 시트가 닫히면 다시 올린다.
+    //   확인 대화상자(.app-dialog-backdrop)·온보딩 전체 화면은 시트가 아니라 별도 층이라 제외한다.
+    const isDialog = el.classList.contains('app-dialog-backdrop') || el.id === 'appDialogBackdrop';
+    const isOnboarding = el.classList.contains('onboarding-backdrop') || el.id === 'onboardingModalBackdrop';
+    if (!isDialog && this._stack.length) {
+      const prev = this.top();
+      const prevIsDialog = prev && (prev.classList.contains('app-dialog-backdrop') || prev.id === 'appDialogBackdrop');
+      const prevIsOnboarding = prev && (prev.classList.contains('onboarding-backdrop') || prev.id === 'onboardingModalBackdrop');
+      if (prev && prev !== el && !prevIsDialog && !prevIsOnboarding && !prev._sheetSuspendedBy) {
+        prev.classList.remove('active');
+        prev._sheetSuspendedBy = el;
+        el._sheetSuspendedParent = prev;
+      }
     }
 
     this._lastFocus = document.activeElement;
@@ -15003,6 +15138,16 @@ const Sheet = {
       panel.style.transform = '';
     }
     this._stack = this._stack.filter((x) => x !== el);
+    // 잠시 내려 둔 아래 시트를 다시 올린다(시트 위 시트 중첩 금지의 복원)
+    const parent = el._sheetSuspendedParent;
+    el._sheetSuspendedParent = null;
+    if (parent) {
+      if (parent._sheetSuspendedBy === el) parent._sheetSuspendedBy = null;
+      if (this._stack.includes(parent) && !this.isOpen(parent)) {
+        parent.classList.add('active');
+        parent.removeAttribute('aria-hidden');
+      }
+    }
     if (!wasOpen) return;
 
     // 포커스 복귀 — 연 요소가 아직 화면에 있으면 그리로
@@ -15057,11 +15202,19 @@ const Sheet = {
       el._sheetDownOnBackdrop = false;
     });
 
-    // 패널 끌어내리기
+    // 패널 끌어내리기 — 목록 시트는 본문 스크롤과 핸들 영역을 분리한다
     let startY = 0, startT = 0, dy = 0, dragging = false, pid = null, captured = false;
+    let samples = [];
     const listScrollTop = () => {
       const list = panel.querySelector('.detail-list, .dex-track-list');
       return list ? list.scrollTop : 0;
+    };
+    const hasScrollableBody = () => panel.scrollHeight > panel.clientHeight + 1
+      || !!panel.querySelector('.detail-list, .dex-track-list, .info-body');
+    const inGrip = (target, clientY) => {
+      if (target && target.closest && target.closest('.modal-handle, .modal-header, .dex-sheet-head')) return true;
+      const r = panel.getBoundingClientRect();
+      return (clientY - r.top) <= this.GRIP_ZONE;
     };
     const onDown = (e) => {
       const opts = el._sheetOpts || {};
@@ -15069,11 +15222,14 @@ const Sheet = {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       // 스크롤이 내려가 있으면 먼저 스크롤을 되돌리는 게 자연스럽다
       if (panel.scrollTop > 0 || listScrollTop() > 0) return;
+      // 74차 — 목록처럼 안에서 스크롤하는 시트는 핸들·헤더 띠에서만 드래그로 닫는다
+      if (hasScrollableBody() && !inGrip(e.target, e.clientY)) return;
       dragging = true;
       pid = e.pointerId;
       startY = e.clientY;
       startT = e.timeStamp;
       dy = 0;
+      samples = [{ t: e.timeStamp, y: e.clientY }];
       panel.classList.add('is-dragging');
       captured = false;
     };
@@ -15086,6 +15242,8 @@ const Sheet = {
         // 패널로 바뀌어 안쪽 버튼(날짜 필드·토글)이 눌리지 않는다.
         if (!captured) { try { panel.setPointerCapture(pid); captured = true; } catch (err) { /* 무시 */ } }
         panel.style.transform = `translateY(${dy}px)`;
+        samples.push({ t: e.timeStamp, y: e.clientY });
+        if (samples.length > 16) samples.shift();
         if (e.cancelable) e.preventDefault();
       }
     };
@@ -15094,12 +15252,24 @@ const Sheet = {
       dragging = false;
       if (captured) { try { panel.releasePointerCapture(pid); } catch (err) { /* 무시 */ } captured = false; }
       panel.classList.remove('is-dragging');
-      const dt = Math.max(1, (e ? e.timeStamp : performance.now()) - startT);
-      const velocity = dy / dt;
-      if (dy > this.CLOSE_DISTANCE || velocity > this.CLOSE_VELOCITY) {
+      if (e && e.type === 'pointercancel') { panel.style.transform = ''; return; }
+      // 플릭 속도 — 마지막 순간의 샘플(≤200ms)로 px/ms 를 잰다
+      let speed = 0;   // px/s, 아래로 갈수록 +
+      if (e) {
+        const last = { t: e.timeStamp, y: e.clientY };
+        samples.push(last);
+        let first = samples[0];
+        for (let i = samples.length - 1; i >= 0; i--) {
+          if (last.t - samples[i].t <= this.FLICK_WINDOW) first = samples[i]; else break;
+        }
+        const sdt = last.t - first.t;
+        if (sdt > 0) speed = ((last.y - first.y) / sdt) * 1000;
+      }
+      const projected = dy + Math.max(0, speed) * 0.2;   // = drag + speed × 0.2초
+      if (projected > this.PROJECTED_CLOSE) {
         panel.style.transform = `translateY(100%)`;
         // 닫힘 애니메이션이 끝난 뒤 상태를 정리한다(즉시 지우면 튄다)
-        setTimeout(() => this.requestClose(el), 160);
+        setTimeout(() => this.requestClose(el), 220);
       } else {
         panel.style.transform = '';
       }
@@ -15777,34 +15947,45 @@ const Pressable = {
 
 
 /**
- * ui/longpress.js — 롱프레스 게이지 (73차)
+ * ui/longpress.js — 롱프레스 게이지 (73차 → 74차 고도화)
  *
  * 사용자(2026-12-20):
  *   "중요한 버튼에는 롱프레스 적용하자. 일정 삭제하는 버튼들, 그리고 설정에 군종초기화랑
  *    기록삭제버튼은 필수적용하고… 누르고있을때 그 게이지처럼 차는 그래픽도 알지?"
- *   뮤즈(쇼츠 정리): 롱프레스는 실수가 적은 대신 발견 가능성이 낮다 → 되돌리기 어려운 동작에만,
- *     일반 탭 경로(확인 대화상자)도 남기고, **600ms 게이지**가 차는 동안 떼면 취소된다.
  *
- * 동작
- *   · 대상: `data-lp` 속성이 붙은 버튼(정적 HTML · 동적으로 그리는 목록 버튼 모두).
- *   · pointerdown(터치·마우스) → 600ms 동안 `.lp-gauge` 가 차오른다. 손을 떼거나 10px 넘게
- *     움직이거나 취소되면 그 자리에서 멈추고 아무 일도 일어나지 않는다.
+ * 74차 — 뮤즈 4차 수집(#30·#31·#43·#44) 반영
+ *   · 누른 지 0.10초 안에 눌림 반응(scale 0.97, 90ms) — 반응 없는 롱프레스는 탭을 반복하게 만든다.
+ *   · 게이지는 width 대신 GPU 친화적인 transform: scaleX(--lp-p) — 0~600ms 동안 rAF 가 올린다.
+ *   · 일찍 떼면 뚝 0이 아니라 180ms 역재생으로 게이지가 되돌아간다.
+ *   · 삭제 홀드 3단: 짧은 탭 = 흔들림+힌트 / 홀드 중 문구가 단계별로 바뀜 / 완료 표시(✓ 완료)는
+ *     같은 버튼 안에 남는다.
  *   · 600ms 를 채우면 짧은 진동 뒤 대상의 기존 onclick 을 그대로 실행한다 — 확인 대화상자 등
  *     기존 안전장치는 하나도 걷어 내지 않는다.
  *   · 포인터로 생긴 짧은 탭(click detail >= 1)은 막고 "길게 눌러 주세요" 안내만 띄운다.
  *     키보드·보조기술·프로그램 호출(click detail 0)은 그대로 통과(접근성).
- *   · 동작 방식이 예전과 같아야 하는 기존 테스트·호출부는 `data-lp` 가 없으므로 영향이 없다.
+ *   · `data-lp` 가 없는 기존 버튼은 영향이 없다.
  */
 const LongPress = {
   MS: 600,
   MOVE_TOLERANCE: 10,
+  RELEASE_MS: 180,
+  STAGES: [
+    [0.34, '계속 누르세요…'],
+    [0.67, '조금만 더…'],
+    [1.01, '거의 다 됐어요…']
+  ],
+  DONE_TEXT: '✓ 완료',
   _active: null,
   _timer: 0,
+  _raf: 0,
+  _start: 0,
   _sx: 0,
   _sy: 0,
   _allow: null,
   _suppressUntil: 0,
   _bound: false,
+  _progress: 0,
+  _stage: -1,
 
   init() {
     if (this._bound) return;
@@ -15817,6 +15998,54 @@ const LongPress = {
       if (e.target && e.target.closest && e.target.closest('[data-lp]')) e.preventDefault();
     }, true);
     document.addEventListener('click', (e) => this.onClick(e), true);
+    // 정적 대상에 접근성 설명을 붙인다 — 화면에 '길게' 힌트가 없는 목록 버튼도 읽힌다
+    try {
+      document.querySelectorAll('[data-lp]').forEach((el) => {
+        if (!el.getAttribute('aria-description')) el.setAttribute('aria-description', '길게 눌러 실행해요');
+      });
+    } catch (e) { /* 무시 */ }
+  },
+
+  /** 버튼 안의 글자를 span 으로 감싼다 — 게이지(.lp-gauge)는 그대로 둔다 */
+  _ensureLabel(el) {
+    let lab = el.querySelector(':scope > .lp-label');
+    if (!lab) {
+      if (!el.dataset.lpOrig) el.dataset.lpOrig = el.textContent.trim();
+      const txt = el.dataset.lpOrig;
+      [...el.childNodes].forEach((n) => { if (n.nodeType === 3) el.removeChild(n); });
+      lab = document.createElement('span');
+      lab.className = 'lp-label';
+      lab.textContent = txt;
+      el.insertBefore(lab, el.firstChild);
+    }
+    return lab;
+  },
+
+  _setLabel(el, text) {
+    const lab = el.querySelector(':scope > .lp-label');
+    if (lab) lab.textContent = text;
+  },
+
+  _restoreLabel(el) {
+    const lab = el.querySelector(':scope > .lp-label');
+    if (lab && el.dataset.lpOrig) lab.textContent = el.dataset.lpOrig;
+  },
+
+  _frame() {
+    const el = this._active;
+    if (!el) return;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const p = Math.min(1, Math.max(0, (now - this._start) / this.MS));
+    this._progress = p;
+    el.style.setProperty('--lp-p', p.toFixed(4));
+    // 홀드 중 문구가 단계별로 바뀐다 — 진행이 글자로도 보인다
+    let stage = 0;
+    for (let i = 0; i < this.STAGES.length; i++) { if (p < this.STAGES[i][0]) { stage = i; break; } }
+    if (stage !== this._stage) {
+      this._stage = stage;
+      this._setLabel(el, this.STAGES[stage][1]);
+    }
+    if (p < 1) this._raf = requestAnimationFrame(() => this._frame());
   },
 
   onDown(e) {
@@ -15827,7 +16056,7 @@ const LongPress = {
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     // 터치에서 글자 선택·콜아웃·스크롤 들머리를 막는다(움직이면 아래 onMove 가 취소한다)
     try { e.preventDefault(); } catch (err) { /* 무시 */ }
-    this.cancel();
+    this.cancel(true);
     this._active = el;
     this._sx = e.clientX || 0;
     this._sy = e.clientY || 0;
@@ -15838,11 +16067,20 @@ const LongPress = {
       gauge.setAttribute('aria-hidden', 'true');
       el.appendChild(gauge);
     }
+    this._ensureLabel(el);
+    if (!el.getAttribute('aria-description')) el.setAttribute('aria-description', '길게 눌러 실행해요');
     el.style.setProperty('--lp-ms', `${this.MS}ms`);
-    // 애니메이션을 처음부터 다시 — 클래스 제거 → 강제 리플로우 → 추가
-    el.classList.remove('is-lp-holding', 'is-lp-done');
+    el.style.setProperty('--lp-release-dur', `${this.RELEASE_MS}ms`);
+    this._progress = 0;
+    this._stage = 0;
+    el.style.setProperty('--lp-p', '0');
+    // 처음부터 다시 — 클래스 제거 → 강제 리플로우 → 추가
+    el.classList.remove('is-lp-holding', 'is-lp-done', 'is-lp-hint');
     void el.offsetWidth;
     el.classList.add('is-lp-holding');
+    this._setLabel(el, this.STAGES[0][1]);
+    this._start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (typeof requestAnimationFrame === 'function') this._raf = requestAnimationFrame(() => this._frame());
     this._timer = setTimeout(() => this.complete(), this.MS);
   },
 
@@ -15853,22 +16091,48 @@ const LongPress = {
     if (Math.hypot(dx, dy) > this.MOVE_TOLERANCE) this.cancel();
   },
 
-  cancel() {
+  cancel(silent) {
     if (this._timer) clearTimeout(this._timer);
     this._timer = 0;
+    if (this._raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
+    this._raf = 0;
     const el = this._active;
     this._active = null;
-    if (el) el.classList.remove('is-lp-holding');
+    if (!el) return;
+    const p = this._progress || 0;
+    el.classList.remove('is-lp-holding');
+    this._restoreLabel(el);
+    this._stage = -1;
+    if (silent) { el.style.setProperty('--lp-p', '0'); this._progress = 0; return; }
+    // 74차 — 뚝 0 이 아니라 180ms 역재생: 지금 값에서 전환을 켜고 0 으로 되돌린다
+    if (p > 0) {
+      el.style.setProperty('--lp-p', p.toFixed(4));
+      void el.offsetWidth;
+      el.style.setProperty('--lp-p', '0');
+    } else {
+      el.style.setProperty('--lp-p', '0');
+    }
+    this._progress = 0;
   },
 
   complete() {
     const el = this._active;
     this._timer = 0;
+    if (this._raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
+    this._raf = 0;
     this._active = null;
     if (!el) return;
+    this._progress = 1;
     el.classList.remove('is-lp-holding');
+    el.style.setProperty('--lp-p', '1');
     el.classList.add('is-lp-done');
-    setTimeout(() => el.classList.remove('is-lp-done'), 200);
+    // 완료 표시는 같은 버튼 안에 남는다
+    this._setLabel(el, this.DONE_TEXT);
+    setTimeout(() => {
+      el.classList.remove('is-lp-done');
+      el.style.setProperty('--lp-p', '0');
+      this._restoreLabel(el);
+    }, 900);
     try {
       // 32차 규칙 — 결과 진동 3종만 쓴다(hapticLight/Medium/Selection 은 폐기). 게이지가 다 차
       // '삭제 확인' 자리로 넘어가는 순간이므로 warning 한 번.
@@ -17821,10 +18085,10 @@ class OnboardingWizard {
 
       ${branch.hasOutingAccrual ? `
         <div class="setting-group">
-          <div class="setting-row">
-            <label class="setting-label" for="onboardingCrewToggle">크루제 교대근무</label>
+          <label class="setting-row toggle-row" for="onboardingCrewToggle">
+            <span class="setting-label">크루제 교대근무</span>
             <input type="checkbox" id="onboardingCrewToggle" class="ios-toggle" ${this.data.isCrewMode ? 'checked' : ''} />
-          </div>
+          </label>
           <div class="setting-desc">6주마다 교대위로휴가 1일이 붙어요</div>
           <div id="onboardingCrewDateDiv" class="field-row" style="margin-top:12px; display:${this.data.isCrewMode ? 'flex' : 'none'};">
             <span class="field-label" id="obCrewLabel">크루 근무 시작일</span>
@@ -19328,8 +19592,8 @@ const INFO_DOCS = {
       <h5>알림</h5>
       <p>휴가 출발·복귀 알림은 기기 안에서 예약해요. 알림 내용은 기기 밖으로 나가지 않습니다.</p>
       <h5>지우기</h5>
-      <p>설정의 '모든 기록 삭제'로 휴가·외출·면회·메모·점심·저녁 약속·만날 곳·도감 기록을 한 번에 지울 수 있어요(두 번 확인해요). 입대일 같은 기본 설정은 남습니다. 앱을 지우면 이 기기의 기록도 함께 지워져요.</p>
-      <p class="info-note">시행일 2026년 11월 28일 · 최종 개정 2026년 12월 18일 · 버전 1.0.0</p>
+      <p>설정의 '모든 기록 삭제'로 휴가·외출·면회·메모·점심·저녁 약속·만날 곳·도감 기록을 한 번에 지울 수 있어요(두 번 확인해요). 입대일 같은 기본 설정은 남습니다. Google 드라이브 자동 백업을 연결한 상태라면 이 삭제로 드라이브의 백업 파일도 빈 상태로 덮어써져요(연결을 해제하면 드라이브에 남아 있는 파일은 그대로 있어요). 앱을 지우면 이 기기의 기록도 함께 지워져요.</p>
+      <p class="info-note">시행일 2026년 11월 11일 · 최종 개정 2026년 12월 20일 · 버전 1.0.0</p>
     `
   },
   oss: {
@@ -19359,6 +19623,20 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#39;'
   })[c]);
+}
+
+/**
+ * 74차 P0 — 백업·복원 실패 사유를 사용자 언어로 바꾼다.
+ * JSON.parse·드라이브 응답의 영문 예외 메시지가 그대로 노출되지 않게 한다.
+ */
+function backupErrorText(err) {
+  const raw = String((err && err.message) || err || '').trim();
+  if (!raw) return '알 수 없는 문제가 생겼어요. 다시 시도해 주세요';
+  if (/JSON|Unexpected|Expected|position|SyntaxError|invalid|parse/i.test(raw)) {
+    return '백업 파일이 손상됐거나 이 앱의 백업 파일이 아니에요. 파일을 다시 확인해 주세요';
+  }
+  if (/[가-힣]/.test(raw)) return raw;
+  return '백업을 처리하지 못했어요. 파일을 다시 확인해 주세요';
 }
 
 /** 저장 값은 그대로 두고 화면에만 쓰는 이름 — '성과제'는 앱 전체에서 '성과외박'으로 읽힌다 */
@@ -21763,13 +22041,27 @@ class VacationApp {
     this.setModalActive('leaveFormSheetBackdrop', false);
   }
 
-  /** 헤더의 '+ 휴가' / 휴가 탭 FAB — 빈 폼으로 연다 */
+  /** 헤더의 '+ 휴가' / 휴가 탭 FAB — 빈 폼으로 연다 (74차: 뒤로가기로 닫은 초안이 남지 않게 비운다) */
   startNewLeave() {
     if (this.editingLeaveId) this.exitEditMode();
+    this.resetLeaveFormDraft();
+    this.openFormCard();
+  }
+
+  /** 휴가 폼의 초안(메모·기간·종류·배분)을 빈 상태로 되돌린다 */
+  resetLeaveFormDraft() {
     this._formDaysTouched = false;
     this._formAllocs = {};
     this._formAllocTouched = {};
-    this.openFormCard();
+    const memo = document.getElementById('memoInput');
+    if (memo) memo.value = '';
+    DateField.setValue('startDate', '', true);
+    DateField.setValue('endDate', '', true);
+    const container = document.getElementById('leaveTypeContainer');
+    if (container) {
+      container.innerHTML = '';
+      container.appendChild(this.buildTypeRow('연가', 1));
+    }
   }
 
   /** 포상·위로 적립 시트 — 열 때마다 빈 상태(취득일 오늘 · 사용기한 없음)로 */
@@ -23231,7 +23523,14 @@ class VacationApp {
     const btn = document.getElementById('calendarSyncNowBtn');
     if (!el) return;
     const native = isNativeCalendarAvailable();
-    if (btn) btn.textContent = native ? '지금 보내기' : '휴가 일정 파일(.ics) 내려받기';
+    const on = !!(this.profile && this.profile.calendarSync === true);
+    if (btn) {
+      btn.textContent = native ? '지금 보내기' : '휴가 일정 파일(.ics) 내려받기';
+      // 74차 — 토글이 꺼져 있는데 '지금 보내기'가 활성으로 보이던 모순을 없앤다.
+      //   토글을 켜야 내보내기 동작도 함께 깨어난다(같은 축의 ON/OFF).
+      btn.disabled = !on;
+      btn.setAttribute('aria-disabled', on ? 'false' : 'true');
+    }
 
     let last = '';
     try {
@@ -23246,11 +23545,14 @@ class VacationApp {
     } catch (e) { /* 무시 */ }
 
     if (!native) {
-      el.textContent = `.ics로 저장 · 캘린더 앱에서 열어요${last}`;
+      el.textContent = on
+        ? `.ics로 저장 · 캘린더 앱에서 열어요${last}`
+        : `토글을 켜면 휴가가 바뀔 때마다 기기 캘린더로 내보내요 · .ics 파일로도 받을 수 있어요${last}`;
       return;
     }
     const state = await calendarPermissionState();
-    if (state === 'granted') el.textContent = `기기 캘린더 ‘${CALENDAR_NAME}’에 넣어요${last}`;
+    if (!on) el.textContent = `토글을 켜면 휴가가 바뀔 때마다 기기 캘린더 ‘${CALENDAR_NAME}’에 넣어요${last}`;
+    else if (state === 'granted') el.textContent = `기기 캘린더 ‘${CALENDAR_NAME}’에 넣어요${last}`;
     else if (state === 'denied') el.textContent = '캘린더 권한이 꺼져 있어요';
     else el.textContent = '버튼을 누르면 권한을 물어봐요';
   }
@@ -23488,7 +23790,7 @@ class VacationApp {
     const res = await this.drive.restoreRemote(remote.text, remote.file && remote.file.modifiedTime);
     if (!res || !res.ok) {
       this.native.hapticWarning();
-      this.showAlert('복구하지 못했어요: ' + ((res && res.error) || '알 수 없는 오류'), '복구 실패');
+      this.showAlert('복구하지 못했어요: ' + backupErrorText(res && res.error), '복구 실패');
       return false;
     }
     let msg = `복구 완료\n${this.backupCountsText(res.counts)}을 복원했어요`;
@@ -24294,6 +24596,18 @@ class VacationApp {
    * 공유 시트에서 사용자가 저장 위치(내 파일·드라이브 등)을 고른다.
    */
   async saveBackupFile() {
+    // 74차 — 더블 탭 가드: 파일 저장·공유 시트가 두 번 뜨지 않게 600ms 잠근다
+    if (this._backupSaving) return 'busy';
+    this._backupSaving = true;
+    const lockUntil = () => { setTimeout(() => { this._backupSaving = false; }, 600); };
+    try {
+      return await this._saveBackupFileInner();
+    } finally {
+      lockUntil();
+    }
+  }
+
+  async _saveBackupFileInner() {
     const json = exportBackupJson();
     const filename = backupFileName();
     const cap = (typeof window !== 'undefined') ? window.Capacitor : null;
@@ -24384,7 +24698,7 @@ class VacationApp {
     const probe = importBackupJson(text, { dryRun: true });
     if (!probe.ok) {
       this.native.hapticWarning();
-      this.showAlert('복구하지 못했어요: ' + probe.error, '복구 실패');
+      this.showAlert('복구하지 못했어요: ' + backupErrorText(probe.error), '복구 실패');
       return;
     }
     const summary = this.backupCountsText(probe.counts);
@@ -24414,7 +24728,7 @@ class VacationApp {
     const res = importBackupJson(text);
     if (!res.ok) {
       this.native.hapticWarning();
-      this.showAlert('복구하지 못했어요: ' + res.error, '복구 실패');
+      this.showAlert('복구하지 못했어요: ' + backupErrorText(res.error), '복구 실패');
       return false;
     }
     let msg = `복구 완료\n${this.backupCountsText(res.counts)}을 복원했어요`;
@@ -24438,6 +24752,8 @@ class VacationApp {
   }
 
   execImportText() {
+    // 74차 — 더블 탭 가드(복구 두 번 실행 방지)
+    if (this._importing) return;
     const t = document.getElementById('backupTextArea');
     if (!t) return;
     const text = t.value.trim();
@@ -24446,7 +24762,12 @@ class VacationApp {
       this.showAlert('복구할 백업 내용을 붙여넣어 주세요.', '내용 없음');
       return;
     }
-    this.applyBackupImport(text);
+    this._importing = true;
+    try {
+      this.applyBackupImport(text);
+    } finally {
+      setTimeout(() => { this._importing = false; }, 600);
+    }
   }
 }
 
