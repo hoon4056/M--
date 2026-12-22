@@ -5579,6 +5579,38 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 .toast-action:active { transform: scale(0.96); background: rgb(var(--accent-rgb) / 20%); }
 
 /* ══════════════════════════════════════════════════════════════
+   78차 — 뮤즈 5·6차 실사용 다듬기
+   ══════════════════════════════════════════════════════════════ */
+/* ① 행 삭제 퇴장 — 그 자리에서 높이가 접히며 사라진다(남은 행이 순간이동하지 않는다) */
+.detail-item { overflow: hidden; }
+.detail-item > span { min-width: 0; overflow-wrap: anywhere; }
+.detail-item.is-row-leaving {
+  transition: height 180ms var(--ease-std), opacity 140ms ease-out, padding 180ms var(--ease-std), margin 180ms var(--ease-std);
+  pointer-events: none;
+}
+/* ② 빨강 예산 — 목록 행의 삭제 버튼은 평소 중립색, 누르는 동안(롱프레스 게이지·흔들림)에만 빨강 */
+.detail-item .btn-del { color: var(--ink-2); border-color: rgb(var(--ink-rgb) / 14%); transition: color 120ms ease-out, border-color 120ms ease-out, background-color 120ms ease-out; }
+.detail-item .btn-del.is-lp-holding,
+.detail-item .btn-del.is-lp-hint,
+.detail-item .btn-del.is-lp-done,
+.detail-item .btn-del:active {
+  color: var(--danger); border-color: rgb(var(--danger-rgb) / 32%); background: rgb(var(--danger-rgb) / 6%);
+}
+/* ③ 복사 완료 체크 모프 — 버튼이 스스로 '✓ 복사했어요'로 바뀐다 */
+.btn-sub.is-copied {
+  color: var(--accent) !important; border-color: rgb(var(--accent-rgb) / 45%) !important;
+  background: rgb(var(--accent-rgb) / 12%) !important;
+  animation: copyPop 220ms var(--ease-out) both;
+}
+@keyframes copyPop { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
+/* ④ 성공(드문 성취) 순간에만 — 토스트 점이 브랜드 색 링으로 한 번 퍼진다 */
+.native-toast.toast-success.show .toast-dot { animation: doneRing 460ms var(--ease-out) both; }
+@keyframes doneRing { 0% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 52%); } 100% { box-shadow: 0 0 0 11px rgb(var(--accent-rgb) / 0%); } }
+/* ⑤ 날짜 되읽기 — 배지 아래 요일·날짜 한 줄 */
+.form-date-readback { min-height: 0; margin: -4px 0 6px; font-size: var(--fs-caption); color: var(--ink-2); }
+.form-date-readback:empty { display: none; }
+
+/* ══════════════════════════════════════════════════════════════
    폴백 · 접근성 — 투명도·블러·모션을 끄는 기기에서도 선명하게
    ══════════════════════════════════════════════════════════════ */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -5596,7 +5628,9 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
   .tab-lens, .dex-search-panel, .cal-day, .quick-action, .story-vis-btn, button.btn-add, button.btn-sub, .field-btn { transition: none !important; }
   #leaveTableBody tr[data-seg], #homeNextList .next-row, #calRecords .record-row,
   .quick-box, .modal-backdrop.active .modal-box.quick-box, .tab.is-active .tab-ico,
-  .drive-progress-bar b, .drive-skel, #driveBackupStatus.is-saving::before { animation: none !important; }
+  .drive-progress-bar b, .drive-skel, #driveBackupStatus.is-saving::before,
+  .native-toast.toast-success.show .toast-dot, .btn-sub.is-copied { animation: none !important; }
+  .detail-item.is-row-leaving { transition: none !important; }
   .cal-day.is-quick-holding { transform: none; }
 }
 
@@ -6178,7 +6212,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.77 (77)</span>
+          <span class="setting-value" id="appVersionText">1.0.78 (78)</span>
         </div>
       </div>
 
@@ -6239,6 +6273,8 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
             <!-- 44차 — 기간 합계는 날짜 바로 아래에서 읽혀야 한다(아래 '등록' 옆에서는 무엇을 세는 숫자인지 멀었다) -->
             <div class="full-width">
               <div id="formTotalDaysBadge" class="form-total-badge" aria-live="polite"></div>
+              <!-- 78차 — 고른 날짜를 요일·날짜로 되읽어 준다(뮤즈 #69) -->
+              <div id="formDateReadback" class="form-date-readback"></div>
             </div>
             <div class="full-width">
               <span class="form-label" id="leaveKindLabel">종류·일수</span>              <div id="leaveTypeContainer" role="group" aria-labelledby="leaveKindLabel">
@@ -6701,7 +6737,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.77', code: 77 };
+window.__APP_BUILD__ = { version: '1.0.78', code: 78 };
 
 const __STORE_BUILD__ = true;
 
@@ -14872,6 +14908,9 @@ class NativeBridge {
       this._renderToast(toast, this._undoCurrent.message, type, this._undoCurrent.actionLabel, ms, this._undoCurrent);
       return;
     }
+    // 78차 — 일반 알림이 되돌리기 토스트를 가리는 동안에는 되돌리기 시계를 멈춘다.
+    //   (알림이 지나가는 2.8초까지 세면 5초 창이 그새 끝나 되돌리기가 조용히 사라졌다)
+    if (this._undoCurrent && !this._undoCurrent.done && this._undoCurrent.expiresAt > now) this._undoCurrent.pausedAt = now;
     this._renderToast(toast, message, type, '', 2800, null);
   }
 
@@ -14904,6 +14943,7 @@ class NativeBridge {
     if (this._toastCleanupTimer) { clearTimeout(this._toastCleanupTimer); this._toastCleanupTimer = 0; }
     if (this._toastResumeTimer) { clearTimeout(this._toastResumeTimer); this._toastResumeTimer = 0; }
     try { toast.removeAttribute('inert'); } catch (e) { /* 무시 */ }
+    if (entry) entry.pausedAt = 0;
     this._renderedUndo = entry || null;
     this._toastType = type;
 
@@ -14948,16 +14988,17 @@ class NativeBridge {
 
   _offerNextUndo() {
     const now = Date.now();
-    const q = this._undoQueue || [];
-    this._undoQueue = [];
+    const q = (this._undoQueue || []).filter(e => e && !e.done && e.expiresAt - now >= 400);
     while (q.length) {
       const e = q.pop();
-      if (!e || e.done || e.expiresAt - now < 400) continue;
+      if (!e || e.done) continue;
+      this._undoQueue = q;
       this._undoCurrent = e;
       const toast = document.getElementById('nativeAppToast');
       if (toast) this._renderToast(toast, e.message, e.type, e.actionLabel, e.expiresAt - now, e);
       return;
     }
+    this._undoQueue = [];
   }
 
   _hideToast(toast, opts = {}) {
@@ -14975,6 +15016,11 @@ class NativeBridge {
         else btn.blur();
       }
     } catch (e) { /* 무시 */ }
+    // 78차 — 일반 알림이 가리던 시간만큼 되돌리기 만료를 뒤로 밀어 준다
+    if (opts.timer && !this._renderedUndo && this._undoCurrent && this._undoCurrent.pausedAt) {
+      this._undoCurrent.expiresAt += Math.max(0, Date.now() - this._undoCurrent.pausedAt);
+      this._undoCurrent.pausedAt = 0;
+    }
     if (opts.timer && this._renderedUndo && this._undoCurrent === this._renderedUndo) this._undoCurrent = null;
     this._renderedUndo = null;
     // 페이드가 끝난 뒤 숨은 동작 버튼을 DOM 에서 치운다
@@ -16314,7 +16360,13 @@ const Sheet = {
       }
     }
 
+    // 78차 — 시트마다 '열기 전 포커스'를 따로 기억한다(중첩 시트가 닫힐 때 아래 시트의 복귀 대상을 지우지 않게)
     this._lastFocus = document.activeElement;
+    el._sheetLastFocus = document.activeElement;
+    // 78차 — 시트를 열면 열려 있던 드롭다운은 닫는다(body 에 남아 시트 위를 덮지 않게)
+    try { if (window.Dropdown && Dropdown.isOpen && Dropdown.isOpen()) Dropdown.close(); } catch (e) { /* 무시 */ }
+    // 78차 — 플릭으로 닫히는 중에 다시 열리면 예약된 닫힘을 취소한다
+    if (el._sheetFlickTimer) { clearTimeout(el._sheetFlickTimer); el._sheetFlickTimer = 0; }
     el._sheetOpts = {
       drag: opts.drag !== false,
       dismissible: opts.dismissible !== false,
@@ -16340,6 +16392,9 @@ const Sheet = {
     if (!el) return;
     const panel = this.panelOf(el);
     const wasOpen = this.isOpen(el);
+    if (el._sheetFlickTimer) { clearTimeout(el._sheetFlickTimer); el._sheetFlickTimer = 0; }
+    // 78차 — 시트가 닫히면 그 안에서 열었던 드롭다운도 함께 닫는다(body 위에 고아로 남던 결함)
+    try { if (window.Dropdown && Dropdown.isOpen && Dropdown.isOpen()) Dropdown.close(); } catch (e) { /* 무시 */ }
     el.classList.remove('active');
     el.setAttribute('aria-hidden', 'true');
     if (panel) {
@@ -16365,12 +16420,14 @@ const Sheet = {
     }
     if (!wasOpen) return;
 
-    // 포커스 복귀 — 연 요소가 아직 화면에 있으면 그리로
-    const back = (opts.returnFocus === false) ? null : this._lastFocus;
+    // 포커스 복귀 — 이 시트를 열기 전의 요소로(열린 뒤 아래 시트 패널에 포커스가 있어도 그리로)
+    const saved = el._sheetLastFocus || this._lastFocus;
+    el._sheetLastFocus = null;
+    const back = (opts.returnFocus === false) ? null : saved;
     if (back && typeof back.focus === 'function' && document.contains(back)) {
       try { back.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
     }
-    this._lastFocus = null;
+    if (this._lastFocus === saved) this._lastFocus = null;
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('sheet:closed', { detail: { id: el.id } }));
   },
 
@@ -16486,7 +16543,9 @@ const Sheet = {
       if (projected > this.PROJECTED_CLOSE) {
         panel.style.transform = `translateY(100%)`;
         // 닫힘 애니메이션이 끝난 뒤 상태를 정리한다(즉시 지우면 튄다)
-        setTimeout(() => this.requestClose(el), 220);
+        // 78차 — 예약을 시트에 적어 두어, 도중에 다시 열면 닫힘이 따라오지 않게 한다
+        if (el._sheetFlickTimer) clearTimeout(el._sheetFlickTimer);
+        el._sheetFlickTimer = setTimeout(() => { el._sheetFlickTimer = 0; this.requestClose(el); }, 220);
       } else {
         panel.style.transform = '';
       }
@@ -16499,13 +16558,15 @@ const Sheet = {
     // 포커스 트랩
     el.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
-      const items = [...panel.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')]
-        .filter((n) => !n.disabled && n.offsetParent !== null);
+      const items = [...panel.querySelectorAll('button, [href], input, textarea, select, [tabindex]')]
+        .filter((n) => !n.disabled && n.offsetParent !== null && n.tabIndex >= 0);
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      const cur = document.activeElement;
+      // 78차 — 열자마자 포커스가 패널(tabindex=-1)에 있을 때 Shift+Tab 도 패널 안으로 돌린다
+      if (e.shiftKey && (cur === first || cur === panel)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
     });
   }
 };
@@ -16921,9 +16982,8 @@ const DateField = {
   fire(id) {
     const input = this.proxy(id);
     if (!input) return;
-    if (input.onchange) {
-      try { input.onchange({ target: input }); } catch (e) { /* 무시 */ }
-    }
+    // 78차 — onchange 속성 핸들러는 change 이벤트로 이미 불린다. 직접 한 번 더 부르면
+    //   검증·토스트·계산이 두 번씩 실행됐다(예: 실제 전역일 오류창 위에 다른 토스트, 배지 계산 4회).
     try { input.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* 무시 */ }
   }
 };
@@ -16987,9 +17047,8 @@ const SelectField = {
       if (label) label.textContent = this.labelOf(btn, value);
       btn.dataset.value = value;
     }
-    if (proxy && proxy.onchange) {
-      try { proxy.onchange({ target: proxy }); } catch (e) { /* 무시 */ }
-    }
+    // 78차 — onchange 핸들러를 직접 부른 뒤 change 이벤트까지 보내면 같은 핸들러가 두 번 돈다(적립 종류 변경 등).
+    //   change 이벤트 하나만 보내면 속성 핸들러(onchange="…")와 위임 리스너가 모두 한 번씩 실행된다.
     if (proxy) {
       try { proxy.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) { /* 무시 */ }
     }
@@ -17199,23 +17258,23 @@ const LongPress = {
   DONE_TEXT: '✓ 완료',
   _active: null,
   _timer: 0,
-  _restoreTimer: 0,
   _raf: 0,
   _start: 0,
   _sx: 0,
   _sy: 0,
   _allow: null,
-  _suppressUntil: 0,
   _bound: false,
   _progress: 0,
   _stage: -1,
+  _pid: null,          // 78차 — 지금 누르고 있는 포인터 id(다른 손가락이 스쳐도 취소되지 않는다)
+  _trailingEl: null,   // 78차 — 롱프레스 완료 직후 손을 떼며 오는 click 을 삼킬 버튼 하나
 
   init() {
     if (this._bound) return;
     this._bound = true;
     document.addEventListener('pointerdown', (e) => this.onDown(e), { passive: false });
-    document.addEventListener('pointerup', () => this.cancel(), true);
-    document.addEventListener('pointercancel', () => this.cancel(), true);
+    document.addEventListener('pointerup', (e) => this.cancel(false, e.pointerId), true);
+    document.addEventListener('pointercancel', (e) => this.cancel(false, e.pointerId), true);
     document.addEventListener('pointermove', (e) => this.onMove(e), { passive: true });
     document.addEventListener('contextmenu', (e) => {
       if (e.target && e.target.closest && e.target.closest('[data-lp]')) e.preventDefault();
@@ -17291,11 +17350,20 @@ const LongPress = {
     const el = e.target && e.target.closest ? e.target.closest('[data-lp]') : null;
     if (!el) return;
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    // 다른 손가락이 스치는 정도로 진행 중인 롱프레스를 취소하지 않는다
+    if (this._active && this._pid !== null && e.pointerId !== undefined && e.pointerId !== this._pid) return;
     // 터치에서 글자 선택·콜아웃·스크롤 들머리를 막는다(움직이면 아래 onMove 가 취소한다)
     try { e.preventDefault(); } catch (err) { /* 무시 */ }
     this.cancel(true);
-    if (this._restoreTimer) { clearTimeout(this._restoreTimer); this._restoreTimer = 0; }
+    this._trailingEl = null;   // 새로 누르면 지난번 완료 직후의 click 은 더 이상 삼키지 않는다
+    if (el._lpRestoreTimer) {
+      clearTimeout(el._lpRestoreTimer); el._lpRestoreTimer = 0;
+      el.classList.remove('is-lp-done');
+      el.style.setProperty('--lp-p', '0');
+      this._restoreLabel(el);
+    }
     this._active = el;
+    this._pid = (e.pointerId === undefined) ? null : e.pointerId;
     this._sx = e.clientX || 0;
     this._sy = e.clientY || 0;
     let gauge = el.querySelector(':scope > .lp-gauge');
@@ -17324,16 +17392,19 @@ const LongPress = {
 
   onMove(e) {
     if (!this._active) return;
+    if (this._pid !== null && e.pointerId !== undefined && e.pointerId !== this._pid) return;
     const dx = (e.clientX || 0) - this._sx;
     const dy = (e.clientY || 0) - this._sy;
     if (Math.hypot(dx, dy) > this.MOVE_TOLERANCE) this.cancel();
   },
 
-  cancel(silent) {
+  cancel(silent, pid) {
+    if (pid !== undefined && this._pid !== null && pid !== this._pid) return;
     if (this._timer) clearTimeout(this._timer);
     this._timer = 0;
     if (this._raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
     this._raf = 0;
+    this._pid = null;
     const el = this._active;
     this._active = null;
     if (!el) return;
@@ -17359,6 +17430,7 @@ const LongPress = {
     if (this._raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._raf);
     this._raf = 0;
     this._active = null;
+    this._pid = null;
     if (!el) return;
     this._progress = 1;
     el.classList.remove('is-lp-holding');
@@ -17367,9 +17439,11 @@ const LongPress = {
     // 완료 표시는 같은 버튼 안에 남는다
     const compact = (el.dataset.lpOrig || '').length <= 2;
     this._setLabel(el, compact ? '✓' : this.DONE_TEXT);
-    if (this._restoreTimer) clearTimeout(this._restoreTimer);
-    this._restoreTimer = setTimeout(() => {
-      this._restoreTimer = 0;
+    // 78차 — 복구 타이머는 버튼마다 따로 둔다. 하나만 두면 다른 버튼을 누를 때 앞 버튼의 타이머가
+    //   지워져 '✓ 완료' 표시 그대로 굳었다.
+    if (el._lpRestoreTimer) clearTimeout(el._lpRestoreTimer);
+    el._lpRestoreTimer = setTimeout(() => {
+      el._lpRestoreTimer = 0;
       el.classList.remove('is-lp-done');
       el.style.setProperty('--lp-p', '0');
       this._restoreLabel(el);
@@ -17381,7 +17455,9 @@ const LongPress = {
       if (app && app.native && typeof app.native.hapticWarning === 'function') app.native.hapticWarning();
     } catch (err) { /* 무시 */ }
     // 기존 onclick 핸들러를 그대로 실행한다(확인 대화상자 등 안전장치 유지)
-    this._suppressUntil = Date.now() + 600;   // 손을 뗄 때 브라우저가 보내는 click 은 삼킨다
+    // 78차 — 손을 떼며 따라오는 click 은 이 버튼 하나에서만 삼킨다(전역 시간 잠금을 걷어 냄):
+    //   예전에는 1.25초 넘게 누르고 떼면 hint 가 튀고(되돌리기 토스트를 덮음), 600ms 안의 다른 버튼 탭까지 먹혔다.
+    this._trailingEl = el;
     this._allow = el;
     try { el.click(); } catch (err) { console.error('longpress click error:', err); }
     this._allow = null;
@@ -17392,7 +17468,11 @@ const LongPress = {
     if (!el) return;
     if (this._allow && (e.target === this._allow || this._allow.contains(e.target))) return; // 롱프레스가 실행한 click
     if (e.detail === 0) return;   // 키보드·보조기술·프로그램 click 은 늘 통과(접근성)
-    if (Date.now() < this._suppressUntil) { e.preventDefault(); e.stopPropagation(); return; } // 롱프레스 직후 따라오는 click
+    if (this._trailingEl && el === this._trailingEl) {
+      this._trailingEl = null;
+      e.preventDefault(); e.stopPropagation();
+      return;   // 방금 완료한 그 버튼의 손 뗌 click — 한 번만 삼키고 끝
+    }
     e.preventDefault();
     e.stopPropagation();
     this.hint(el);
@@ -17442,6 +17522,7 @@ const Dropdown = {
   _opts: null,
   _closeTimer: 0,
   _pickTimer: 0,
+  _picked: null,     // 78차 — 160ms 체크 애니메이션 뒤 실행할 선택 { menu, opts, value }
   _bound: false,
 
   init() {
@@ -17538,15 +17619,37 @@ const Dropdown = {
     });
     const opts = this._opts;
     if (this._pickTimer) clearTimeout(this._pickTimer);
+    this._picked = { menu: this._menu, opts, value };
     // 선택 전환(체크 표시·하이라이트)을 160ms 보여 준 뒤 실행하고 닫는다
     this._pickTimer = setTimeout(() => {
       this._pickTimer = 0;
-      try { if (opts.onPick) opts.onPick(value); } catch (err) { console.error('dropdown pick error:', err); }
-      this.close();
+      const p = this._picked;
+      this._picked = null;
+      if (!p) return;
+      try { if (p.opts.onPick) p.opts.onPick(p.value); } catch (err) { console.error('dropdown pick error:', err); }
+      // 78차 — onPick 이 다른 드롭다운을 열었으면 그것은 닫지 않는다
+      if (this._menu === p.menu) this.close();
     }, 160);
   },
 
+  /** 78차 — 160ms 안에 닫힘(스크롤·바깥 터치·시트 닫힘)이 와도 고른 항목은 반드시 실행한다 */
+  _flushPick() {
+    if (!this._pickTimer) return;
+    clearTimeout(this._pickTimer);
+    this._pickTimer = 0;
+    const p = this._picked;
+    this._picked = null;
+    if (!p) return;
+    try { if (p.opts.onPick) p.opts.onPick(p.value); } catch (err) { console.error('dropdown pick error:', err); }
+  },
+
   close() {
+    // 고른 항목이 실행되기 전에 닫히더라도 선택은 살린다(체크만 반짝이고 값이 안 바뀌던 결함)
+    if (this._pickTimer) {
+      const wasMenu = this._picked && this._picked.menu;
+      this._flushPick();
+      if (this._menu && this._menu !== wasMenu) return;   // onPick 이 새 메뉴를 열었으면 이것만 둔다
+    }
     this._clearTimers();
     if (!this._menu) return;
     const menu = this._menu;
@@ -17572,6 +17675,7 @@ const Dropdown = {
   _clearTimers() {
     if (this._pickTimer) { clearTimeout(this._pickTimer); this._pickTimer = 0; }
     if (this._closeTimer) { clearTimeout(this._closeTimer); this._closeTimer = 0; }
+    if (!this._pickTimer) this._picked = null;
   }
 };
 
@@ -23369,6 +23473,7 @@ class VacationApp {
   }
 
   closeDayModal() {
+    this._cancelRowLeave();   // 78차 — 닫힌 시트를 향해 뒤늦게 목록을 다시 그리지 않게
     const detailInput = document.getElementById('detailInput');
     this.setModalActive('modalBackdrop', false);
     if (detailInput) detailInput.value = '';
@@ -23777,10 +23882,12 @@ class VacationApp {
    * 키보드로 '삭제'를 누르면 그 버튼이 목록 재렌더와 함께 사라져 포커스가 BODY 로 떨어졌다.
    * 같은 자리의 다음 삭제 버튼(없으면 이전 버튼, 목록이 비었으면 fallback 버튼)으로 돌려준다.
    */
-  restoreListFocus(listSel, index, fallbackSel) {
+  restoreListFocus(listSel, index, fallbackSel, filterText) {
     const list = document.querySelector(listSel);
     if (!list) return false;
-    const btns = [...list.querySelectorAll('.btn-del')].filter(b => b.offsetParent !== null);
+    let btns = [...list.querySelectorAll('.btn-del')].filter(b => b.offsetParent !== null);
+    // 78차 — 같은 목록에 '해제'(외출) 와 '삭제'(메모) 가 섞여 있을 때, 지운 종류의 버튼만 대상으로 삼는다
+    if (filterText) btns = btns.filter(b => b.textContent.trim() === filterText);
     let target = null;
     if (btns.length) target = btns[Math.max(0, Math.min(index, btns.length - 1))] || btns[btns.length - 1];
     if (!target && fallbackSel) target = document.querySelector(fallbackSel);
@@ -23788,6 +23895,44 @@ class VacationApp {
       try { target.focus({ preventScroll: true }); return true; } catch (e) { /* 무시 */ }
     }
     return false;
+  }
+
+  /**
+   * 78차 — 목록에서 지운 행이 순간이동하지 않게: 그 자리에서 높이를 접고 투명해진 뒤 목록을 다시 그린다.
+   *   데이터는 이미 저장된 상태다(되돌리기는 바로 누를 수 있다). 190ms 안에 다른 삭제가 들어오면 먼저 끝낸다.
+   */
+  _startRowLeave(rowEl, rerender) {
+    this._flushRowLeave();
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!rowEl || reduce || typeof requestAnimationFrame !== 'function') { rerender(); return; }
+    rowEl.style.height = `${rowEl.getBoundingClientRect().height}px`;
+    rowEl.classList.add('is-row-leaving');
+    void rowEl.offsetWidth;
+    requestAnimationFrame(() => {
+      rowEl.style.height = '0px';
+      rowEl.style.opacity = '0';
+      rowEl.style.marginTop = '0px';
+      rowEl.style.marginBottom = '-8px';
+      rowEl.style.paddingTop = '0px';
+      rowEl.style.paddingBottom = '0px';
+    });
+    this._rowLeaveDone = () => { rowEl.classList.remove('is-row-leaving'); rerender(); };
+    this._rowLeaveTimer = setTimeout(() => {
+      this._rowLeaveTimer = 0;
+      const fn = this._rowLeaveDone;
+      this._rowLeaveDone = null;
+      if (fn) fn();
+    }, 190);
+  }
+
+  _flushRowLeave() {
+    if (this._rowLeaveTimer) { clearTimeout(this._rowLeaveTimer); this._rowLeaveTimer = 0; }
+    if (this._rowLeaveDone) { const fn = this._rowLeaveDone; this._rowLeaveDone = null; fn(); }
+  }
+
+  _cancelRowLeave() {
+    if (this._rowLeaveTimer) { clearTimeout(this._rowLeaveTimer); this._rowLeaveTimer = 0; }
+    this._rowLeaveDone = null;
   }
 
   updateOutingStatusText(dateStr) {
@@ -23849,85 +23994,90 @@ class VacationApp {
     }
   }
 
-  addOuting(type) {
-    if (!this.activeModalDate) return;
-    const yyyyMm = this.activeModalDate.substring(0, 7);
+  /**
+   * 78차 — 외출·면회 규정 검사(평일외출은 월~금 · 월 2회 · 영외면회는 분기 1회).
+   *   종류를 바꾸는 확인창 경로가 이 검사를 통째로 건너뛰어, 토요일에 '외출'을 넣거나 월 3회·분기 2회가
+   *   등록되던 결함을 막는다. 등록과 종류 변경이 같은 함수 하나를 쓴다.
+   */
+  outingRuleError(type, dateStr) {
+    const yyyyMm = dateStr.substring(0, 7);
     const year = Number(yyyyMm.split('-')[0]);
     const month = Number(yyyyMm.split('-')[1]);
+    if (type === '평일외출') {
+      const dow = parseDate(dateStr)?.getDay();
+      if (dow === 0 || dow === 6) {
+        return { title: '주말 등록 불가', msg: '평일외출은 평일(월~금)에만 넣을 수 있어요\n주말 외박은 성과외박이나 영외면회를 써 주세요' };
+      }
+      let count = 0;
+      Object.keys(this.outings).forEach(d => {
+        if (d.startsWith(yyyyMm) && this.outings[d] === '평일외출' && d !== dateStr) count++;
+      });
+      if (count >= 2) {
+        return { title: '한도 초과', msg: `외출은 월 2회까지만 넣을 수 있어요\n(${month}월은 이미 2회가 들어 있어요)` };
+      }
+    } else if (type === '영외면회') {
+      const quarter = Math.floor((month - 1) / 3);
+      let used = false;
+      Object.keys(this.outings).forEach(d => {
+        if (d.startsWith(String(year)) && this.outings[d] === '영외면회' && d !== dateStr) {
+          const m = Number(d.substring(5, 7));
+          if (Math.floor((m - 1) / 3) === quarter) used = true;
+        }
+      });
+      if (used) {
+        return { title: '한도 초과', msg: '영외면회는 분기(3개월)에 1회만 할 수 있어요\n(이번 분기에는 이미 일정이 있어요)' };
+      }
+    }
+    return null;
+  }
+
+  addOuting(type) {
+    if (!this.activeModalDate) return;
+    // 78차 — 확인창을 띄운 사이 날짜가 바뀌어도 엉뚱한 날에 쓰이지 않게, 누른 순간의 날짜를 붙잡아 둔다
+    const date = this.activeModalDate;
     const apply = (message, haptic) => {
-      this.outings[this.activeModalDate] = type;
+      this.outings[date] = type;
       saveOutings(this.outings);
       haptic();
       this.native.showToast(message, 'success');
       this.render();
-      this.updateOutingStatusText(this.activeModalDate);
-      this.renderModalList();
+      if (this.activeModalDate === date) { this.updateOutingStatusText(date); this.renderModalList(); }
     };
+    const reject = (err) => { this.native.hapticWarning(); this.showAlert(err.msg, err.title); };
 
     // 같은 날짜에 다른 종류가 이미 등록된 경우: 잘못된 덮어쓰기를 막고 확인을 받는다
-    const prev = this.outings[this.activeModalDate];
+    const prev = this.outings[date];
     if (prev === type) {
       // 이미 같은 종류로 등록된 날짜를 한 번 더 누른 경우: 중복 저장 없이 상태만 알려준다
       this.native.showToast('이미 이 날짜에 등록되어 있어요', 'info');
       return;
     }
+    // 78차 — 종류를 바꾸는 경우에도 새 종류의 규정(주말·월 2회·분기 1회)을 먼저 검사한다
+    const rule = this.outingRuleError(type, date);
+    if (rule) { reject(rule); return; }
+
     if (prev && prev !== type) {
       const prevLabel = prev === '평일외출' ? '외출' : '영외면회';
       const nextLabel = type === '평일외출' ? '외출' : '영외면회';
       this.showConfirm(`이 날짜에는 이미 [${prevLabel}]이(가) 등록되어 있어요\n[${nextLabel}](으)로 바꿀까요?`, () => {
-        apply(type === '평일외출' ? `${this.activeModalDate} 외출 등록` : `${this.activeModalDate} 영외면회 등록`, () => this.native.hapticSuccess());
+        // 확인하는 사이 날짜가 바뀌었거나 다른 일정이 생겼으면 다시 본다
+        if (this.activeModalDate !== date) return;
+        const again = this.outingRuleError(type, date);
+        if (again) { reject(again); return; }
+        apply(type === '평일외출' ? `${date} 외출 등록` : `${date} 영외면회 등록`, () => this.native.hapticSuccess());
       }, { title: '종류 변경', okLabel: '변경' });
       return;
     }
 
-    if (type === '평일외출') {
-      // 주말 예외: 평일외출은 월~금만 가능
-      const dow = parseDate(this.activeModalDate)?.getDay();
-      if (dow === 0 || dow === 6) {
-        this.native.hapticWarning();
-        this.showAlert('평일외출은 평일(월~금)에만 넣을 수 있어요\n주말 외박은 성과외박이나 영외면회를 써 주세요', '주말 등록 불가');
-        return;
-      }
-      let count = 0;
-      Object.keys(this.outings).forEach(d => {
-        if (d.startsWith(yyyyMm) && this.outings[d] === '평일외출' && d !== this.activeModalDate) {
-          count++;
-        }
-      });
-      if (count >= 2) {
-        this.native.hapticWarning();
-        this.showAlert(`외출은 월 2회까지만 넣을 수 있어요\n(${month}월은 이미 2회가 들어 있어요)`, '한도 초과');
-        return;
-      }
-      apply(`${this.activeModalDate} 외출 등록`, () => this.native.hapticSuccess());
-    } else if (type === '영외면회') {
-      const quarter = Math.floor((month - 1) / 3);
-      let alreadyUsedInQuarter = false;
-
-      Object.keys(this.outings).forEach(d => {
-        if (d.startsWith(String(year)) && this.outings[d] === '영외면회' && d !== this.activeModalDate) {
-          const m = Number(d.substring(5, 7));
-          const q = Math.floor((m - 1) / 3);
-          if (q === quarter) alreadyUsedInQuarter = true;
-        }
-      });
-
-      if (alreadyUsedInQuarter) {
-        this.native.hapticWarning();
-        this.showAlert('영외면회는 분기(3개월)에 1회만 할 수 있어요\n(이번 분기에는 이미 일정이 있어요)', '한도 초과');
-        return;
-      }
-      apply(`${this.activeModalDate} 영외면회 등록`, () => this.native.hapticSuccess());
-    }
-
-    this.updateOutingStatusText(this.activeModalDate);
-    this.renderModalList();
+    apply(type === '평일외출' ? `${date} 외출 등록` : `${date} 영외면회 등록`, () => this.native.hapticSuccess());
   }
 
   removeOuting() {
     if (!this.activeModalDate) return;
+    this._flushRowLeave();   // 앞서 접히는 중인 행이 있으면 먼저 목록을 맞춘다(인덱스 어긋남 방지)
     const date = this.activeModalDate;
     const prev = this.outings[date];
+    const rowEl = document.querySelector('#modalDetailList .detail-item:first-child');
     delete this.outings[date];
     saveOutings(this.outings);
     this.native.hapticWarning();
@@ -23936,6 +24086,8 @@ class VacationApp {
       actionLabel: '되돌리기',
       onAction: () => {
         if (!prev) return;
+        // 78차 — 그 사이 같은 날짜에 다른 일정이 생겼으면 덮어쓰지 않는다
+        if (this.outings[date]) { this.native.showToast('같은 날짜에 이미 일정이 있어 되돌리지 못했어요', 'warning'); return; }
         this.outings[date] = prev;
         saveOutings(this.outings);
         this.render();
@@ -23944,10 +24096,14 @@ class VacationApp {
       }
     });
     this.render();
-    this.updateOutingStatusText(this.activeModalDate);
-    this.renderModalList();
-    // 77차 — 삭제 버튼이 목록과 함께 사라져도 포커스가 사라지지 않는다
-    this.restoreListFocus('#modalDetailList', 0, '#modalBackdrop .btn-close');
+    this.updateOutingStatusText(date);
+    // 78차 — 해제한 행은 그 자리에서 높이가 접히며 사라진 뒤 목록을 다시 그린다(나머지 행이 자연스럽게 올라온다)
+    this._startRowLeave(rowEl, () => {
+      if (this.activeModalDate !== date) return;
+      this.renderModalList();
+      // 77차 — 삭제 버튼이 목록과 함께 사라져도 포커스가 사라지지 않는다(78차: 외출 뒤 다음 메모 삭제 버튼)
+      this.restoreListFocus('#modalDetailList', 0, '#modalBackdrop .btn-close', '삭제');
+    });
   }
 
   addDailyPlan() {
@@ -23972,6 +24128,7 @@ class VacationApp {
 
   deleteDailyPlan(idx) {
     if (!this.activeModalDate || !this.dailyPlans[this.activeModalDate]) return;
+    this._flushRowLeave();
     const date = this.activeModalDate;
     const removed = this.dailyPlans[date].splice(idx, 1)[0];
     if (this.dailyPlans[date].length === 0) delete this.dailyPlans[date];
@@ -23982,6 +24139,8 @@ class VacationApp {
       onAction: () => {
         if (removed === undefined) return;
         const list = this.dailyPlans[date] || (this.dailyPlans[date] = []);
+        // 78차 — 그 사이 같은 메모가 다시 생겼으면 두 번 넣지 않는다
+        if (list.includes(removed)) return;
         list.splice(Math.min(idx, list.length), 0, removed);
         saveDailyPlans(this.dailyPlans);
         this.render();
@@ -23989,10 +24148,17 @@ class VacationApp {
         this.native.showToast('메모를 되돌렸어요', 'info');
       }
     });
-    this.renderModalList();
+    // 78차 — 지운 행을 먼저 잡아 두고(외출 행이 앞에 있으면 그만큼 더한다) 접히게 한 뒤 목록을 다시 그린다
+    const rows = [...document.querySelectorAll('#modalDetailList .detail-item')];
+    const rowEl = rows[idx + (this.outings[date] ? 1 : 0)] || null;
     this.render();
-    // 77차 — 지운 메모의 다음 자리(없으면 닫기 버튼)로 포커스 복원
-    this.restoreListFocus('#modalDetailList', idx, '#modalBackdrop .btn-close');
+    this._startRowLeave(rowEl, () => {
+      if (this.activeModalDate !== date) return;
+      this.renderModalList();
+      // 77차 — 지운 메모의 다음 자리(없으면 닫기 버튼)로 포커스 복원.
+      // 78차 — 같은 목록의 '해제'(외출) 버튼이 아니라 '삭제'(메모) 버튼만 따라간다
+      this.restoreListFocus('#modalDetailList', idx, '#modalBackdrop .btn-close', '삭제');
+    });
   }
 
   /**
@@ -24018,6 +24184,9 @@ class VacationApp {
           duration: 5000,
           onAction: () => {
             if (!removed || (this.leaves || []).some(l => l.id === removed.id)) return;
+            // 78차 — 되돌리기 전에 그 사이 겹치는 휴가가 생겼는지 본다(겹친 기간은 사용 일수가 두 번 잡힌다)
+            const clash = (this.leaves || []).find(l => !(removed.end < l.start || removed.start > l.end));
+            if (clash) { this.native.showToast('이미 등록된 휴가와 겹쳐 되돌리지 못했어요', 'warning'); return; }
             this.leaves.splice(Math.min(at, this.leaves.length), 0, removed);
             saveLeavesData(this.leaves);
             try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'leave-change' }); } catch (e) { /* 무시 */ }
@@ -24179,9 +24348,15 @@ class VacationApp {
 
   deleteEarnedLeave(id, kind) {
     // 76차 — 롱프레스 완주 = 확인. 확인 창 없이 바로 지우고 토스트의 '되돌리기'로 되살린다
+    this._flushRowLeave();
     const at = (this.earnedLeaves || []).findIndex(e => e.id === id);
     const removed = at >= 0 ? this.earnedLeaves[at] : null;
     if (!removed) return;
+    // 78차 — 접히게 할 행을 지우기 전에 찾아 둔다(삭제 버튼의 onclick 에 id 가 들어 있다)
+    const rowEl = [...document.querySelectorAll('#accrualModalList .accrual-item')].find((it) => {
+      const b = it.querySelector('.btn-del');
+      return b && String(b.getAttribute('onclick') || '').includes(`deleteEarnedLeave(${id},`);
+    }) || null;
     this.earnedLeaves = this.earnedLeaves.filter(e => e.id !== id);
     saveEarnedLeaves(this.earnedLeaves);
     this.native.hapticWarning();
@@ -24198,9 +24373,13 @@ class VacationApp {
       }
     });
     this.render();
-    this.openAccrualModal(kind);
-    // 77차 — 지운 적립 내역의 다음 자리(없으면 닫기 버튼)로 포커스 복원
-    this.restoreListFocus('#accrualModalList', at, '#accrualModalBackdrop .btn-close');
+    // 78차 — 지운 내역이 그 자리에서 접히며 사라진 뒤 목록을 다시 그린다
+    this._startRowLeave(rowEl, () => {
+      if (!document.getElementById('accrualModalBackdrop') || !document.getElementById('accrualModalBackdrop').classList.contains('active')) return;
+      this.openAccrualModal(kind);
+      // 77차 — 지운 적립 내역의 다음 자리(없으면 닫기 버튼)로 포커스 복원
+      this.restoreListFocus('#accrualModalList', at, '#accrualModalBackdrop .btn-close');
+    });
   }
 
   relaunchOnboarding() {
@@ -25320,7 +25499,8 @@ class VacationApp {
     const connecting = configured && this.drive._connecting === true;
     const busy = !!overrideText;
     t.checked = connected || connecting;
-    t.disabled = !configured || connecting;
+    // 78차 — 백업·복원이 도는 동안에는 스위치도 잠근다(도중에 연결을 해제해 업로드가 어중간해지지 않게)
+    t.disabled = !configured || connecting || busy;
     // 75차 — 백업·복원 대기 구간: 버튼 잠금 + 스켈레톤·진행 바(분모를 모르는 일은 진행률 대신 흐름만)
     if (nowBtn) nowBtn.disabled = !connected || busy;
     if (resBtn) resBtn.disabled = !connected || busy;
@@ -25336,7 +25516,29 @@ class VacationApp {
     status.classList.toggle('is-loading', busy);
     status.classList.remove('is-saving');
     status.setAttribute('aria-busy', busy ? 'true' : 'false');
-    if (overrideText) { status.textContent = overrideText; return; }
+    if (overrideText) {
+      // 78차 — 뮤즈 #78: 10초를 넘기면 경과 시간과 정직한 안내를 보여 준다(가짜 진행률·남은 시간은 만들지 않는다).
+      //   10초 전에는 기존 문구 그대로 — 짧은 대기에 숫자가 깜빡이지 않는다.
+      const nowMs = Date.now();
+      if (this._driveBusyLabel !== overrideText) { this._driveBusyLabel = overrideText; this._driveBusySince = nowMs; }
+      const sec = Math.max(0, Math.floor((nowMs - (this._driveBusySince || nowMs)) / 1000));
+      status.textContent = sec >= 10
+        ? `${overrideText.replace(/\s*…$/, '')} ${sec}초 · 계속 기다리는 중이에요`
+        : overrideText;
+      status.dataset.waitSec = String(sec);
+      if (!this._driveBusyTimer) {
+        this._driveBusyTimer = setInterval(() => {
+          if (!this._driveBusyLabel) { clearInterval(this._driveBusyTimer); this._driveBusyTimer = 0; return; }
+          this.renderDriveBackupStatus(this._driveBusyLabel);
+        }, 1000);
+      }
+      return;
+    }
+    // 대기 종료 — 경과 타이머·기준 시각 정리(다음 대기는 0초부터)
+    if (this._driveBusyTimer) { clearInterval(this._driveBusyTimer); this._driveBusyTimer = 0; }
+    this._driveBusyLabel = '';
+    this._driveBusySince = 0;
+    status.removeAttribute('data-wait-sec');
     if (!configured) { status.textContent = '설정 준비 중이에요'; return; }
     if (!connected) {
       status.textContent = (this.drive.meta.lastError === 'reauth_required') ? 'Google 연결이 풀렸어요 · 다시 연결해 주세요' : '';
@@ -25492,6 +25694,25 @@ class VacationApp {
     const e = document.getElementById('endDate') ? document.getElementById('endDate').value : '';
     const badge = document.getElementById('formTotalDaysBadge');
     if (!badge) return;
+    // 78차 — 뮤즈 #69: 고른 날짜를 요일·날짜로 되읽어 준다(숫자 배지 '총 N일'은 그대로 두고 바로 아래 한 줄)
+    const readback = document.getElementById('formDateReadback');
+    if (readback) {
+      const fmtOne = (iso) => {
+        const d = parseDate(iso);
+        if (!d) return '';
+        return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DateField.DOW[d.getDay()]})`;
+      };
+      let rb = '';
+      if (s && e) {
+        const rd = getDaysDiff(s, e);
+        rb = rd > 0 ? `${fmtOne(s)} 출발 → ${fmtOne(e)} 복귀` : '';
+      } else if (s) {
+        rb = `${fmtOne(s)} 출발 · 복귀일을 골라 주세요`;
+      } else if (e) {
+        rb = `${fmtOne(e)} 복귀 · 출발일을 골라 주세요`;
+      }
+      readback.textContent = rb;
+    }
 
     if (s && e) {
       const diff = getDaysDiff(s, e);
@@ -26226,8 +26447,19 @@ class VacationApp {
       }
       this.native.hapticSuccess();
       this.markBackupDone();
-      this.native.showToast('클립보드에 복사했어요', 'success');
-      this.closeBackupModal();
+      // 78차 — 뮤즈 #60·#84: 복사 버튼이 스스로 '✓ 복사했어요'로 바뀌는 체크 모프를 보여 준 뒤 시트를 닫는다
+      const btn = document.querySelector('#backupModalActions .btn-sub');
+      const finish = () => {
+        this.native.showToast('클립보드에 복사했어요', 'success');
+        this.closeBackupModal();
+      };
+      if (btn) {
+        btn.classList.add('is-copied');
+        btn.textContent = '✓ 복사했어요';
+        setTimeout(finish, 320);
+      } else {
+        finish();
+      }
     });
   }
 
