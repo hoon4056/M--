@@ -5570,10 +5570,12 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 /* 76차 — 되돌리기 토스트: 같은 자리(상단)에 뜨지만 이때만 누를 수 있다 */
 .native-toast.has-action { pointer-events: auto; padding-right: 8px; }
 .toast-action {
-  flex: none; margin-left: 4px; min-height: 32px; padding: 0 12px; border-radius: var(--r-pill);
+  flex: none; margin-left: 4px; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill);
   border: 0; background: rgb(var(--accent-rgb) / 12%); color: var(--accent);
   font-size: var(--fs-label); font-weight: 700; cursor: pointer;
 }
+/* 77차 — 숨은 토스트는 탭·클릭을 받지 않는다(inert 미지원 기기에서도 버튼이 빠지기 전까지 잠금) */
+.native-toast:not(.show) .toast-action { pointer-events: none; visibility: hidden; }
 .toast-action:active { transform: scale(0.96); background: rgb(var(--accent-rgb) / 20%); }
 
 /* ══════════════════════════════════════════════════════════════
@@ -6176,7 +6178,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.76 (76)</span>
+          <span class="setting-value" id="appVersionText">1.0.77 (77)</span>
         </div>
       </div>
 
@@ -6699,7 +6701,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.76', code: 76 };
+window.__APP_BUILD__ = { version: '1.0.77', code: 77 };
 
 const __STORE_BUILD__ = true;
 
@@ -14844,10 +14846,36 @@ class NativeBridge {
    * 76차 — opts.actionLabel / opts.onAction 을 주면 토스트 안에 [되돌리기] 같은 동작 버튼이 붙는다.
    *   삭제 롱프레스는 확인 창 대신 '즉시 실행 + 되돌리기 토스트'로 바뀌었다(요청).
    *   버튼이 있는 토스트만 포인터를 받고, 누르면 동작 뒤 토스트를 닫는다.
+   * 77차 — 되돌리기 안전장치(야간 감사):
+   *   · 연속으로 지워도 앞선 되돌리기가 사라지지 않는다 — 대기열에 쌓고, 하나를 되돌린 뒤
+   *     아직 유효한 앞선 항목이 있으면 같은 자리에 다시 띄운다.
+   *   · 다른 알림이 잠깐 끼어들어도 유효한 되돌리기는 그 알림이 지나간 뒤 다시 이어진다.
+   *   · 토스트가 사라질 때 버튼을 inert·disabled 로 만들고 DOM 에서 치운다 — 화면 밖에 남은
+   *     '되돌리기'가 키보드로 눌리지 않는다. 포커스가 버튼에 있었으면 활성 탭으로 옮긴다.
    */
   showToast(message, type = 'info', opts = {}) {
     if (typeof document === 'undefined') return;
+    const toast = this._ensureToastEl();
+    if (!toast) return;
+    const hasAction = !!(opts && opts.actionLabel && typeof opts.onAction === 'function');
+    const now = Date.now();
+    if (hasAction) {
+      const ms = Number(opts.duration) || 5000;
+      this._queueCurrentUndo(now);
+      this._undoCurrent = {
+        message: String(message == null ? '' : message),
+        type,
+        actionLabel: String(opts.actionLabel),
+        onAction: opts.onAction,
+        expiresAt: now + ms
+      };
+      this._renderToast(toast, this._undoCurrent.message, type, this._undoCurrent.actionLabel, ms, this._undoCurrent);
+      return;
+    }
+    this._renderToast(toast, message, type, '', 2800, null);
+  }
 
+  _ensureToastEl() {
     let toast = document.getElementById('nativeAppToast');
     if (!toast) {
       toast = document.createElement('div');
@@ -14859,6 +14887,25 @@ class NativeBridge {
       toast.setAttribute('aria-atomic', 'true');
       document.body.appendChild(toast);
     }
+    return toast;
+  }
+
+  /** 지금 떠 있는 되돌리기를 대기열에 옮겨 둔다(아직 유효한 것만) */
+  _queueCurrentUndo(now) {
+    const q = (this._undoQueue || []).filter(e => e && !e.done && e.expiresAt > now);
+    if (this._undoCurrent && !this._undoCurrent.done && this._undoCurrent.expiresAt > now) q.push(this._undoCurrent);
+    this._undoQueue = q;
+    this._undoCurrent = null;
+  }
+
+  /** 토스트 한 장을 그린다. entry 가 있으면 '되돌리기' 버튼이 붙고, 그 항목이 시간 초과로 끝난다 */
+  _renderToast(toast, message, type, actionLabel, ms, entry) {
+    if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = 0; }
+    if (this._toastCleanupTimer) { clearTimeout(this._toastCleanupTimer); this._toastCleanupTimer = 0; }
+    if (this._toastResumeTimer) { clearTimeout(this._toastResumeTimer); this._toastResumeTimer = 0; }
+    try { toast.removeAttribute('inert'); } catch (e) { /* 무시 */ }
+    this._renderedUndo = entry || null;
+    this._toastType = type;
 
     // 이모지 대신 상태 점 하나 — 알림 종류는 점의 색만으로 구분한다(아이콘 세트와 같은 언어).
     toast.innerHTML = '';
@@ -14870,28 +14917,82 @@ class NativeBridge {
     toast.appendChild(iconEl);
     toast.appendChild(msgEl);
 
-    const hasAction = !!(opts && opts.actionLabel && typeof opts.onAction === 'function');
+    const hasAction = !!actionLabel;
     if (hasAction) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'toast-action';
-      btn.textContent = String(opts.actionLabel);
+      btn.textContent = actionLabel;
       btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        try { opts.onAction(); } catch (e) { console.error('toast action error:', e); }
-        if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = 0; }
-        toast.className = `native-toast toast-${type}`;
+        this._activateUndo(toast);
       });
       toast.appendChild(btn);
     }
     toast.className = `native-toast toast-${type}${hasAction ? ' has-action' : ''} show`;
+    this._toastTimer = setTimeout(() => this._hideToast(toast, { timer: true }), ms);
+  }
 
-    if (this._toastTimer) clearTimeout(this._toastTimer);
-    const ms = hasAction ? (Number(opts.duration) || 5000) : 2800;
-    this._toastTimer = setTimeout(() => {
-      toast.className = `native-toast toast-${type}`;
-    }, ms);
+  /** 되돌리기 실행 — 지금 항목을 되돌린 뒤, 앞선 항목이 남아 있으면 이어서 보여 준다 */
+  _activateUndo(toast) {
+    const cur = this._undoCurrent;
+    if (!cur || cur.done) { this._hideToast(toast); return; }
+    cur.done = true;
+    this._undoCurrent = null;
+    this._hideToast(toast, { keepFocus: true });
+    try { cur.onAction(); } catch (e) { console.error('toast action error:', e); }
+    // onAction 이 '…되돌렸어요' 알림을 띄웠더라도, 앞선 되돌리기가 남아 있으면 그걸 다시 연다
+    this._offerNextUndo();
+  }
+
+  _offerNextUndo() {
+    const now = Date.now();
+    const q = this._undoQueue || [];
+    this._undoQueue = [];
+    while (q.length) {
+      const e = q.pop();
+      if (!e || e.done || e.expiresAt - now < 400) continue;
+      this._undoCurrent = e;
+      const toast = document.getElementById('nativeAppToast');
+      if (toast) this._renderToast(toast, e.message, e.type, e.actionLabel, e.expiresAt - now, e);
+      return;
+    }
+  }
+
+  _hideToast(toast, opts = {}) {
+    if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = 0; }
+    const type = this._toastType || 'info';
+    toast.className = `native-toast toast-${type}`;
+    try { toast.setAttribute('inert', ''); } catch (e) { /* 무시 */ }
+    const btn = toast.querySelector('.toast-action');
+    if (btn) { btn.disabled = true; btn.tabIndex = -1; }
+    // 포커스가 사라지는 버튼 위에 있었으면 활성 탭으로 옮긴다(화면 밖 BODY 로 떨어지지 않게)
+    try {
+      if (btn && document.activeElement === btn) {
+        const tab = document.querySelector('#tabbar .tab.is-active');
+        if (tab && typeof tab.focus === 'function') tab.focus({ preventScroll: true });
+        else btn.blur();
+      }
+    } catch (e) { /* 무시 */ }
+    if (opts.timer && this._renderedUndo && this._undoCurrent === this._renderedUndo) this._undoCurrent = null;
+    this._renderedUndo = null;
+    // 페이드가 끝난 뒤 숨은 동작 버튼을 DOM 에서 치운다
+    this._toastCleanupTimer = setTimeout(() => {
+      this._toastCleanupTimer = 0;
+      if (!toast.classList.contains('show')) toast.innerHTML = '';
+    }, 300);
+    // 다른 알림이 지나간 것뿐이고 되돌리기가 아직 유효하면, 이어서 다시 띄운다
+    const pending = this._undoCurrent;
+    if (pending && !pending.done && pending.expiresAt > Date.now() + 500 && !opts.keepFocus) {
+      this._toastResumeTimer = setTimeout(() => {
+        this._toastResumeTimer = 0;
+        if (!this._undoCurrent || this._undoCurrent.done) return;
+        const left = this._undoCurrent.expiresAt - Date.now();
+        if (left < 400) { this._undoCurrent = null; return; }
+        this._renderToast(toast, this._undoCurrent.message, this._undoCurrent.type, this._undoCurrent.actionLabel, left, this._undoCurrent);
+      }, 320);
+    }
   }
 }
 
@@ -17120,6 +17221,13 @@ const LongPress = {
       if (e.target && e.target.closest && e.target.closest('[data-lp]')) e.preventDefault();
     }, true);
     document.addEventListener('click', (e) => this.onClick(e), true);
+    // 77차 — 목록처럼 나중에 그리는 [data-lp] 버튼에도 설명을 붙인다.
+    //   init 때의 정적 대상만 붙이면 동적으로 만든 '삭제·해제' 버튼은 포인터로 누르기 전까지
+    //   화면 낭독기에 '길게 눌러 실행해요'가 읽히지 않았다.
+    document.addEventListener('focusin', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-lp]') : null;
+      if (el && !el.getAttribute('aria-description')) el.setAttribute('aria-description', '길게 눌러 실행해요');
+    }, true);
     // 정적 대상에 접근성 설명을 붙인다 — 화면에 '길게' 힌트가 없는 목록 버튼도 읽힌다
     try {
       document.querySelectorAll('[data-lp]').forEach((el) => {
@@ -23656,6 +23764,30 @@ class VacationApp {
     this.closeLeaveSheet();
     // 76차 — 시트의 삭제는 롱프레스 전용 버튼이다. 바로 지우고 토스트의 '되돌리기'를 남긴다
     if (id) this.deleteLeave(id, { immediate: true });
+    // 77차 — 시트가 닫히며 연 줄 버튼으로 돌아가던 포커스가 그 줄과 함께 사라진다(포커스 → BODY).
+    //         바로 뜬 '되돌리기' 버튼으로 이어 주면 키보드·낭독기 사용자가 한 번 더 누르는 것만으로 되돌린다
+    try {
+      const act = document.querySelector('#nativeAppToast .toast-action');
+      if (act) act.focus({ preventScroll: true });
+    } catch (e) { /* 무시 */ }
+  }
+
+  /**
+   * 77차 — 목록에서 한 줄을 지운 뒤 포커스 복원.
+   * 키보드로 '삭제'를 누르면 그 버튼이 목록 재렌더와 함께 사라져 포커스가 BODY 로 떨어졌다.
+   * 같은 자리의 다음 삭제 버튼(없으면 이전 버튼, 목록이 비었으면 fallback 버튼)으로 돌려준다.
+   */
+  restoreListFocus(listSel, index, fallbackSel) {
+    const list = document.querySelector(listSel);
+    if (!list) return false;
+    const btns = [...list.querySelectorAll('.btn-del')].filter(b => b.offsetParent !== null);
+    let target = null;
+    if (btns.length) target = btns[Math.max(0, Math.min(index, btns.length - 1))] || btns[btns.length - 1];
+    if (!target && fallbackSel) target = document.querySelector(fallbackSel);
+    if (target && typeof target.focus === 'function') {
+      try { target.focus({ preventScroll: true }); return true; } catch (e) { /* 무시 */ }
+    }
+    return false;
   }
 
   updateOutingStatusText(dateStr) {
@@ -23814,6 +23946,8 @@ class VacationApp {
     this.render();
     this.updateOutingStatusText(this.activeModalDate);
     this.renderModalList();
+    // 77차 — 삭제 버튼이 목록과 함께 사라져도 포커스가 사라지지 않는다
+    this.restoreListFocus('#modalDetailList', 0, '#modalBackdrop .btn-close');
   }
 
   addDailyPlan() {
@@ -23857,6 +23991,8 @@ class VacationApp {
     });
     this.renderModalList();
     this.render();
+    // 77차 — 지운 메모의 다음 자리(없으면 닫기 버튼)로 포커스 복원
+    this.restoreListFocus('#modalDetailList', idx, '#modalBackdrop .btn-close');
   }
 
   /**
@@ -24063,6 +24199,8 @@ class VacationApp {
     });
     this.render();
     this.openAccrualModal(kind);
+    // 77차 — 지운 적립 내역의 다음 자리(없으면 닫기 버튼)로 포커스 복원
+    this.restoreListFocus('#accrualModalList', at, '#accrualModalBackdrop .btn-close');
   }
 
   relaunchOnboarding() {
