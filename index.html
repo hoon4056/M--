@@ -62,6 +62,13 @@
   --gold:         #8A6A14;   /* 기념일·전역 전용 */
   --gold-soft:    #F4EBD8;   /* 기념일 배경 */
   --danger:       #A33A2E;   /* 삭제·경고 */
+  /* 76차 — 외출·면회를 색으로 가른다. 예전엔 둘 다 금색/갈색 계열이라 한눈에 구분되지 않았다.
+     따뜻한 앰버(외출) vs 차가운 코발트(면회) — 적록색약에서도 가장 잘 갈리는 짝이다.
+     점은 3:1, 글자는 4.5:1 이상(종이 대비 실측: 외출 4.98 · 면회 5.64). */
+  --outing:       #9A5B00;   /* 평일외출 — 앰버·오커 */
+  --outing-soft:  #FCF1DF;   /* 평일외출 배지 배경 */
+  --visit:        #2F5BC4;   /* 영외면회 — 코발트 */
+  --visit-soft:   #E8EFFC;   /* 영외면회 배지 배경 */
 
   /* 색의 투명도 판 — 위 14색의 rgb 값. rgba() 를 직접 적지 않는다. */
   --ink-rgb:      23 24 28;
@@ -74,6 +81,8 @@
   --accent-rgb:   15 122 99;
   --gold-rgb:     138 106 20;
   --danger-rgb:   163 58 46;
+  --outing-rgb:   154 91 0;
+  --visit-rgb:    47 91 196;
 
   /* 자주 쓰는 알파 (스크림·틴트·보더) */
   --scrim:        rgb(var(--ink-rgb) / 34%);
@@ -178,6 +187,12 @@
   --lp-ms: 600ms;
   --lp-press-dur: 90ms;
   --lp-release-dur: 180ms;
+  /* 76차 도감 시대 세그먼트 — 붙어 있는 필터 바의 높이(위 14 + 세그먼트 50 + 아래 12).
+     scrollIntoView 가 이 높이 아래로 시대 제목을 멈춰 세운다. */
+  --dex-chips-h: 76px;
+  /* 76차 도크 — 바깥 알약(52) 안에 렌즈(44)가 4px 씩 떠 있는 동심 구조 */
+  --dock-inset: 12px;   /* 도크 알약의 좌우 여백 */
+  --dock-lens-inset: 4px;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -3923,9 +3938,26 @@ body {
    달력 — 헤어라인 격자 · 큰 숫자 없음(달 자체가 주인공)
    ══════════════════════════════════════════════════════════════ */
 
+.cal-top {
+  /* 76차 — 달 이동 줄과 범례를 한 묶음으로. 평소엔 배경도 선도 없다(종이 위 글자만).
+     스크롤로 내용이 뒤로 지나갈 때만(.is-stuck) 헤더허리와 같은 옅은 유리 띠가 된다. */
+  position: sticky; top: 0; z-index: var(--z-inline);
+  margin: 0 calc(var(--page-x) * -1);
+  padding: 0 var(--page-x);
+  background: transparent;
+  transition: background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
+}
+.cal-top.is-stuck {
+  background: rgb(var(--card-rgb) / 82%);
+  -webkit-backdrop-filter: blur(var(--crystal-blur, 18px)) saturate(1.25);
+  backdrop-filter: blur(var(--crystal-blur, 18px)) saturate(1.25);
+  box-shadow: inset 0 -1px 0 var(--crystal-line, var(--line-soft)), 0 12px 24px -22px rgb(var(--ink-rgb) / 32%);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
 .cal-nav {
-  margin: 0 calc(var(--page-x) * -1) 6px;
-  padding: 8px var(--page-x) 10px;
+  position: static; z-index: auto; background: transparent;
+  margin: 0 0 2px;
+  padding: 8px 0 2px;
   gap: 8px;
 }
 .cal-nav-label { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; }
@@ -3980,14 +4012,20 @@ body {
 .cal-view-toggle::after { content: none; }
 
 .cal-legend {
-  margin: 2px calc(var(--page-x) * -1) 4px;
-  padding: 6px var(--page-x) 10px;
-  gap: 10px 14px;
+  /* 76차 — 전폭 배경·아래 구분선을 걷었다. 달력 유리 판이 이미 경계라 선은 군더더기였다 */
+  margin: 0 0 2px;
+  padding: 2px 0 6px;
+  gap: 8px 14px;
   font-size: var(--fs-caption); color: var(--sub);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
+  background: transparent;
 }
-.cal-legend .lg-row { gap: 10px 14px; }
-#screen-calendar.is-annual #calLegend { margin: 0 calc(var(--page-x) * -1) 4px; padding-left: var(--page-x); padding-right: var(--page-x); }
+.cal-legend .lg-row { gap: 8px 14px; }
+#screen-calendar.is-annual #calLegend {
+  position: static; top: auto; z-index: auto;
+  margin: 0; padding: 2px 0 6px;
+  background: transparent;
+}
 
 .cal-header { font-size: var(--fs-caption); font-weight: 600; color: var(--sub); padding: 10px 0 6px; }
 .cal-header.is-sun { color: var(--danger); }
@@ -4002,10 +4040,15 @@ body {
 .cal-day.is-today.is-leave-ongoing .cal-num,
 .cal-day.is-today.is-leave-sched .cal-num,
 .cal-day.is-today.is-leave-used .cal-num { background: var(--ink); color: #fff; font-weight: 700; }
-/* 73차 — '갈색 = 외출·면회' 통일: 외출은 금색, 영외면회는 짙은 갈색(월 달력·범례·홈 이번 주) */
+/* 76차 — 외출(앰버) · 면회(코발트) 분리. 예전엔 둘 다 금색/갈색이라 하루에 둘 다 있어도 누가 누군지 알 수 없었다 */
+.cal-marks .outing-badge { background: var(--outing); }
 .cal-marks .outing-badge.outing-visit,
 .cal-legend .lg-dot.is-visit,
-.hw-dot.is-visit { background: var(--ink-2); background: color-mix(in srgb, var(--gold) 72%, var(--ink)); }
+.hw-dot.is-visit { background: var(--visit); }
+.cal-legend .lg-dot { background: var(--outing); }
+.cal-legend .lg-dot.is-memo { background: var(--accent); }
+.hw-dot { background: var(--outing); }
+.hw-dot.is-memo { background: var(--accent); }
 .cal-band.is-past { background: rgb(var(--accent-rgb) / 10%); }
 .cal-band.is-sched { background: rgb(var(--accent-rgb) / 16%); border-color: rgb(var(--accent-rgb) / 45%); }
 .cal-band.is-ongoing { background: var(--accent); }
@@ -4021,15 +4064,18 @@ body {
   background: var(--paper); padding: 0 1px;
 }
 
-.cal-records { margin-top: 26px; }
-.cal-records-head { padding: 0 0 10px; border-bottom: 1px solid var(--ink); }
-.cal-records-head h3 { font-size: var(--fs-label); font-weight: 700; }
+.cal-records { margin-top: 22px; }
+/* 76차 — 먹색 자로 그은 구분선을 걷었다. 제목은 여백으로 서고, 아래 기록은 유리 판이 스스로 경계를 만든다 */
+.cal-records-head { padding: 0 4px 6px; border-bottom: 0; }
+.cal-records-head h3 { font-size: var(--fs-label); font-weight: 700; color: var(--ink-2); }
 .cal-records-head span { font-size: var(--fs-caption); color: var(--sub); }
 .cal-records-list { background: transparent; border-radius: 0; padding: 0; box-shadow: none; }
 .record-row { min-height: 50px; border-top: 1px solid var(--line-soft); }
 .record-row:first-child { border-top: 0; }
 .record-date { font-size: var(--fs-caption); color: var(--ink-2); }
 .record-tag { border-radius: 4px; padding: 2px 7px; font-size: var(--fs-caption); }
+.record-tag.is-outing { color: var(--outing); background: var(--outing-soft); }
+.record-tag.is-visit { color: var(--visit); background: var(--visit-soft); }
 .record-text { font-size: var(--fs-label); }
 
 /* 연간 — 흰 카드 대신 종이 위 격자. 3열은 57차 그대로. */
@@ -4050,9 +4096,11 @@ body {
 .mini-day.empty { background: transparent; }
 .mini-day.is-out { background: transparent; border: 1px solid var(--line-soft); }
 .mini-day.is-leave { background: rgb(var(--accent-rgb) / 40%); }
-.mini-day.is-outing-day { background: rgb(var(--gold-rgb) / 30%); border: none; }
+.mini-day.is-outing-day { background: rgb(var(--outing-rgb) / 28%); border: none; }
+.mini-day.is-visit-day { background: rgb(var(--visit-rgb) / 24%); border: none; }
 .mini-day.is-strong.is-leave { background: var(--accent); }
-.mini-day.is-strong.is-outing-day { background: var(--gold); }
+.mini-day.is-strong.is-outing-day { background: var(--outing); }
+.mini-day.is-strong.is-visit-day { background: var(--visit); }
 .mini-day.is-today { background: var(--ink); }
 .mini-day.is-today.has-event::after {
   content: ''; position: absolute; left: 50%; top: 50%;
@@ -4065,7 +4113,8 @@ body {
 /* 연간 범례의 '오늘'도 칸과 같은 잉크색 — 금색은 옛 색이고, 실제 칸은 잉크다 */
 .cal-legend .lg-swatch.is-today { background: var(--ink); }
 .cal-legend .lg-swatch.is-leave { background: rgb(var(--accent-rgb) / 40%); }
-.cal-legend .lg-swatch.is-outing-day { background: rgb(var(--gold-rgb) / 30%); }
+.cal-legend .lg-swatch.is-outing-day { background: rgb(var(--outing-rgb) / 28%); }
+.cal-legend .lg-swatch.is-visit-day { background: rgb(var(--visit-rgb) / 24%); }
 
 /* ══════════════════════════════════════════════════════════════
    월급 — 받은 월급 하나를 크게
@@ -4261,6 +4310,12 @@ label.card-head.toggle-row { margin-bottom: 0; }
 
 /* 74차 — 세그먼트 컨트롤 공용 토큰(tokens.css):
    필 글라이드 var(--seg-dur) ease-in-out · 안쪽 반경 = 바깥 반경 − 패딩 · 선택 필 옆 디바이더 숨김 */
+.dex-era {
+  /* 76차 — scrollIntoView 가 붙어 있는 시대 필터 바(76px) 바로 아래에 제목을 멈춰 세운다.
+     전에는 앱 헤더 높이(48+8) 기준이라 상단 안전영역이 있는 기기에서 제목이 필터 바 아래로
+     16~20px 더 내려가 멈췄고, 스크롤 스파이의 기준선(필터 바+12)을 넘겨 알약이 한 칸 전 시대에 남았다. */
+  scroll-margin-top: var(--dex-chips-h, 76px);
+}
 .dex-erachips { padding: 14px 20px 12px 20px; }
 .dex-seg { position: relative; display: flex; align-items: stretch; gap: var(--seg-gap); width: 100%; padding: var(--seg-pad); border-radius: var(--seg-radius); background: var(--seg-track); box-shadow: inset 0 0 0 1px var(--line-soft); isolation: isolate; }
 .dex-seg-pill { position: absolute; top: var(--seg-pad); bottom: var(--seg-pad); left: 0; width: 0; border-radius: var(--seg-inner-radius); background: var(--seg-fill); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 12%), inset 0 0 0 1px var(--line); z-index: 0; pointer-events: none; transition: transform var(--seg-dur) var(--seg-ease), width var(--seg-dur) var(--seg-ease); }
@@ -4463,8 +4518,8 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .hw-band.is-ongoing { background: var(--accent); }
 /* 점 표식 — 외출(금)·면회(잉크)·메모(에메랄드). 달력의 점과 같은 색이다 */
 .hw-marks { display: flex; align-items: center; gap: 3px; height: 6px; margin-top: 2px; }
-.hw-dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--gold); }
-.hw-dot.is-visit { background: var(--ink-2); }
+.hw-dot { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--outing); }
+.hw-dot.is-visit { background: var(--visit); }
 .hw-dot.is-memo { background: var(--accent); }
 
 /* 다음 일정 — 세 줄이 들어와도 카드가 화면을 넘지 않게 줄 높이를 조인다.
@@ -4658,9 +4713,11 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   flex: 1 1 auto;
   min-height: 168px;
   /* 64차 — 상한. flex 가 남는 세로를 전부 먹으면 412×915 에서 283px(=화면의 30.9%)가 되어
-     복무 블록보다 커진다 — 홈의 주인공이 파트너로 바뀐다(Muse 검수). 252px 로 막고
-     남는 55px 는 아래 종이 여백으로 둔다(바닥 여백 24 → 79px). */
-  max-height: 252px;
+     복무 블록보다 커진다 — 홈의 주인공이 파트너로 바뀐다(Muse 검수).
+     76차 — 실기기(360×653 안판)에서 '다음 일정' 카드 아래 55px 이 빈 띠로 남았다는 지적을 받아
+     상한을 252 → 276px 로 조금 올리고, 홈 스크롤 아래 여백도 24 → 10px 로 줄였다.
+     이젠 남는 자리를 파트너가 거의 다 흡수해 도크 바로 위(10~12px)에서 카드가 끝난다. */
+  max-height: 276px;
   margin: 8px 0;
   padding: 0;
   /* 64차 — 카드 높이가 화면마다 177~300px 로 달라진다. 내부 변화가 복무·일정 블록의
@@ -4963,7 +5020,10 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   z-index: var(--z-tabbar);
   height: calc(56px + var(--safe-area-inset-bottom, 0px));
   margin: 0;
-  padding: 0 12px var(--safe-area-inset-bottom, 0px);
+  /* 76차 — 탭 줄을 도크 알약 안쪽으로 4px 더 들인다(padding 16). 그래야 양 끝 탭의 렌즈도
+     도크 알약 가장자리에서 4px 떠서 동심 원(바깥 26 − 4 = 안쪽 22 = 렌즈 높이 44/2)이 된다.
+     전에는 렌즈가 도크 테두리와 같은 자리(12px)에 붙어 끝 탭에서만 기울어 보였다. */
+  padding: 0 calc(var(--dock-inset) + var(--dock-lens-inset)) var(--safe-area-inset-bottom, 0px);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -4973,8 +5033,8 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   content: '';
   position: absolute;
   z-index: 0;
-  left: 12px;
-  right: 12px;
+  left: var(--dock-inset);
+  right: var(--dock-inset);
   top: 0;
   height: 52px;
   border: 1px solid var(--crystal-edge);
@@ -4991,7 +5051,7 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 }
 .app-tabbar .tab { position: relative; z-index: var(--z-inline); height: 52px; align-self: flex-start; padding: 4px 0; }
 .tab-lens {
-  position: absolute; top: 4px; left: 0; height: 44px;
+  position: absolute; top: var(--dock-lens-inset); left: 0; height: 44px;
   width: 0; border-radius: var(--r-pill);
   background: linear-gradient(180deg, rgb(var(--card-rgb) / 94%) 0%, rgb(var(--accent-rgb) / 16%) 100%);
   box-shadow:
@@ -5010,6 +5070,19 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
    홈 — 복무 · 파트너 · 다음 일정
    ══════════════════════════════════════════════════════════════ */
 #homeStack { gap: 0; }
+/* 76차 — 남는 세로 자리는 파트너 카드가 모두 흡수한다. 예전엔 기기에 따라 남는 자리가
+   '다음 일정' 카드 아래 빈 띠로 남았다(실기기 360·세로 653에서 55px). 파트너 서식지는
+   넓어져도 어색하지 않으므로 여기서만 늘린다(사회복무 2장 홈은 is-sparse 로 막는다). */
+#screen-home #homeStack > .partner-card { flex: 1 1 auto; }
+#screen-home #homeStack.is-sparse > .glass-card { flex: 0 0 auto; }
+/* 76차 — 남는 자리를 파트너가 흡수하도록, 높이 백분율 대신 flex 로 홈 스크롤을 채운다.
+   (`#homeContent{height:100%}` 가 기기 WebView 에서 풀리지 않고 카드가 자연 높이에 멈춰, 실기기에
+   서 '다음 일정' 아래에 40~70px 짜리 빈 띠가 남았다). flex-grow 라 내용이 넘치면 그대로 스크롤한다. */
+#screen-home #homeScroll { display: flex; flex-direction: column; padding-bottom: 10px; }
+/* 넘칠 때의 아래 숨통은 예전과 같은 합 24px(스크롤 여백 10 + 스택 14) */
+#screen-home #homeStack.is-overflow { padding-bottom: 14px; }
+#screen-home #homeContent { flex: 1 0 auto; display: flex; flex-direction: column; height: auto; min-height: 0; }
+#screen-home #homeStack { flex: 1 0 auto; }
 #homeStack > .glass-card {
   background: linear-gradient(180deg, rgb(var(--card-rgb) / 92%) 0%, rgb(var(--card-rgb) / 80%) 100%);
   border: 1px solid var(--crystal-edge);
@@ -5171,7 +5244,17 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 .cal-nav { margin-bottom: 2px; }
 .cal-nav-btn { border-radius: var(--r-circle); }
 .cal-nav-btn:active { background: rgb(var(--ink-rgb) / 6%); }
-.cal-legend { border-bottom-color: var(--crystal-line); }
+/* 76차 — 달 이동 칩은 선 없는 가벼운 유리 알약. 전폭 종이 띠·구분선은 걈다 */
+.cal-top.is-stuck { background: rgb(var(--card-rgb) / 84%); }
+.cal-today-btn, .cal-view-toggle {
+  border-radius: var(--r-pill) !important;
+  background: rgb(var(--card-rgb) / 64%) !important;
+  border: 1px solid var(--crystal-edge) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 92%), 0 2px 8px -6px rgb(var(--ink-rgb) / 26%) !important;
+}
+.cal-today-btn.is-off { visibility: hidden; box-shadow: none !important; background: transparent !important; border-color: transparent !important; }
+.cal-view-toggle.is-on { background: var(--card) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+.cal-legend { border-bottom: 0; }
 .cal-gesture-hint {
   display: flex; align-items: center; gap: 6px;
   margin: 0 calc(var(--page-x) * -1) 10px;
@@ -5216,8 +5299,8 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
   box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 90%), 0 8px 18px -18px rgb(var(--ink-rgb) / 26%);
 }
 .mini-month:active { background: rgb(var(--card-rgb) / 70%); }
-.cal-records { margin-top: 22px; }
-.cal-records-head { border-bottom-color: var(--ink); }
+.cal-records { margin-top: 18px; }
+.cal-records-head { border-bottom: 0; }
 .cal-records-list {
   background: linear-gradient(180deg, rgb(var(--card-rgb) / 82%) 0%, rgb(var(--card-rgb) / 62%) 100%);
   border: 1px solid var(--crystal-edge);
@@ -5480,6 +5563,18 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 }
 .quick-box { animation: crystalSheetIn var(--crystal-morph) var(--crystal-spring) both; }
 .modal-backdrop.active .modal-box.quick-box { animation: crystalSheetIn var(--crystal-morph) var(--crystal-spring) both; }
+
+/* 76차 — 시트 안 버튼 사이 숨통. '날짜별 약속 보기' 와 [수정][삭제] 가 붙어 보였다 */
+.leave-sheet-actions { margin-top: 12px; }
+
+/* 76차 — 되돌리기 토스트: 같은 자리(상단)에 뜨지만 이때만 누를 수 있다 */
+.native-toast.has-action { pointer-events: auto; padding-right: 8px; }
+.toast-action {
+  flex: none; margin-left: 4px; min-height: 32px; padding: 0 12px; border-radius: var(--r-pill);
+  border: 0; background: rgb(var(--accent-rgb) / 12%); color: var(--accent);
+  font-size: var(--fs-label); font-weight: 700; cursor: pointer;
+}
+.toast-action:active { transform: scale(0.96); background: rgb(var(--accent-rgb) / 20%); }
 
 /* ══════════════════════════════════════════════════════════════
    폴백 · 접근성 — 투명도·블러·모션을 끄는 기기에서도 선명하게
@@ -5866,8 +5961,12 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
       <div class="screen-scroll" id="calendarScroll">
         <div class="container">
-          <div id="calNav" class="cal-nav"></div>
-          <div id="calLegend" class="cal-legend" aria-hidden="true"></div>
+          <!-- 76차 — 달 이동 줄과 범례를 한 묶음으로 묶는다. 평소엔 배경도 선도 없고(종이 위 글자),
+               스크롤할 때만 .is-stuck 이 옅은 유리 띠가 된다(예전엔 전폭 종이 띠 + 구분선이 달려 있었다) -->
+          <div class="cal-top" id="calTop">
+            <div id="calNav" class="cal-nav"></div>
+            <div id="calLegend" class="cal-legend" aria-hidden="true"></div>
+          </div>
           <div id="calGestureHint" class="cal-gesture-hint">날짜를 길게 누르면 휴가·외출을 바로 넣어요</div>
           <div id="calendarBody" class="calendar-body">
             <!-- screens/calendar.js 가 월 또는 연간을 그린다 -->
@@ -6077,7 +6176,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.75 (75)</span>
+          <span class="setting-value" id="appVersionText">1.0.76 (76)</span>
         </div>
       </div>
 
@@ -6600,7 +6699,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.75', code: 75 };
+window.__APP_BUILD__ = { version: '1.0.76', code: 76 };
 
 const __STORE_BUILD__ = true;
 
@@ -11423,30 +11522,77 @@ class DexUI {
         onclick="window.vacationApp.scrollToEra('${era.key}')">${name}</button>`;
     }).join('');
     host.innerHTML = `<div class="dex-seg" role="group" aria-label="지질 시대">${all}${segs}<span class="dex-seg-pill" aria-hidden="true"></span></div>`;
+    this._observeSeg();
     this._syncSegPill();
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this._syncSegPill());
   }
 
-  /** 세그먼트 필을 지금 선택 칸 아래로 옮긴다 — 토큰(--seg-dur/ease)이 속도를 맡는다 */
+  /** 76차 — 글꼴이 바뀌거나 라벨 폭이 달라져도 필이 같이 따라오게 칩 하나하나를 지켜본다
+   *  (세그먼트 상자 폭은 그대로인데 칩 폭만 변하는 경우에는 상자 관찰로는 안 잡힌다) */
+  _observeSeg() {
+    if (typeof ResizeObserver !== 'function') return;
+    try {
+      if (!this._segRO) this._segRO = new ResizeObserver(() => { if (this.isOpen()) this._syncSegPill(true); });
+      else this._segRO.disconnect();
+      const host = document.getElementById('dexEraChips');
+      if (!host) return;
+      this._segRO.observe(host);
+      host.querySelectorAll('.dex-chip').forEach((c) => this._segRO.observe(c));
+    } catch (e) { /* 관찰자 없이도 동작 */ }
+  }
+
+  /** 세그먼트 필을 지금 선택 칸 아래로 옮긴다 — 토큰(--seg-dur/ease)이 속도를 맡는다
+   *  76차 — 위치·폭을 getBoundingClientRect 의 소수값으로 잰다(offsetLeft 정수 반올림 ~0.4px 제거).
+   *  칩에는 변형이 없고(:active transform:none) 필은 .dex-seg(relative) 기준 left:0 이라
+   *  rect 차이 = 그대로 translateX 값이다. */
   _syncSegPill(instant) {
     const host = document.getElementById('dexEraChips');
     if (!host) return;
+    const seg = host.querySelector('.dex-seg');
     const pill = host.querySelector('.dex-seg-pill');
     const active = host.querySelector('.dex-chip.active') || host.querySelector('.dex-chip');
-    if (!pill || !active) return;
-    const w = active.offsetWidth;
+    if (!seg || !pill || !active) return;
+    const sr = seg.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    // 탭 진입 모션(is-entering)이 화면을 scale 로 키우는 중이면 rect 가 줄어든 값으로 잡힌다.
+    //  레이아웃 폭(offsetWidth)과 rect 폭의 비로 나눠 '레이아웃 좌표'로 되돌린다.
+    const ls = seg.offsetWidth ? sr.width / seg.offsetWidth : 1;
+    const w = ar.width / ls;
     if (!w) return;
+    const left = (ar.left - sr.left) / ls - (seg.clientLeft || 0);
     const silent = instant === true || !pill.style.width;
     if (silent) pill.style.transition = 'none';
-    pill.style.width = `${w}px`;
-    pill.style.transform = `translateX(${active.offsetLeft}px)`;
+    pill.style.width = `${Math.round(w * 100) / 100}px`;
+    pill.style.transform = `translateX(${Math.round(left * 100) / 100}px)`;
     if (silent && pill.style.transition === 'none') {
       void pill.offsetWidth;
       pill.style.transition = '';
     }
   }
 
-  /** 74차 — 리사이즈·회전 시 필 재정렬(한 번만 바인딩) — 창 크기가 바뀌면 미끄러지지 않고 즉시 앉힌다 */
+  /**
+   * 76차 — 클릭 이동(`scrollToEra`)은 약속된 시대를 잠시 고정한다.
+   *   스무스 스크롤이 지나가는 동안 스크롤 스파이가 중간 시대를 집어 알약을 한 칸씩 되돌렸고,
+   *   상단 안전영역이 있는 기기에서는 도착 지점이 스파이 기준선보다 낮아 끝까지 한 칸 전 시대에 멈췄다.
+   *   · 클릭 즉시 activeEra = 누른 시대 · 필도 그 자리로(스크롤은 그 뒤에 도착)
+   *   · 잠금 중에는 스파이가 상태를 바꾸지 않고, 사용자가 직접 손을 대면(touch/wheel) 바로 풀린다.
+   *   · 도착 뒤 잠금이 끝나면 다음 스크롤부터는 원래대로 따라간다.
+   */
+  _lockEra(key, ms) {
+    this._eraLock = key || 'all';
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    this._eraLockUntil = now + (ms || 900);
+  }
+
+  _eraLocked() {
+    if (!this._eraLock) return false;
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now > (this._eraLockUntil || 0)) { this._eraLock = null; return false; }
+    return true;
+  }
+
+  /** 74차 — 리사이즈·회전 시 필 재정렬(한 번만 바인딩) — 창 크기가 바뀌면 미끄러지지 않고 즉시 앉힌다
+   *  76차 — 세그먼트 자체의 크기 변화(글꼴 로딩·라벨 길이)도 지켜본다 */
   bindSegResize() {
     if (this._segResizeBound || typeof window === 'undefined') return;
     this._segResizeBound = true;
@@ -11454,6 +11600,8 @@ class DexUI {
     window.addEventListener('resize', sync, { passive: true });
     window.addEventListener('orientationchange', sync, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', sync, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync).catch(() => {});
+    this._observeSeg();
   }
 
   /**
@@ -11464,6 +11612,10 @@ class DexUI {
     const sc = document.getElementById('dexScroll');
     if (!sc || this._spyBound) return;
     this._spyBound = true;
+    // 사용자가 직접 손을 대면 클릭 잠금을 바로 풀어 스파이가 따라가게 한다
+    const unlock = () => { this._eraLock = null; };
+    sc.addEventListener('touchstart', unlock, { passive: true });
+    sc.addEventListener('wheel', unlock, { passive: true });
     let raf = 0;
     sc.addEventListener('scroll', () => {
       if (raf) return;
@@ -11596,6 +11748,7 @@ class DexUI {
 
   _syncEraChip() {
     if (this.searchActive()) return;
+    if (this._eraLocked()) return;   // 76차 — 방금 누른 칩의 시대를 스무스 스크롤이 끝날 때까지 지킨다
     const sc = document.getElementById('dexScroll');
     const list = document.getElementById('dexList');
     const chips = document.getElementById('dexEraChips');
@@ -11803,6 +11956,8 @@ class DexUI {
   }
 
   scrollToEra(key) {
+    // 76차 — 누른 시대를 즉시 확정한다(필은 그 자리로 가고, 스크롤 스파이는 도착까지 잠근다)
+    this._lockEra(key, 900);
     if (key === 'all') {
       this.activeEra = null;
       const sc = document.getElementById('dexScroll');
@@ -13800,6 +13955,45 @@ function importBackupJson(jsonString, opts) {
  *
  * 기기 사본(@capacitor/preferences)도 safeStorageSet 이 함께 비운다.
  */
+/**
+ * 76차 — '되돌리기' 토스트용 스냅캣.
+ *   모든 기록 삭제처럼 한 번에 여러 키를 지우는 동작은 지우기 직전의 저장소를 그대로 찍어 둔다.
+ *   (기록 키 = spck_af_* · vb_* 뿐 — 다른 서비스의 값은 건드리지 않는다)
+ */
+function snapshotRecordKeys() {
+  const out = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (key.indexOf('spck_af_') !== 0 && key.indexOf('vb_') !== 0) continue;
+      const val = localStorage.getItem(key);
+      if (typeof val === 'string') out[key] = val;
+    }
+  } catch (e) { /* 스냅캣 실패 -= 되돌리기 없이 삭제만 */ }
+  return out;
+}
+
+function restoreRecordKeys(snap) {
+  if (!snap || typeof snap !== 'object') return false;
+  try {
+    const now = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.indexOf('spck_af_') === 0 || key.indexOf('vb_') === 0)) now.push(key);
+    }
+    now.forEach((key) => {
+      try { localStorage.removeItem(key); removeFromPrefs(key); } catch (e) { /* 계속 */ }
+    });
+    Object.keys(snap).forEach((key) => {
+      try { localStorage.setItem(key, snap[key]); mirrorToPrefs(key, snap[key]); } catch (e) { /* 계속 */ }
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 function clearAllRecords() {
   saveEarnedLeaves([]);
   saveLeavesData([]);
@@ -14645,7 +14839,13 @@ class NativeBridge {
    * 4. 리퀴드 글래스 인앱 토스트 (Liquid Glass Toast)
    * ========================================================================== */
 
-  showToast(message, type = 'info') {
+  /**
+   * 상단 토스트.
+   * 76차 — opts.actionLabel / opts.onAction 을 주면 토스트 안에 [되돌리기] 같은 동작 버튼이 붙는다.
+   *   삭제 롱프레스는 확인 창 대신 '즉시 실행 + 되돌리기 토스트'로 바뀌었다(요청).
+   *   버튼이 있는 토스트만 포인터를 받고, 누르면 동작 뒤 토스트를 닫는다.
+   */
+  showToast(message, type = 'info', opts = {}) {
     if (typeof document === 'undefined') return;
 
     let toast = document.getElementById('nativeAppToast');
@@ -14669,12 +14869,29 @@ class NativeBridge {
     msgEl.textContent = String(message == null ? '' : message);
     toast.appendChild(iconEl);
     toast.appendChild(msgEl);
-    toast.className = `native-toast toast-${type} show`;
+
+    const hasAction = !!(opts && opts.actionLabel && typeof opts.onAction === 'function');
+    if (hasAction) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action';
+      btn.textContent = String(opts.actionLabel);
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { opts.onAction(); } catch (e) { console.error('toast action error:', e); }
+        if (this._toastTimer) { clearTimeout(this._toastTimer); this._toastTimer = 0; }
+        toast.className = `native-toast toast-${type}`;
+      });
+      toast.appendChild(btn);
+    }
+    toast.className = `native-toast toast-${type}${hasAction ? ' has-action' : ''} show`;
 
     if (this._toastTimer) clearTimeout(this._toastTimer);
+    const ms = hasAction ? (Number(opts.duration) || 5000) : 2800;
     this._toastTimer = setTimeout(() => {
       toast.className = `native-toast toast-${type}`;
-    }, 2800);
+    }, ms);
   }
 }
 
@@ -17623,6 +17840,17 @@ const AppNav = {
       window.addEventListener('resize', sync, { passive: true });
       window.addEventListener('orientationchange', sync, { passive: true });
       if (window.visualViewport) window.visualViewport.addEventListener('resize', sync, { passive: true });
+      // 76차 — 탭 폭은 컨테이너 폭에서 나온다. 폭이 바뀌는 순간(회전·글꼴 로딩)에도 밀리지 않게 관찰한다
+      if (typeof ResizeObserver === 'function' && bar) {
+        try {
+          const ro = new ResizeObserver(() => this.syncTabLens(true));
+          ro.observe(bar);
+          this._tabLensRO = ro;
+        } catch (e) { /* 관찰자 없이도 동작 */ }
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => this.syncTabLens(true)).catch(() => {});
+      }
     }
 
     // 탭별 스크롤 위치 — 떠날 때가 아니라 스크롤할 때마다 적어 둔다
@@ -17681,18 +17909,37 @@ const AppNav = {
     this.syncTabLens();
   },
 
-  /** 75차 — 활성 탭 칸 위로 에메랄드 렌즈를 옮긴다(숨긴 탭이 있으면 보이는 칸 폭으로 계산) */
+  /**
+   * 75차 — 활성 탭 칸 위로 에메랄드 렌즈를 옮긴다(숨긴 탭이 있으면 보이는 칸 폭으로 계산)
+   * 76차 — 위치·폭을 '보이는 탭 수로 나눈 정확한 소수'로 계산한다.
+   *   · offsetLeft/offsetWidth 는 정수로 반올림돼 390·360 폭에서 0.2~0.4px 씩 어그러졌고,
+   *     :active 의 scale(0.94) 가 걸린 순간에 재면 눌린 크기로 굳었다.
+   *   · 탭은 모두 flex:1 1 0 이라 컨테이너 안쪽 폭 ÷ 보이는 탭 수 = 한 칸 폭.
+   *   · 도크 알약은 화면 좌우 12px, 탭 줄은 16px 안쪽이라 양 끝 탭의 렌즈도 알약 가장자리에서
+   *     4px 떠서 완전한 동심 원이 된다(바깥 26 − 4 = 렌즈 22).
+   */
   syncTabLens(instant) {
     const bar = document.getElementById('tabbar');
     if (!bar) return;
     const lens = document.getElementById('tabLens');
     const active = bar.querySelector('.tab.is-active');
     if (!lens || !active) return;
-    const w = active.offsetWidth;
+    const tabs = [...bar.querySelectorAll('.tab')].filter((t) => t.style.display !== 'none' && t.offsetWidth > 0);
+    const idx = Math.max(0, tabs.indexOf(active));
+    const cs = getComputedStyle(bar);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const inner = bar.clientWidth - padL - padR;
+    let w = active.offsetWidth;
+    let left = active.offsetLeft;
+    if (tabs.length && Math.abs(inner / tabs.length - w) <= 1) {
+      w = inner / tabs.length;
+      left = padL + idx * w;
+    }
     if (!w) return;
     if (instant) lens.style.transition = 'none';
-    lens.style.width = `${w}px`;
-    lens.style.transform = `translateX(${active.offsetLeft}px)`;
+    lens.style.width = `${Math.round(w * 100) / 100}px`;
+    lens.style.transform = `translateX(${Math.round(left * 100) / 100}px)`;
     if (instant) {
       void lens.offsetWidth;
       lens.style.transition = '';
@@ -17831,6 +18078,22 @@ const CalendarScreen = {
   init(app) {
     this.app = app;
     this.bindSwipe();
+    this.bindTopShadow();
+  },
+
+  /** 76차 — 달 이동 줄·범례는 평소엔 종이 위 글자만이다. 스크롤로 내용이 뒤로 지나갈 때만
+   *  .is-stuck 을 붙여 옅은 유리 띠(배경·그림자)를 띄운다. 달력 탭 스크롤에서만 한 번 바인딩. */
+  bindTopShadow() {
+    if (this._topShadowBound) return;
+    const sc = document.getElementById('calendarScroll');
+    if (!sc) return;
+    this._topShadowBound = true;
+    const sync = () => {
+      const top = document.getElementById('calTop');
+      if (top) top.classList.toggle('is-stuck', sc.scrollTop > 2);
+    };
+    sc.addEventListener('scroll', sync, { passive: true });
+    this._syncTopShadow = sync;
   },
 
   view() {
@@ -17888,6 +18151,7 @@ const CalendarScreen = {
     this.renderNav(all, idx);
     this.renderLegend();
     this.renderRecords(all, idx);
+    if (this._syncTopShadow) this._syncTopShadow();
   },
 
   renderMonth(host, all, idx, today, timeline) {
@@ -18130,7 +18394,8 @@ const CalendarScreen = {
         day.classList.add('is-leave');
         if (strong) day.classList.add('is-strong');
       } else if (outing) {   // 한 칸에 하나의 색 — 휴가(초록) 우선
-        day.classList.add('is-outing-day');
+        // 76차 — 평일외출(앰버)과 영외면회(코발트)를 다른 색으로 가른다
+        day.classList.add(outing === '영외면회' ? 'is-visit-day' : 'is-outing-day');
         if (strong) day.classList.add('is-strong');
       }
       if (dateStr === todayStr && hasEvent) day.classList.add('has-event');
@@ -18205,8 +18470,10 @@ const CalendarScreen = {
     // 연간은 도트만 있으니 색의 뜻을 그 자리에서 말해 준다 (월 보기의 배지 범례는 해당 없음)
     if (this.expanded) {
       // 73차 — 연간 범례: 휴가(연한 초록) · 외출·면회(연한 갈색) · 오늘(잉크) · 복무 밖(링)
+      // 76차 — 외출(앰버)과 면회(코발트)를 나란히 세운다
       el.innerHTML = '<span><i class="lg-swatch is-leave"></i>휴가</span>'
-        + '<span><i class="lg-swatch is-outing-day"></i>외출·면회</span>'
+        + '<span><i class="lg-swatch is-outing-day"></i>외출</span>'
+        + '<span><i class="lg-swatch is-visit-day"></i>면회</span>'
         + '<span><i class="lg-swatch is-today"></i>오늘</span>'
         + '<span><i class="lg-swatch is-out"></i>복무 밖</span>';
       return;
@@ -18264,7 +18531,8 @@ const CalendarScreen = {
 
     Object.keys(app.outings || {}).forEach((d) => {
       if (!d.startsWith(prefix)) return;
-      items.push({ date: d, tag: app.outings[d] === '영외면회' ? '영외면회' : '평일외출', tone: 'outing', text: '' });
+      const isVisit = app.outings[d] === '영외면회';
+      items.push({ date: d, tag: isVisit ? '영외면회' : '평일외출', tone: isVisit ? 'visit' : 'outing', text: '' });
     });
 
     Object.keys(app.dailyPlans || {}).forEach((d) => {
@@ -23386,7 +23654,8 @@ class VacationApp {
   deleteLeaveFromSheet() {
     const id = this.leaveSheetId;
     this.closeLeaveSheet();
-    if (id) this.deleteLeave(id);
+    // 76차 — 시트의 삭제는 롱프레스 전용 버튼이다. 바로 지우고 토스트의 '되돌리기'를 남긴다
+    if (id) this.deleteLeave(id, { immediate: true });
   }
 
   updateOutingStatusText(dateStr) {
@@ -23525,10 +23794,23 @@ class VacationApp {
 
   removeOuting() {
     if (!this.activeModalDate) return;
-    delete this.outings[this.activeModalDate];
+    const date = this.activeModalDate;
+    const prev = this.outings[date];
+    delete this.outings[date];
     saveOutings(this.outings);
     this.native.hapticWarning();
-    this.native.showToast('외출·면회 일정을 취소했어요', 'warning');
+    // 76차 — 롱프레스로 바로 해제된다. 되돌리기 버튼을 같은 토스트에 붙인다
+    this.native.showToast('외출·면회 일정을 취소했어요', 'warning', {
+      actionLabel: '되돌리기',
+      onAction: () => {
+        if (!prev) return;
+        this.outings[date] = prev;
+        saveOutings(this.outings);
+        this.render();
+        if (this.activeModalDate === date) { this.updateOutingStatusText(date); this.renderModalList(); }
+        this.native.showToast('외출·면회 일정을 되돌렸어요', 'info');
+      }
+    });
     this.render();
     this.updateOutingStatusText(this.activeModalDate);
     this.renderModalList();
@@ -23556,28 +23838,67 @@ class VacationApp {
 
   deleteDailyPlan(idx) {
     if (!this.activeModalDate || !this.dailyPlans[this.activeModalDate]) return;
-    this.dailyPlans[this.activeModalDate].splice(idx, 1);
-    if (this.dailyPlans[this.activeModalDate].length === 0) delete this.dailyPlans[this.activeModalDate];
+    const date = this.activeModalDate;
+    const removed = this.dailyPlans[date].splice(idx, 1)[0];
+    if (this.dailyPlans[date].length === 0) delete this.dailyPlans[date];
 
     saveDailyPlans(this.dailyPlans);
-    this.native.showToast('메모를 지웠어요', 'warning');
+    this.native.showToast('메모를 지웠어요', 'warning', {
+      actionLabel: '되돌리기',
+      onAction: () => {
+        if (removed === undefined) return;
+        const list = this.dailyPlans[date] || (this.dailyPlans[date] = []);
+        list.splice(Math.min(idx, list.length), 0, removed);
+        saveDailyPlans(this.dailyPlans);
+        this.render();
+        if (this.activeModalDate === date) this.renderModalList();
+        this.native.showToast('메모를 되돌렸어요', 'info');
+      }
+    });
     this.renderModalList();
     this.render();
   }
 
-  deleteLeave(id) {
-    const target = (this.leaves || []).find(l => l.id === id);
+  /**
+   * 휴가 삭제.
+   * 76차 — opts.immediate 는 롱프레스로 게이지를 다 채운 경우다. 그때는 확인 창을 또 띄우지 않고
+   *   바로 지우고, 토스트의 '되돌리기'로 되살릴 수 있게 한다(확인 창 대신의 안전장치).
+   *   일반 탭 경로(빠른 메뉴의 삭제)는 예전처럼 확인 창을 거친다.
+   */
+  deleteLeave(id, opts = {}) {
+    const idx = (this.leaves || []).findIndex(l => l.id === id);
+    const target = idx >= 0 ? this.leaves[idx] : null;
     const label = target ? `${target.start} ~ ${target.end}${target.memo ? ` (${target.memo})` : ''}` : '';
-    this.showConfirm(`이 휴가 일정을 삭제할까요?\n\n${label}\n\n삭제하면 되돌릴 수 없어요`, () => {
+    const run = (undoable) => {
+      const at = (this.leaves || []).findIndex(l => l.id === id);
+      const removed = at >= 0 ? this.leaves[at] : null;
       this.leaves = this.leaves.filter(l => l.id !== id);
       if (this.editingLeaveId === id) this.exitEditMode();
       saveLeavesData(this.leaves);
       this.native.hapticWarning();
-      this.native.showToast('휴가 일정을 삭제했어요', 'warning');
-      this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'leave-change' });
+      if (undoable) {
+        this.native.showToast('휴가 일정을 삭제했어요', 'warning', {
+          actionLabel: '되돌리기',
+          duration: 5000,
+          onAction: () => {
+            if (!removed || (this.leaves || []).some(l => l.id === removed.id)) return;
+            this.leaves.splice(Math.min(at, this.leaves.length), 0, removed);
+            saveLeavesData(this.leaves);
+            try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'leave-change' }); } catch (e) { /* 무시 */ }
+            this.syncCalendarIfEnabled();
+            this.render();
+            this.native.showToast('휴가 일정을 되돌렸어요', 'info');
+          }
+        });
+      } else {
+        this.native.showToast('휴가 일정을 삭제했어요', 'warning');
+      }
+      try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'leave-change' }); } catch (e) { /* 무시 */ }
       this.syncCalendarIfEnabled();
       this.render();
-    }, { title: '휴가 삭제', okLabel: '삭제' });
+    };
+    if (opts.immediate) { run(true); return; }
+    this.showConfirm(`이 휴가 일정을 삭제할까요?\n\n${label}\n\n삭제하면 되돌릴 수 없어요`, () => run(false), { title: '휴가 삭제', okLabel: '삭제' });
   }
 
   openAccrualModal(kind) {
@@ -23721,19 +24042,27 @@ class VacationApp {
   }
 
   deleteEarnedLeave(id, kind) {
-    const target = (this.earnedLeaves || []).find(e => e.id === id);
-    const usedDays = this.grantUsedDays(id);
-    const usedNote = usedDays > 0
-      ? `\n\n이 사유에서 쓴 휴가 ${usedDays}일은 기록에 그대로 남아요.`
-      : '';
-    this.showConfirm(`[${kind}] 내역을 삭제할까요?\n\n${target ? `${target.reason} (+${target.days}일)` : ''}${usedNote}`, () => {
-      this.earnedLeaves = this.earnedLeaves.filter(e => e.id !== id);
-      saveEarnedLeaves(this.earnedLeaves);
-      this.native.hapticWarning();
-      this.native.showToast(`${kind} 내역을 삭제했어요`, 'warning');
-      this.render();
-      this.openAccrualModal(kind);
-    }, { title: '내역 삭제', okLabel: '삭제' });
+    // 76차 — 롱프레스 완주 = 확인. 확인 창 없이 바로 지우고 토스트의 '되돌리기'로 되살린다
+    const at = (this.earnedLeaves || []).findIndex(e => e.id === id);
+    const removed = at >= 0 ? this.earnedLeaves[at] : null;
+    if (!removed) return;
+    this.earnedLeaves = this.earnedLeaves.filter(e => e.id !== id);
+    saveEarnedLeaves(this.earnedLeaves);
+    this.native.hapticWarning();
+    this.native.showToast(`${kind} 내역을 삭제했어요`, 'warning', {
+      actionLabel: '되돌리기',
+      duration: 5000,
+      onAction: () => {
+        if ((this.earnedLeaves || []).some(e => e.id === removed.id)) return;
+        this.earnedLeaves.splice(Math.min(at, this.earnedLeaves.length), 0, removed);
+        saveEarnedLeaves(this.earnedLeaves);
+        this.render();
+        if (document.getElementById('accrualModalBackdrop') && document.getElementById('accrualModalBackdrop').classList.contains('active')) this.openAccrualModal(kind);
+        this.native.showToast(`${kind} 내역을 되돌렸어요`, 'info');
+      }
+    });
+    this.render();
+    this.openAccrualModal(kind);
   }
 
   relaunchOnboarding() {
@@ -23762,40 +24091,21 @@ class VacationApp {
    * '초기화(군종·기본 설정 처음부터)'와 역할이 반대다 — 저쪽은 기록을 남기고, 이쪽은 기록만 지운다.
    */
   confirmClearAllRecords() {
-    const counts = [];
-    if (this.leaves && this.leaves.length) counts.push(`휴가 ${this.leaves.length}건`);
-    if (this.earnedLeaves && this.earnedLeaves.length) counts.push(`포상·위로 ${this.earnedLeaves.length}건`);
-    const planDays = Object.keys(this.dailyPlans || {}).length;
-    if (planDays) counts.push(`메모 ${planDays}일분`);
-    const outingCount = Object.keys(this.outings || {}).length;
-    if (outingCount) counts.push(`외출·면회 ${outingCount}건`);
-    const slotDays = Object.keys(this.meetSlots || {}).length;
-    if (slotDays) counts.push(`점심·저녁 약속 ${slotDays}일분`);
-    const placeCount = Object.keys(this.meetPlaces || {}).length;
-    if (placeCount) counts.push(`만날 곳 ${placeCount}개`);
-    // 건수는 두 개씩 끊어 한 줄로 묶는다 — 마지막 항목만 다음 줄로 떨어지는 일(고아 줄바꿈)을 줄인다
-    const lines = [];
-    for (let i = 0; i < counts.length; i += 2) lines.push(counts.slice(i, i + 2).join(' · '));
-    const what = lines.length ? lines.join('\n') : '아직 저장된 기록이 없어요';
-
-    this.showConfirm(
-      `${what}\n\n위 기록과 약속·도감 기록이 모두 사라지고,\n입대일 같은 기본 설정만 남아요. 되돌릴 수 없어요.`,
-      () => this.confirmClearAllRecordsFinal(),
-      { title: '모든 기록 삭제', okLabel: '계속', cancelLabel: '취소' }
-    );
+    // 76차 — '모든 기록 삭제'도 롱프레스 게이지를 다 채운 것이 확인이다. 확인 창 두 개를
+    //   더 띄우지 않고 바로 지우되, 직전 저장소 전체를 메모리에 찍어 토스트의 '되돌리기'로 되살린다.
+    //   (새로고침하면 스냅캣은 사라지므로 항상 되돌릴 수 있다는 뜻은 아니다 — 그 사실을 토스트가 말한다)
+    const snapshot = (typeof snapshotRecordKeys === 'function') ? snapshotRecordKeys() : null;
+    this.clearAllRecordsNow({ snapshot });
   }
 
-  /** '모든 기록 삭제' 2차 확인 — 첫 확인과 문장이 겹치지 않게 마지막 결과를 말한다 */
+  /** '모든 기록 삭제' 2차 확인 — 이제 쓰이지 않지만 예전 호출과 계약 이름을 남긴다 */
   confirmClearAllRecordsFinal() {
-    this.showConfirm(
-      '정말 모두 지울까요?\n\n지금 지우면 되살릴 수 없어요.',
-      () => this.clearAllRecordsNow(),
-      { title: '마지막 확인', okLabel: '모두 삭제', cancelLabel: '취소', danger: true }
-    );
+    this.confirmClearAllRecords();
   }
 
   /** 실제 삭제 — 저장소·화면·예약 알림을 한 번에 비운다 */
-  clearAllRecordsNow() {
+  clearAllRecordsNow(opts = {}) {
+    const snapshot = opts && opts.snapshot ? opts.snapshot : null;
     try {
       clearAllRecords();
     } catch (e) {
@@ -23814,7 +24124,25 @@ class VacationApp {
     try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'records-cleared' }); } catch (e) { /* 무시 */ }
     this.closeSettingsModal();
     this.native.hapticWarning();
-    this.native.showToast('모든 기록을 지웠어요', 'success');
+    if (snapshot && Object.keys(snapshot).length) {
+      this.native.showToast('모든 기록을 지웠어요', 'success', {
+        actionLabel: '되돌리기',
+        duration: 6000,
+        onAction: () => {
+          if (typeof restoreRecordKeys !== 'function' || !restoreRecordKeys(snapshot)) return;
+          this.meetSlots = loadMeetSlots();
+          this.meetPlaces = loadMeetPlaces();
+          this.partnerId = '';
+          this.afterProfileLoaded();
+          try { if (this.dex) this.dex.refresh(); } catch (e) { /* 무시 */ }
+          this.render();
+          try { this.native.syncLeaveNotifications(this.leaves, { force: true, reason: 'records-restored' }); } catch (e) { /* 무시 */ }
+          this.native.showToast('모든 기록을 되돌렸어요', 'info');
+        }
+      });
+    } else {
+      this.native.showToast('모든 기록을 지웠어요', 'success');
+    }
   }
 
   /** 온보딩 마법사 열기 (기본값으로 쓸 설정을 넘긴다. null 이면 오늘 날짜에서 시작) */
