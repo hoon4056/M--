@@ -5081,8 +5081,15 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 #screen-home #homeScroll { display: flex; flex-direction: column; padding-bottom: 10px; }
 /* 넘칠 때의 아래 숨통은 예전과 같은 합 24px(스크롤 여백 10 + 스택 14) */
 #screen-home #homeStack.is-overflow { padding-bottom: 14px; }
-#screen-home #homeContent { flex: 1 0 auto; display: flex; flex-direction: column; height: auto; min-height: 0; }
-#screen-home #homeStack { flex: 1 0 auto; }
+/* 79차 긴급 — #homeScroll 이 flex column 이 되면서 안쪽 .container 의 `margin: 0 auto` 가
+   교차축 stretch 를 꺼 버렸다: 카드 열이 내용 폭(약 284~306px)으로 줄어 가운데로 몰리고,
+   넓은 안드로이드 폰(412·432)에서 좌우에 53~63px 짜리 빈 여백이 생겼다.
+   폭을 스크롤 칸 전체(패딩 제외)로 고정하고 auto 여백을 걷어 헤더·다른 탭과 같은 축에 세운다. */
+#screen-home #homeContent {
+  flex: 1 0 auto; display: flex; flex-direction: column; height: auto; min-height: 0;
+  width: 100%; margin-left: 0; margin-right: 0; min-width: 0;
+}
+#screen-home #homeStack { flex: 1 0 auto; min-width: 0; }
 #homeStack > .glass-card {
   background: linear-gradient(180deg, rgb(var(--card-rgb) / 92%) 0%, rgb(var(--card-rgb) / 80%) 100%);
   border: 1px solid var(--crystal-edge);
@@ -6212,7 +6219,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.78 (78)</span>
+          <span class="setting-value" id="appVersionText">1.0.79 (79)</span>
         </div>
       </div>
 
@@ -6737,7 +6744,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.78', code: 78 };
+window.__APP_BUILD__ = { version: '1.0.79', code: 79 };
 
 const __STORE_BUILD__ = true;
 
