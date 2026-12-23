@@ -193,6 +193,12 @@
   /* 76차 도크 — 바깥 알약(52) 안에 렌즈(44)가 4px 씩 떠 있는 동심 구조 */
   --dock-inset: 12px;   /* 도크 알약의 좌우 여백 */
   --dock-lens-inset: 4px;
+  /* 80차 리퀴드 글래스 도크 — 트랙(52)의 흰 면 3단과 렌즈 아래쪽 에메랄드 굴절 힌트(4~8% 안쪽).
+     이동 스프링 상수는 nav.js(_runLens)가 가진다(위치·속도에서 이어 가는 rAF 스프링). */
+  --dock-glass-top: 90%;
+  --dock-glass-mid: 64%;
+  --dock-glass-bottom: 72%;
+  --dock-lens-refract: 8%;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -5012,8 +5018,11 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
 .stat-bar-bg, .pg-c-bar { background: rgb(var(--ink-rgb) / 8%); box-shadow: inset 0 1px 1px rgb(var(--ink-rgb) / 8%); }
 
 /* ══════════════════════════════════════════════════════════════
-   ③ 플로팅 글래스 도크 — 하단 5탭
+   ③ 플로팅 리퀴드 글래스 도크 — 하단 5탭 (80차 재디자인)
    높이 52 + 아래 여백 4 = 56 (74차와 같은 '탭바 위' 경계를 지켜 홈 높이를 보존)
+   · 트랙 ::before = 다층 광학 유리 — 위 스페큘러 림 · 가운데 투명 · 아래 굴절 힌트 · 바깥 헤어라인
+   · 렌즈 #tabLens = 볼록 유리 — 1.5px 초록 테두리·진한 초록 그림자 제거, 위 광택 + 아래 8% 에메랄드 굴절
+   · 이동은 nav.js rAF 스프링(과행 9% · 속도 비례 최대 14% 가로 스트레치) — CSS transition 없음
    ══════════════════════════════════════════════════════════════ */
 .app-tabbar {
   position: relative;
@@ -5037,34 +5046,84 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   right: var(--dock-inset);
   top: 0;
   height: 52px;
-  border: 1px solid var(--crystal-edge);
+  border: 1px solid rgb(var(--card-rgb) / 86%);
   border-radius: var(--r-pill);
-  background: rgb(var(--card-rgb) / 70%);
+  /* 80차 — 단색 흰 바가 아닌 3겹 광학 유리: 위 스페큘러 글로우 · 아래 옅은 에메랄드 반사 · 가운데 투명 */
+  background:
+    radial-gradient(120% 150% at 50% -34%, rgb(var(--card-rgb) / 100%) 0%, rgb(var(--card-rgb) / 0%) 56%),
+    linear-gradient(0deg, rgb(var(--accent-rgb) / 7%) 0%, rgb(var(--accent-rgb) / 0%) 46%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / var(--dock-glass-top)) 0%, rgb(var(--card-rgb) / var(--dock-glass-mid)) 48%, rgb(var(--card-rgb) / var(--dock-glass-bottom)) 100%);
   -webkit-backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
   backdrop-filter: blur(var(--crystal-blur)) saturate(var(--crystal-sat));
   box-shadow:
-    inset 0 1px 0 rgb(var(--card-rgb) / 96%),
-    inset 0 -1px 0 var(--crystal-shade),
-    0 2px 6px rgb(var(--ink-rgb) / 6%),
-    0 18px 34px -20px rgb(var(--ink-rgb) / 38%);
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 2px 1px -1px rgb(var(--card-rgb) / 74%),
+    inset 0 -1px 0 rgb(var(--accent-rgb) / 13%),
+    inset 0 -14px 20px -16px rgb(var(--accent-rgb) / 18%),
+    inset 14px 0 18px -20px rgb(var(--ink-rgb) / 10%),
+    inset -14px 0 18px -20px rgb(var(--ink-rgb) / 10%),
+    0 0 0 1px rgb(var(--ink-rgb) / 5%),
+    0 2px 5px rgb(var(--ink-rgb) / 5%),
+    0 14px 28px -18px rgb(var(--ink-rgb) / 30%),
+    0 22px 40px -28px rgb(var(--ink-rgb) / 24%);
   pointer-events: none;
 }
-.app-tabbar .tab { position: relative; z-index: var(--z-inline); height: 52px; align-self: flex-start; padding: 4px 0; }
+.app-tabbar .tab {
+  position: relative; z-index: var(--z-inline); height: 52px; align-self: flex-start; padding: 4px 0;
+  -webkit-tap-highlight-color: transparent;
+  color: var(--sub);
+}
+.app-tabbar .tab .tab-label { letter-spacing: -0.01em; transition: color var(--dur-base) var(--ease-std), font-weight var(--dur-base) var(--ease-std); }
+.app-tabbar .tab .tab-ico { transition: color var(--dur-base) var(--ease-std); }
+
+/* 렌즈 — 투명 볼록 유리: 위 스페큘러 글로우 · 아래 에메랄드 굴절(8%) · 중립 그림자만 */
 .tab-lens {
   position: absolute; top: var(--dock-lens-inset); left: 0; height: 44px;
   width: 0; border-radius: var(--r-pill);
-  background: linear-gradient(180deg, rgb(var(--card-rgb) / 94%) 0%, rgb(var(--accent-rgb) / 16%) 100%);
+  overflow: hidden;
+  background:
+    radial-gradient(132% 96% at 50% -16%, rgb(var(--card-rgb) / 100%) 0%, rgb(var(--card-rgb) / 46%) 38%, rgb(var(--card-rgb) / 0%) 66%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 60%) 46%, rgb(var(--accent-rgb) / var(--dock-lens-refract)) 100%);
   box-shadow:
-    inset 0 1px 0 rgb(var(--card-rgb) / 98%),
-    inset 0 0 0 1.5px rgb(var(--accent-rgb) / 38%),
-    0 6px 16px -10px rgb(var(--accent-rgb) / 55%);
+    inset 0 1.5px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 0 0 1px rgb(var(--card-rgb) / 78%),
+    inset 0 -1px 0 rgb(var(--accent-rgb) / 20%),
+    inset 0 -8px 10px -6px rgb(var(--accent-rgb) / 16%),
+    0 1px 1px rgb(var(--ink-rgb) / 6%),
+    0 2px 4px rgb(var(--ink-rgb) / 8%),
+    0 8px 14px -6px rgb(var(--ink-rgb) / 22%),
+    0 12px 20px -12px rgb(var(--accent-rgb) / 26%);
   transform: translateX(0);
-  transition: transform var(--dur-push) var(--ease-out), width var(--dur-push) var(--ease-out);
+  transition: none;   /* 80차 — 이동·스트레치는 nav.js rAF 스프링이 맡는다 */
   pointer-events: none;
   z-index: 0;
+  will-change: transform;
 }
-.tab.is-active .tab-ico { animation: tabPop 320ms var(--crystal-spring); }
-.tab:active { transform: scale(0.94); transition: transform var(--dur-press) var(--ease-std); }
+/* 위쪽 반짝 — 유리 윗면을 굴절로 훑는 하이라이트 */
+.tab-lens::before {
+  content: ''; position: absolute; left: 8%; right: 8%; top: 1.5px; height: 46%;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 0%) 100%);
+  pointer-events: none;
+}
+/* 아래쪽 색수차 — 에메랄드 빛이 한 줄로 머무는 굴절 힌트 */
+.tab-lens::after {
+  content: ''; position: absolute; left: 16%; right: 16%; bottom: 1px; height: 2px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0%) 0%, rgb(var(--accent-rgb) / 34%) 50%, rgb(var(--accent-rgb) / 0%) 100%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+/* 활성 탭만 아이콘을 면(fill 아이콘)·에메랄드·미세 글로우로, 라벨은 잉크 700 — 비활성은 차분한 --sub */
+.tab.is-active .tab-label { color: var(--accent); font-weight: 700; text-shadow: 0 1px 0 rgb(var(--card-rgb) / 60%); }
+.tab.is-active .tab-ico {
+  color: var(--accent);
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 2px rgb(var(--accent-rgb) / 30%));
+  animation: tabPop 320ms var(--crystal-spring);
+}
+.tab.has-alert::after { box-shadow: 0 0 0 2px rgb(var(--card-rgb) / 92%); }
+.tab:active, .tab.is-pressing { transform: scale(0.94); transition: transform var(--dur-press) var(--ease-std); }
 
 /* ══════════════════════════════════════════════════════════════
    홈 — 복무 · 파트너 · 다음 일정
@@ -5616,6 +5675,131 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 /* ⑤ 날짜 되읽기 — 배지 아래 요일·날짜 한 줄 */
 .form-date-readback { min-height: 0; margin: -4px 0 6px; font-size: var(--fs-caption); color: var(--ink-2); }
 .form-date-readback:empty { display: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   80차 — 전 화면 마감 폴리싱 (도크와 같은 리퀴드 글래스 톤)
+   과하지 않게: ① 헤더 유리 버튼  ② 홈 카드 스페큘러·구분선·배지
+   ③ 밑줄 탭·토글·칩의 헤어라인  ④ 누르는 즉시 반응(.is-pressing)
+   ══════════════════════════════════════════════════════════════ */
+
+/* ① 헤더 톱니·유리 아이콘 버튼 — 도크 트랙과 같은 스페큘러 림 + 즉시 눌림 */
+.icon-btn {
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgb(var(--card-rgb) / 98%) 0%, rgb(var(--card-rgb) / 72%) 58%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 82%) 0%, rgb(var(--card-rgb) / 58%) 100%);
+  border: 1px solid rgb(var(--card-rgb) / 86%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 -1px 0 rgb(var(--ink-rgb) / 5%),
+    0 0 0 1px rgb(var(--ink-rgb) / 5%),
+    0 4px 10px -8px rgb(var(--ink-rgb) / 26%);
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
+}
+.icon-btn:active, .icon-btn.is-pressing {
+  transform: scale(0.93);
+  background: rgb(var(--sunken-rgb) / 86%);
+  box-shadow: inset 0 2px 4px rgb(var(--ink-rgb) / 12%), 0 0 0 1px rgb(var(--ink-rgb) / 6%);
+}
+.dex-search-btn {
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgb(var(--card-rgb) / 98%) 0%, rgb(var(--card-rgb) / 72%) 58%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 82%) 0%, rgb(var(--card-rgb) / 58%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 -1px 0 rgb(var(--ink-rgb) / 5%),
+    0 0 0 1px rgb(var(--ink-rgb) / 5%),
+    0 4px 10px -8px rgb(var(--ink-rgb) / 26%);
+}
+.dex-search-btn[aria-expanded="true"] {
+  background: var(--accent); color: var(--card);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 26%), 0 6px 14px -10px rgb(var(--accent-rgb) / 60%);
+}
+
+/* ② 홈 카드 — 상단 스페큘러 헤어라인 + 내부 구분선(잉크 5%) + 상태 배지 유리 힌트 */
+#homeStack > .glass-card {
+  background:
+    radial-gradient(140% 72% at 50% -10%, rgb(var(--card-rgb) / 90%) 0%, rgb(var(--card-rgb) / 0%) 60%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 92%) 0%, rgb(var(--card-rgb) / 80%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 2px 1px -1px rgb(var(--card-rgb) / 78%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 1px 2px rgb(var(--ink-rgb) / 4%),
+    0 12px 24px -22px rgb(var(--ink-rgb) / 22%);
+}
+#homeStack > .hero-card {
+  background:
+    radial-gradient(140% 80% at 50% -12%, rgb(var(--card-rgb) / 90%) 0%, rgb(var(--card-rgb) / 0%) 62%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 68%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--card-rgb) / 100%),
+    inset 0 2px 1px -1px rgb(var(--card-rgb) / 74%),
+    inset 0 -1px 0 var(--crystal-shade),
+    0 2px 4px rgb(var(--ink-rgb) / 5%),
+    0 22px 44px -26px rgb(var(--ink-rgb) / 32%);
+}
+#homeStack > .next-card .next-row { border-top-color: rgb(var(--ink-rgb) / 5%); }
+#homeStack > .next-card .next-row:first-child { border-top-color: transparent; }
+.next-row { border-radius: var(--r-md); }
+.next-row.is-pressing, .next-row:active { background: rgb(var(--ink-rgb) / 4%); opacity: 1; }
+.next-row .next-chev { transition: transform var(--dur-base) var(--ease-out); }
+.next-row.is-pressing .next-chev { transform: translateX(2px); }
+.next-badge {
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 62%), 0 1px 2px rgb(var(--ink-rgb) / 5%);
+}
+.next-badge.is-now {
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 30%), inset 0 -1px 0 rgb(var(--ink-rgb) / 10%), 0 4px 10px -6px rgb(var(--accent-rgb) / 55%);
+}
+.next-badge.is-sub { box-shadow: none; }
+
+/* ③ 밑줄 탭·달력 토글·날짜 칩·도감 필터 — 같은 크리스탈 헤어라인 */
+.segment-btn.is-on::after {
+  left: 2px; right: 2px; bottom: 7px; height: 2.5px;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0%) 0%, rgb(var(--accent-rgb) / 92%) 18%, var(--accent) 50%, rgb(var(--accent-rgb) / 92%) 82%, rgb(var(--accent-rgb) / 0%) 100%);
+  border-radius: var(--r-pill);
+  box-shadow: 0 2px 6px -2px rgb(var(--accent-rgb) / 45%);
+}
+.cal-seg-btn.is-on::after {
+  height: 2.5px; bottom: 8px;
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0%) 0%, var(--accent) 30%, var(--accent) 70%, rgb(var(--accent-rgb) / 0%) 100%);
+  border-radius: var(--r-pill);
+  box-shadow: 0 2px 6px -2px rgb(var(--accent-rgb) / 45%);
+}
+.cal-view-toggle.is-on {
+  background-color: var(--card) !important;
+  border-color: rgb(var(--accent-rgb) / 38%) !important;
+  color: var(--accent) !important;
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 100%), 0 0 0 2px rgb(var(--accent-rgb) / 7%), 0 4px 10px -6px rgb(var(--accent-rgb) / 40%) !important;
+}
+.cal-today-btn, .cal-view-toggle {
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
+}
+.cal-today-btn.is-pressing, .cal-today-btn:active, .cal-view-toggle.is-pressing:not(.is-on), .cal-view-toggle:active:not(.is-on) {
+  background-color: rgb(var(--sunken-rgb) / 90%) !important;
+  transform: scale(0.96);
+}
+.chip-btn {
+  background-color: rgb(var(--card-rgb) / 72%);
+  border-color: rgb(var(--ink-rgb) / 8%);
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 92%), 0 1px 2px rgb(var(--ink-rgb) / 4%);
+  transition: transform var(--dur-press) var(--ease-std), background-color var(--dur-base) var(--ease-std);
+}
+.chip-btn.is-pressing, .chip-btn:active { background-color: rgb(var(--sunken-rgb) / 90%); transform: scale(0.96); }
+.dex-seg-pill {
+  box-shadow: inset 0 1px 0 rgb(var(--card-rgb) / 100%), 0 1px 3px rgb(var(--ink-rgb) / 10%), 0 6px 12px -10px rgb(var(--ink-rgb) / 24%) !important;
+}
+
+/* ④ 누르는 즉시 반응 — pressable.js 가 .is-pressing 을 붙이고 pointerup·cancel·leave 에서 뗀다 */
+.segment-btn.is-pressing:not(.is-on), .cal-seg-btn.is-pressing:not(.is-on),
+.dex-sfilter.is-pressing[aria-pressed="false"], .story-vis-btn.is-pressing:not(.is-on) {
+  background-color: rgb(var(--sunken-rgb) / 88%) !important;
+}
+.segment-btn.is-pressing, .cal-seg-btn.is-pressing, .dex-sfilter.is-pressing, .story-vis-btn.is-pressing, .quick-action.is-pressing {
+  transform: scale(0.97);
+}
+.dex-search-btn.is-pressing { transform: scale(0.93); }
+.cal-day.is-pressing:not(.empty):not(.out-of-service) { background: rgb(var(--ink-rgb) / 6%); }
 
 /* ══════════════════════════════════════════════════════════════
    폴백 · 접근성 — 투명도·블러·모션을 끄는 기기에서도 선명하게
@@ -6219,7 +6403,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
         </button>
         <div class="setting-row" style="margin-top:12px;">
           <span class="setting-label">버전</span>
-          <span class="setting-value" id="appVersionText">1.0.79 (79)</span>
+          <span class="setting-value" id="appVersionText">1.0.80 (80)</span>
         </div>
       </div>
 
@@ -6744,7 +6928,7 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
 
   <!-- 부트스트랩 스크립트 -->
   <script>
-window.__APP_BUILD__ = { version: '1.0.79', code: 79 };
+window.__APP_BUILD__ = { version: '1.0.80', code: 80 };
 
 const __STORE_BUILD__ = true;
 
@@ -17204,6 +17388,36 @@ const Pressable = {
     if (!this._bound) {
       this._bound = true;
       document.addEventListener('pointerup', (e) => this.onPress(e), { passive: true });
+      // 80차 — 누르는 즉시 반응(.is-pressing). 손이 빠지거나(pointerup) 스크롤로 끊기거나
+      //   (pointercancel) 손가락이 버튼 밖으로 나가면(pointerout) 그 자리에서 원상 복구한다.
+      document.addEventListener('pointerdown', (e) => this.onDown(e), { passive: true });
+      document.addEventListener('pointerup', () => this.releasePress(), { passive: true });
+      document.addEventListener('pointercancel', () => this.releasePress(), { passive: true });
+      document.addEventListener('pointerout', (e) => this.onOut(e), { passive: true });
+      window.addEventListener('blur', () => this.releasePress());
+    }
+  },
+
+  onDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const el = e.target && e.target.closest ? e.target.closest(this.SELECTOR) : null;
+    if (!el || el.disabled) return;
+    if (this._pressed && this._pressed !== el) this._pressed.classList.remove('is-pressing');
+    this._pressed = el;
+    el.classList.add('is-pressing');
+  },
+
+  onOut(e) {
+    const el = this._pressed;
+    if (!el) return;
+    if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+    this.releasePress();
+  },
+
+  releasePress() {
+    if (this._pressed) {
+      this._pressed.classList.remove('is-pressing');
+      this._pressed = null;
     }
   },
 
@@ -18136,6 +18350,12 @@ const AppNav = {
    *   · 탭은 모두 flex:1 1 0 이라 컨테이너 안쪽 폭 ÷ 보이는 탭 수 = 한 칸 폭.
    *   · 도크 알약은 화면 좌우 12px, 탭 줄은 16px 안쪽이라 양 끝 탭의 렌즈도 알약 가장자리에서
    *     4px 떠서 완전한 동심 원이 된다(바깥 26 − 4 = 렌즈 22).
+   * 80차 — 이동을 CSS transition 대신 rAF 감쇠 스프링으로 옮긴다.
+   *   · 위치는 스프링(ω≈21.4, ζ≈0.62) — 목표를 약 9% 지나쳤다가 안착한다(과행).
+   *   · 모양은 이동 속도에 비례해 가로로 최대 14% 늘어났다가(물방울) 제자리에서 원래 폭으로 돌아온다.
+   *   · 이동 중 다른 탭을 누르면 지금 위치·속도에서 이어 가므로 끊김 없이 방향만 바꾼다(인터럽트 가능).
+   *   · prefers-reduced-motion: reduce 이거나 instant 면 즉시 목표 자리에 앉힌다.
+   *   · 340ms 뒤에는 반드시 목표 자리에 정확히 스냅한다 — 전환 뒤 렌즈 = 활성 탭 상자 계약 유지.
    */
   syncTabLens(instant) {
     const bar = document.getElementById('tabbar');
@@ -18156,13 +18376,68 @@ const AppNav = {
       left = padL + idx * w;
     }
     if (!w) return;
-    if (instant) lens.style.transition = 'none';
-    lens.style.width = `${Math.round(w * 100) / 100}px`;
-    lens.style.transform = `translateX(${Math.round(left * 100) / 100}px)`;
-    if (instant) {
-      void lens.offsetWidth;
-      lens.style.transition = '';
+    const W = Math.round(w * 100) / 100;
+    const L = Math.round(left * 100) / 100;
+    const reduce = typeof window !== 'undefined' && window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (instant || reduce || !this._lens) {
+      this._cancelLens();
+      lens.style.width = `${W}px`;
+      lens.style.transform = `translateX(${L}px)`;
+      lens.classList.remove('is-gliding');
+      this._lens = { x: L + W / 2, v: 0, w: W, tx: L + W / 2 };
+      return;
     }
+    // 지금 달리는 중이어도 목표만 바꿔 주면 루프가 그대로 이어 간다(중단 가능)
+    this._lens.tx = L + W / 2;
+    this._lens.w = W;
+    lens.style.width = `${W}px`;
+    if (!this._lensRaf) this._runLens();
+  },
+
+  _cancelLens() {
+    if (this._lensRaf) { cancelAnimationFrame(this._lensRaf); this._lensRaf = 0; }
+  },
+
+  /** 80차 — 렌즈 스프링(위치) + 속도 비례 스트레치(모양). rAF 한 루프만 돌린다. */
+  _runLens() {
+    const lens = document.getElementById('tabLens');
+    const st = this._lens;
+    if (!lens || !st) return;
+    const K = 460, C = 26;   // ω≈21.4 rad/s · ζ≈0.61 → 늦춤 없는 9% 과행
+    const MAX_MS = 340;      // 전환 계약: 420ms 안에 활성 탭 상자와 정확히 겹친다
+    let t0 = null;
+    let last = 0;
+    const tick = (now) => {
+      if (t0 === null) { t0 = now; last = now; }
+      const dt = Math.min(0.032, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const steps = Math.max(1, Math.ceil(dt / 0.004));
+      const h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        const a = -K * (st.x - st.tx) - C * st.v;
+        st.v += a * h;
+        st.x += st.v * h;
+      }
+      const speed = Math.abs(st.v);
+      const elapsed = now - t0;
+      if ((Math.abs(st.x - st.tx) < 0.05 && speed < 0.8) || elapsed >= MAX_MS) {
+        st.x = st.tx; st.v = 0;
+        const exact = Math.round((st.tx - st.w / 2) * 100) / 100;
+        lens.style.transform = `translateX(${exact}px)`;
+        lens.classList.remove('is-gliding');
+        this._lensRaf = 0;
+        return;
+      }
+      const stretch = 1 + Math.min(0.14, speed * 0.00014);
+      const squash = 1 - (stretch - 1) * 0.32;
+      const left = st.x - st.w / 2 - (st.w * (stretch - 1)) / 2;
+      lens.style.transform = `translateX(${left.toFixed(2)}px) scale(${stretch.toFixed(4)}, ${squash.toFixed(4)})`;
+      lens.classList.add('is-gliding');
+      this._lensRaf = requestAnimationFrame(tick);
+    };
+    this._lensRaf = requestAnimationFrame(tick);
   },
 
   /**
