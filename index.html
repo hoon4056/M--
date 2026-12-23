@@ -5099,11 +5099,13 @@ button.btn-sub { background: transparent; border-color: var(--line); border-radi
   z-index: 0;
   will-change: transform;
 }
-/* 위쪽 반짝 — 유리 윗면을 굴절로 훑는 하이라이트 */
+/* 위쪽 반짝 — 유리 윗면을 굴절로 훑는 하이라이트(왼쪽 위 스페큘러 점 + 상단 글로우) */
 .tab-lens::before {
-  content: ''; position: absolute; left: 8%; right: 8%; top: 1.5px; height: 46%;
+  content: ''; position: absolute; left: 6%; right: 6%; top: 1.5px; height: 52%;
   border-radius: var(--r-pill);
-  background: linear-gradient(180deg, rgb(var(--card-rgb) / 86%) 0%, rgb(var(--card-rgb) / 0%) 100%);
+  background:
+    radial-gradient(58% 92% at 28% 0%, rgb(var(--card-rgb) / 96%) 0%, rgb(var(--card-rgb) / 0%) 70%),
+    linear-gradient(180deg, rgb(var(--card-rgb) / 70%) 0%, rgb(var(--card-rgb) / 0%) 100%);
   pointer-events: none;
 }
 /* 아래쪽 색수차 — 에메랄드 빛이 한 줄로 머무는 굴절 힌트 */
@@ -5738,8 +5740,8 @@ input:focus, textarea:focus { border-color: rgb(var(--accent-rgb) / 55%); }
     0 2px 4px rgb(var(--ink-rgb) / 5%),
     0 22px 44px -26px rgb(var(--ink-rgb) / 32%);
 }
-#homeStack > .next-card .next-row { border-top-color: rgb(var(--ink-rgb) / 5%); }
-#homeStack > .next-card .next-row:first-child { border-top-color: transparent; }
+#homeStack > .next-card .next-row { border-top-color: rgb(var(--ink-rgb) / 5%) !important; }
+#homeStack > .next-card .next-row:first-child { border-top-color: transparent !important; }
 .next-row { border-radius: var(--r-md); }
 .next-row.is-pressing, .next-row:active { background: rgb(var(--ink-rgb) / 4%); opacity: 1; }
 .next-row .next-chev { transition: transform var(--dur-base) var(--ease-out); }
